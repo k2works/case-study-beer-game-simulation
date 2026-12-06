@@ -2,6 +2,8 @@ package beergame.domain
 
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.string.shouldNotContain
 import io.kotest.property.Arb
 import io.kotest.property.arbitrary.int
 import io.kotest.property.arbitrary.list
@@ -131,6 +133,19 @@ class ExportSpec :
             export.csv.contentType shouldBe "text/csv; charset=utf-8"
             export.json.contentType shouldBe "application/json; charset=utf-8"
             export.schemaVersion shouldBe EXPORT_SCHEMA_VERSION
+        }
+
+        test("[US7.1/AC7.1.6] JSON: 体験シナリオのゲームは、設定にシナリオを記録する（キット準拠・カスタムには項目が無い）") {
+            val scenario =
+                buildExport(
+                    ExportSettings(GAME, 1, "SCENARIO", emptyList(), "AUTO", ScenarioId.LOVERS_BEER),
+                    fullGame(1),
+                )
+
+            scenario.json.body shouldContain
+                "\"settings\":{\"kind\":\"SCENARIO\",\"changes\":[]," +
+                "\"commitMode\":\"AUTO\",\"scenario\":\"LOVERS_BEER\"}"
+            buildExport(settings(1), fullGame(1)).json.body shouldNotContain "scenario"
         }
 
         test("[B10/AC4.3.2] チェックサムは、本文の UTF-8 のバイト列の SHA-256（小文字の 16 進）で、形式ごとに違う") {

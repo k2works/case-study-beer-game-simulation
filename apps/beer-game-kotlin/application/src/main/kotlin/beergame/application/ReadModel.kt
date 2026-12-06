@@ -7,6 +7,7 @@ import beergame.domain.InvitationId
 import beergame.domain.ObserverId
 import beergame.domain.ParticipantId
 import beergame.domain.Role
+import beergame.domain.ScenarioId
 import java.time.Instant
 
 /*
@@ -110,7 +111,15 @@ data class SettingsSummary(
     /** 自動プレイヤーが受け持つ役割と、方針の種別（`PASS_THROUGH`・`RESTORE_INVENTORY`。B17）。 */
     val autoRoles: Map<Role, String> = emptyMap(),
 ) {
+    /**
+     * 体験シナリオ。投影はシナリオの ID を持たないので、種別から導く（シナリオがラバーズ・ビールの 1 つだけの間の制約。
+     * シナリオを増やすときは、投影に ID の列を足す）。
+     */
+    val scenario: ScenarioId? get() = if (kind == SCENARIO_KIND) ScenarioId.LOVERS_BEER else null
+
     companion object {
+        private const val SCENARIO_KIND = "SCENARIO"
+
         val KIT = SettingsSummary("KIT", emptyList())
     }
 }

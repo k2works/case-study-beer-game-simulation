@@ -11,6 +11,7 @@ object OperationIds:
   /** 契約の経路 → operationId。契約に操作を足したら、ここにも足す（足りない操作は `unknown` になり、試験で気づく）。 */
   private val table: Map[String, String] = Map(
     "POST /api/v1/games" -> "createGame",
+    "POST /api/v1/experiences" -> "createExperience",
     "GET /api/v1/games/{id}/lobby" -> "getLobby",
     "GET /api/v1/games/{id}/observation" -> "getObservation",
     "POST /api/v1/games/{id}/observer-invitations" -> "inviteObserver",

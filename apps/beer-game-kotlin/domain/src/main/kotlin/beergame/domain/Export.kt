@@ -24,6 +24,8 @@ data class ExportSettings(
     val kind: String,
     val changes: List<String>,
     val commitMode: String,
+    /** 体験シナリオ（US7.1）。キット準拠・カスタムは null。JSON の設定にだけ記録する（CSV の列は変えない）。 */
+    val scenario: ScenarioId? = null,
 )
 
 /** 1 週 × 1 役割の記録（`week_role_results` の 1 行）。[ordered] が、その週に確定した発注量（意思決定）。 */
@@ -176,7 +178,8 @@ private fun jsonOf(
         "\"gameId\":${jsonText(settings.gameId.value.toString())}," +
         "\"finalWeek\":${settings.finalWeek}," +
         "\"settings\":{\"kind\":${jsonText(settings.kind)},\"changes\":[$changes]," +
-        "\"commitMode\":${jsonText(settings.commitMode)}}," +
+        "\"commitMode\":${jsonText(settings.commitMode)}" +
+        settings.scenario?.let { ",\"scenario\":${jsonText(it.name)}" }.orEmpty() + "}," +
         "\"records\":[$records]}"
 }
 

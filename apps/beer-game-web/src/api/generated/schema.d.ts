@@ -24,6 +24,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/experiences': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 一人で体験を始める（CreateExperience。game と session の 2 ストリームへ原子的に追記。US7.1・B17）
+         * @description 認可は誰でも可（匿名）。体験シナリオ「ラバーズ・ビール」（BR-20）のゲームを作り、選んだ立場の役割に作成者を割り当て、ほかの役割を自動プレイヤーに任せて、
+         *     開始済みにする（作成・参加・割り当て・自動の割り当て・開始を 1 回で行う）。立場と役割の対応は D12（小売業者＝`RETAILER`、卸売業者＝`WHOLESALER`、
+         *     ビール工場＝`FACTORY`）。一次卸（`DISTRIBUTOR`）は立場に選べず、常に自動の「中継」（`PASS_THROUGH`）が担う（BR-18。立場の誤りは 422、field は `perspective`）。
+         *     体験のゲームは自動確定で進み、手動確定には変えられない（`session.scenario_requires_auto_commit`）。自動の役割へは代理入力できない（`session.role_is_auto`）。
+         */
+        post: operations['createExperience'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/games/{gameId}/lobby': {
         parameters: {
             query?: never;
@@ -623,6 +646,9 @@ export interface components {
             | 'game.credential_not_revoked'
             | 'game.not_ended'
             | 'game.invitation_not_found'
+            | 'game.role_not_playable_in_scenario'
+            | 'session.role_is_auto'
+            | 'session.scenario_requires_auto_commit'
             | 'validation.invalid_input'
             | 'app.retry_exhausted'
             | 'app.idempotency_key_reused'
@@ -833,9 +859,42 @@ export interface components {
         };
         /**
          * @description 設定の種別。キットの値と同じなら `KIT`、違えば `CUSTOM`（最終週と需要系列は、ASM-01 が確定するまで判定に含めない）。
+         *     体験シナリオから作ったゲームは `SCENARIO`（B17。値はシナリオの定数で、`changedSettings` は空）。
          * @enum {string}
          */
-        SettingsKind: 'KIT' | 'CUSTOM';
+        SettingsKind: 'KIT' | 'CUSTOM' | 'SCENARIO';
+        /**
+         * @description 体験シナリオ（B17）。`LOVERS_BEER` は「ラバーズ・ビール」（BR-20）。設定の種別が `SCENARIO` のときだけ付く。
+         * @enum {string}
+         */
+        ScenarioId: 'LOVERS_BEER';
+        /**
+         * @description 自動プレイヤーの方針（BR-19。B17）。`PASS_THROUGH`（中継。受注と同じ数を発注）、`RESTORE_INVENTORY`（在庫を戻す。
+         *     受注 + 0.5 ×（12 − 週初の在庫 + 週初の受注残）を四捨五入し、0〜1000 に収める。発注済みで未着の分は見ない）。
+         * @enum {string}
+         */
+        AutoPlayerPolicy: 'PASS_THROUGH' | 'RESTORE_INVENTORY';
+        /**
+         * @description 体験の立場（D12）。小売業者＝`RETAILER`、卸売業者＝`WHOLESALER`、ビール工場＝`FACTORY`。一次卸（`DISTRIBUTOR`）は選べない。
+         * @enum {string}
+         */
+        Perspective: 'RETAILER' | 'WHOLESALER' | 'FACTORY';
+        /** @description 自動プレイヤーが担う役割と方針（B17）。自動の役割が無いゲームでは空のオブジェクト。 */
+        AutoRoles: {
+            [key: string]: components['schemas']['AutoPlayerPolicy'];
+        };
+        CreateExperienceRequest: {
+            perspective: components['schemas']['Perspective'];
+            /** @description 一次卸以外の自動の役割の方針。一次卸は、この値にかかわらず `PASS_THROUGH`。 */
+            autoPolicy: components['schemas']['AutoPlayerPolicy'];
+        };
+        /** @description 体験の作成の応答。`versions` に加え、ゲームの ID と、進行役の復帰コードを一度だけ示す。 */
+        CreateExperienceResponse: components['schemas']['CommandResponse'] & {
+            /** Format: uuid */
+            gameId: string;
+            /** @description 進行役の復帰コード。作成のときに一度だけ示す。保存はダイジェストだけで、再表示しない。ログ・URL に含めない。 */
+            facilitatorRecoveryCode: string;
+        };
         /**
          * @description キットの値から変えた項目。
          * @enum {string}
@@ -1012,6 +1071,8 @@ export interface components {
             /** @description キットの値から変えた項目（`settingsKind` が `KIT` なら空）。進行役・参加者のどちらにも返す（値そのものは返さない）。 */
             changedSettings: components['schemas']['SettingsField'][];
             commitMode: components['schemas']['CommitMode'];
+            scenario?: components['schemas']['ScenarioId'];
+            autoRoles?: components['schemas']['AutoRoles'];
             /** @description 進行役だけ。 */
             joinCode?: string;
             /** @description 進行役だけ。 */
@@ -1079,6 +1140,7 @@ export interface components {
                 /** @description キットの値から変えた項目（`kind` が `KIT` なら空）。 */
                 changes: components['schemas']['SettingsField'][];
                 commitMode: components['schemas']['CommitMode'];
+                scenario?: components['schemas']['ScenarioId'];
             };
             /** @description 1 週 × 1 役割ごとの記録（週の昇順、役割は上流から下流）。 */
             records: {
@@ -1285,6 +1347,47 @@ export interface operations {
             };
             400: components['responses']['Problem'];
             403: components['responses']['Problem'];
+            409: components['responses']['Problem'];
+            413: components['responses']['Problem'];
+            422: components['responses']['ValidationProblem'];
+            429: components['responses']['Problem'];
+            500: components['responses']['Problem'];
+            503: components['responses']['Problem'];
+        };
+    };
+    createExperience: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 変更系は必須。同じキーで本文が違う要求は `app.idempotency_key_reused`（409）。 */
+                'Idempotency-Key': components['parameters']['IdempotencyKey'];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['CreateExperienceRequest'];
+            };
+        };
+        responses: {
+            /**
+             * @description 作成して開始した。ゲームの ID は本文の `gameId` と Location で返す。**作成者の参加者の資格**（ブラウザセッション `bg_session` と復帰資格 `bg_recovery`）を
+             *     Set-Cookie で発行する（画面は参加者として動く）。進行役の資格は、本文の `facilitatorRecoveryCode` で一度だけ示す（`recoverParticipation` で進行役として復帰できる。
+             *     保存はダイジェストだけで、再表示しない）。
+             */
+            201: {
+                headers: {
+                    /** @description 作成したゲームの状態の URL（`/api/v1/games/{gameId}/state`） */
+                    Location?: string;
+                    'Set-Cookie': components['headers']['SetCookie'];
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['CreateExperienceResponse'];
+                };
+            };
+            400: components['responses']['Problem'];
             409: components['responses']['Problem'];
             413: components['responses']['Problem'];
             422: components['responses']['ValidationProblem'];

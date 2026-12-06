@@ -5,6 +5,7 @@ import arrow.core.left
 import arrow.core.raise.either
 import arrow.core.right
 import beergame.domain.Command
+import beergame.domain.CreateExperience
 import beergame.domain.DomainError
 import beergame.domain.DomainEvent
 import beergame.domain.EventEnvelope
@@ -17,10 +18,12 @@ import beergame.domain.GuidedTour
 import beergame.domain.SessionCommand
 import beergame.domain.SessionEvent
 import beergame.domain.SessionState
+import beergame.domain.StartDecision
 import beergame.domain.StartGame
 import beergame.domain.StreamType
 import beergame.domain.StreamVersion
 import beergame.domain.assignRoleAfterStart
+import beergame.domain.createExperience
 import beergame.domain.decideGame
 import beergame.domain.decideSession
 import beergame.domain.evolveGame
@@ -94,19 +97,36 @@ internal suspend fun Ports.applyStart(
     tx: Tx,
     ctx: Ctx,
     command: StartGame,
+): Either<AppFailure, Versions> = applyBoth(tx, ctx, { game, session -> decideStart(game, session, command) })
+
+/** 一人で体験の作成（US7.1）。作成から開始までを、`game` と `session` の両方へ 1 回の追記で書く。 */
+internal suspend fun Ports.applyExperience(
+    tx: Tx,
+    ctx: Ctx,
+    command: CreateExperience,
+    sideWrites: () -> List<PeripheralWrite>,
+): Either<AppFailure, Versions> =
+    applyBoth(tx, ctx, { game, session -> createExperience(game, session, command) }, sideWrites)
+
+/** 両方のストリームを読み、[decide] の結果を、両方の期待する版で 1 回の追記で書く。 */
+private suspend fun Ports.applyBoth(
+    tx: Tx,
+    ctx: Ctx,
+    decide: (GameState, SessionState) -> Either<DomainError, StartDecision>,
+    sideWrites: () -> List<PeripheralWrite> = { emptyList() },
 ): Either<AppFailure, Versions> =
     either {
         val gameRead = events.read(tx, ctx.gameId, StreamType.GAME).bind()
         val sessionRead = events.read(tx, ctx.gameId, StreamType.SESSION).bind()
         val game = gameStream.replay(gameRead).bind()
         val session = sessionStream.replay(sessionRead).bind()
-        val decision = decideStart(game, session, command).mapLeft(AppFailure::Domain).bind()
+        val decision = decide(game, session).mapLeft(AppFailure::Domain).bind()
         val newEvents =
             decision.game.map { newEvent(StreamType.GAME, it, ctx) } +
                 decision.session.map { newEvent(StreamType.SESSION, it, ctx) }
         val expected = mapOf(StreamType.GAME to gameRead.version, StreamType.SESSION to sessionRead.version)
         val envelopes = events.append(tx, expected, newEvents).bind()
-        writeSideEffects(tx, ctx.gameId, envelopes, emptyList()).bind()
+        writeSideEffects(tx, ctx.gameId, envelopes, sideWrites()).bind()
         versionsOf(envelopes.map { it.streamType to it.streamVersion })
     }
 

@@ -17,6 +17,7 @@ fun Application.beerGameModule(deps: HttpDeps) {
         route(API_BASE) {
             operationalRoutes(deps)
             commandRoutes(deps)
+            experienceRoutes(deps)
             observerRoutes(deps)
             queryRoutes(deps)
             exportRoutes(deps)

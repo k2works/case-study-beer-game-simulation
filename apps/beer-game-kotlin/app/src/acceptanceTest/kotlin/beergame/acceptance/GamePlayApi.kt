@@ -144,6 +144,15 @@ class GamePlayApi(
         key: String = newKey(),
     ) = post("/games", body, key = key)
 
+    /** 一人で体験を始める（US7.1）。[policy] が null なら、本文に進め方を入れない（欠けた要求）。 */
+    fun createExperience(
+        perspective: String,
+        policy: String?,
+    ) = post(
+        "/experiences",
+        """{"perspective":"$perspective"${policy?.let { ",\"autoPolicy\":\"$it\"" } ?: ""}}""",
+    )
+
     fun gameState(
         gameId: String,
         cookie: String?,

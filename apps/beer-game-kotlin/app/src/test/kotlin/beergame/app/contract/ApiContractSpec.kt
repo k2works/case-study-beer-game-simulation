@@ -257,6 +257,22 @@ private suspend fun ContractClient.observerPhase() {
     expect(200, get(observation, observer))
 }
 
+/** 一人で体験の経路（B17）: 作成の成功と失敗、体験者と進行役（復帰で得る）の状態の参照。 */
+private suspend fun ContractClient.experiencePhase() {
+    expect(400, post("/experiences", "{ここは JSON ではない"))
+    expect(422, post("/experiences", """{"perspective":"DISTRIBUTOR","autoPolicy":"PASS_THROUGH"}"""))
+    val created = expect(201, post("/experiences", EXPERIENCE))
+    val body = created.body()
+    val gameId = body.str("gameId")
+    val player = checkNotNull(created.credential()) { "体験者の資格が発行されていない" }
+    val state = expect(200, get("/games/$gameId/state", player)).body()
+    state.str("settingsKind") shouldBe "SCENARIO"
+    state.str("scenario") shouldBe "LOVERS_BEER"
+    expect(200, get("/sessions/$gameId/state", player))
+    val facilitator = expect(200, recover(gameId, code = body.str("facilitatorRecoveryCode"))).credential()
+    expect(200, get("/sessions/$gameId/state", facilitator))
+}
+
 private const val FINAL_WEEK = 3
 
 /** 確定の根拠にした入力が、確定の前に変わった（409）。古い版の保存は、B1 でどう返っても、仕様の宣言に収まること。 */
@@ -365,6 +381,7 @@ class ApiContractSpec :
                 c.reviewPhase()
                 c.observerPhase()
                 c.continuationPhase()
+                c.experiencePhase()
                 // 経路・メソッドの違い（仕様に無い経路は、request.* の problem+json）と、運用の確認
                 c.expect(404, get("/no-such-route"))
                 c.expect(405, Call(HttpMethod.Delete, "/games"))

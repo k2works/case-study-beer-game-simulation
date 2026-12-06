@@ -71,6 +71,9 @@ private val TITLES =
         "game.credential_not_revoked" to "この資格は失効していないため、再発行できません。",
         "game.not_ended" to "ゲームはまだ終了していないため、振り返りと出力は開けません。",
         "game.invitation_not_found" to "観察用の招待が見つかりません。",
+        "game.role_not_playable_in_scenario" to "一次卸は、体験では自動の中継が受け持つため、選べません。",
+        "session.role_is_auto" to "この役割は自動プレイヤーが受け持つため、代理入力はできません。",
+        "session.scenario_requires_auto_commit" to "体験のゲームは自動確定で進むため、手動確定には変えられません。",
     )
 
 private val DETAILS =

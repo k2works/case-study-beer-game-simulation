@@ -3,6 +3,7 @@ package beergame.application
 import arrow.core.Either
 import beergame.domain.Actor
 import beergame.domain.ActorRef
+import beergame.domain.CreateExperience
 import beergame.domain.CredentialSubject
 import beergame.domain.DisplayName
 import beergame.domain.DomainEvent
@@ -193,6 +194,33 @@ internal fun peripheralWrites(
             emptyList()
         }
     }
+
+/**
+ * 一人で体験の作成（US7.1）が書く行。体験者の表示名と資格（ブラウザセッションと復帰資格）、進行役の復帰資格
+ * （ブラウザセッションは作らない。体験者が進行役の操作を使うときに、復帰で得る）。
+ */
+internal fun experienceWrites(
+    command: CreateExperience,
+    playerName: DisplayName,
+    player: Issuance,
+    facilitator: DigestedCredential,
+    sessionTtl: Duration,
+): List<PeripheralWrite> {
+    val gameId = command.gameId
+    val now = command.at
+    return listOf<PeripheralWrite>(
+        PeripheralWrite.SaveDisplayName(gameId, command.participantId, playerName, now),
+        PeripheralWrite.IssueRecoveryRow(
+            gameId,
+            facilitator.digest,
+            facilitator.credential.kind,
+            gameId.value,
+            facilitator.keyVersion,
+            now,
+            command.facilitatorCredentialExpiresAt,
+        ),
+    ) + player.rows(gameId, command.participantId.value, now, command.participantCredentialExpiresAt, sessionTtl)
+}
 
 private fun Issuance.rows(
     gameId: GameId,
