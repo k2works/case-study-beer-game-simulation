@@ -28,6 +28,10 @@ const TEXTS: Record<ErrorCode, string | null> = {
     'game.credential_not_revoked': '失効していない資格は再発行できません。',
     'game.not_ended': 'ゲームが終了するまで、振り返りは開けません。',
     'game.invitation_not_found': '観察用の招待が見つかりません。',
+    // 体験（B17）。画面は一次卸を選ばせず、自動の役割へ代理入力もしないので、ふだんは出ない
+    'game.role_not_playable_in_scenario': '一次卸は自動で進むため、立場として選べません。',
+    'session.role_is_auto': 'この立場は自動で進むため、代わりに入力できません。',
+    'session.scenario_requires_auto_commit': '体験のゲームは、自動確定のまま進みます。',
     'session.incomplete_decisions': null,
     'game.invitation_invalid': null, // 送った資格の種類から選ぶので、下で組み立てる
     // 設計書に文言が無い。受付の終了という理由（Gherkin AC1.2.2）を示す仮置き

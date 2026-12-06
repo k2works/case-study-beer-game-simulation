@@ -8,10 +8,12 @@ import type { GameState, Role, SessionState } from '../../api/types';
 import { ErrorNotice } from '../../components/ErrorNotice';
 import { PageHeading } from '../../components/PageHeading';
 import {
+    EXPERIENCE_ROLE_LABELS,
     ROLE_LABELS,
     WEEK_SEPARATOR,
     decisionFieldLabel,
     editorName,
+    experienceChainText,
     formatClock,
 } from '../../labels';
 import { ConflictNotice, type Conflict } from './ConflictNotice';
@@ -247,6 +249,8 @@ export function PlayPage() {
     const role = session?.role ?? game?.role;
     const status = session?.status ?? (game?.status === 'ENDED' ? 'ENDED' : undefined);
     const roleStatus = session?.roleStatus;
+    // 体験（体験シナリオ。B17）は、立場を物語の名前で示し、自動の立場をチェーンの中に示す
+    const experience = game?.settingsKind === 'SCENARIO';
 
     return (
         <>
@@ -268,7 +272,15 @@ export function PlayPage() {
                             <p>{`第 ${session.week} 週が始まっています。最新の状況を表示しました。`}</p>
                         </section>
                     ) : null}
-                    <p>{`第 ${session.week} 週${WEEK_SEPARATOR}${ROLE_LABELS[role]}`}</p>
+                    {experience ? (
+                        <>
+                            <p>{`第 ${session.week} 週${WEEK_SEPARATOR}あなたは ${EXPERIENCE_ROLE_LABELS[role]}`}</p>
+                            <p>{experienceChainText(role, game?.autoRoles ?? {})}</p>
+                            <p>発注を保存すると、すぐに週が確定します。</p>
+                        </>
+                    ) : (
+                        <p>{`第 ${session.week} 週${WEEK_SEPARATOR}${ROLE_LABELS[role]}`}</p>
+                    )}
                     {coHoldersText(session.coHolders) ? (
                         <p>{coHoldersText(session.coHolders)}</p>
                     ) : null}

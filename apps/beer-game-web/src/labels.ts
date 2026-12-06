@@ -1,5 +1,6 @@
 import {
     ROLES,
+    type AutoPlayerPolicy,
     type DecisionEditor,
     type Role,
     type SessionStatus,
@@ -13,6 +14,20 @@ export const ROLE_LABELS: Record<Role, string> = {
     WHOLESALER: '二次卸',
     DISTRIBUTOR: '一次卸',
     FACTORY: '工場',
+};
+
+/** 体験（体験シナリオ）での立場の名前（D12 案 A）。一次卸は常に自動の中継。 */
+export const EXPERIENCE_ROLE_LABELS: Record<Role, string> = {
+    RETAILER: '小売業者',
+    WHOLESALER: '卸売業者',
+    DISTRIBUTOR: '一次卸',
+    FACTORY: 'ビール工場',
+};
+
+/** ほかの立場（自動プレイヤー）の進め方の名前。 */
+export const AUTO_POLICY_LABELS: Record<AutoPlayerPolicy, string> = {
+    RESTORE_INVENTORY: '在庫を戻す（物語に近い）',
+    PASS_THROUGH: '中継（受注と同じ数を発注）',
 };
 
 /** 画面に並べる順（小売店から工場へ。画面イメージの順）。 */
@@ -76,8 +91,22 @@ export const SETTINGS_FIELD_LABELS: Record<SettingsField, string> = {
     DISCLOSURE: '公開範囲',
 };
 
-/** 「キット準拠」か、「カスタム（変更: 初期在庫、配送の遅延）」。 */
-export const settingsText = (kind: SettingsKind, changed: readonly SettingsField[]): string =>
-    kind === 'KIT'
-        ? 'キット準拠'
-        : `カスタム（変更: ${changed.map((field) => SETTINGS_FIELD_LABELS[field]).join('、')}）`;
+/** 「キット準拠」か、「カスタム（変更: 初期在庫、配送の遅延）」か、「体験シナリオ: ラバーズ・ビール」（B17）。 */
+export const settingsText = (kind: SettingsKind, changed: readonly SettingsField[]): string => {
+    if (kind === 'KIT') return 'キット準拠';
+    if (kind === 'SCENARIO') return '体験シナリオ: ラバーズ・ビール';
+    return `カスタム（変更: ${changed.map((field) => SETTINGS_FIELD_LABELS[field]).join('、')}）`;
+};
+
+/**
+ * 体験のチェーンの行（小売業者から工場へ）。自分の立場に「あなた」、自動の立場に「自動」を添える。
+ * 例: 「チェーン: 小売業者（あなた）→ 卸売業者（自動）→ 一次卸（自動）→ ビール工場（自動）」
+ */
+export const experienceChainText = (
+    self: Role,
+    autoRoles: Partial<Record<Role, unknown>>,
+): string =>
+    `チェーン: ${ROLE_ORDER.map((role) => {
+        const note = role === self ? '（あなた）' : role in autoRoles ? '（自動）' : '';
+        return `${EXPERIENCE_ROLE_LABELS[role]}${note}`;
+    }).join('→ ')}`;
