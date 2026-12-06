@@ -109,6 +109,28 @@ class ScenarioContext : AutoCloseable {
         return response
     }
 
+    /** 観戦用の招待コード（みんなで体験の部屋の作成で、一度だけ示される）。 */
+    var invitationCode: String? = null
+
+    /** みんなで体験する部屋を作る（US7.2）。成功したら、作成者（進行役）の資格と参加コードを控えて [games] に足す。 */
+    fun createRoom(policy: String): ApiResponse {
+        val response = api.createRoom(policy)
+        if (response.status == HTTP_CREATED) {
+            val body = response.json
+            val facilitator = checkNotNull(response.credential()) { "作成者の資格が発行されていない" }
+            invitationCode = body.text("invitationCode")
+            games +=
+                GameContext(
+                    body.text("gameId"),
+                    facilitator,
+                    body.text("joinCode"),
+                    response.recoveryCredential(),
+                    body.text("facilitatorRecoveryCode"),
+                )
+        }
+        return response
+    }
+
     /** 参加する。成功したら、参加者として控える（役割は未割当て）。 */
     fun join(
         game: GameContext,
