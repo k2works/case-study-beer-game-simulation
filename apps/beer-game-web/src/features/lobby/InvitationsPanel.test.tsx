@@ -13,7 +13,8 @@ const NOW = new Date('2026-11-17T12:00:00Z');
 
 const valid: LobbyInvitation = {
     invitationId: 'inv-1',
-    expiresAt: '2026-11-24T12:00:00Z',
+    // 画面の試験は実時計で状態を判定するため、期限は遠い将来にする（固定の日付は、その日を過ぎると「期限切れ」になり試験が壊れる）
+    expiresAt: '2099-12-31T12:00:00Z',
     revoked: false,
     createdAt: '2026-11-17T09:00:00Z',
 };

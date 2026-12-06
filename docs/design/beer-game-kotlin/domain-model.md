@@ -927,7 +927,7 @@ fun autoOrder(policy: AutoPlayerPolicy, view: RoleView): Quantity = TODO()
 | `GET /api/v1/games/{id}/spectate` | 観戦の盤面（公開範囲に応じて、役割別の値か、チーム合計）。既存の `GET /games/{gameId}/observation` を広げる案もある（実装時に選ぶ） | US7.4 |
 | `GET /api/v1/games/{id}/experience/review` | 需要の開示、増幅の倍率、書籍の参考値、判断メモ、問い（終了後だけ）。役割別の推移は既存の `GET /games/{gameId}/review` を使う | US7.5 |
 
-更新の通知は、既存の版の通知（SSE）を使い、観戦の画面も同じ通知で再取得します。
+更新は、共有の画面の既存の観察・プレイと同じく、定期的な取得と版の比較で行います（新しい通知の仕組みは足しません）。観戦の画面も同じ方式です。
 
 ### テストの観点（実装の Bolt で書く）
 
