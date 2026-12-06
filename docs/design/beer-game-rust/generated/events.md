@@ -41,4 +41,5 @@ generated: { by: beergame-livingdoc }
 ## 設計書にあり、まだ実装が無いイベント
 
 - EV-G10 `ParticipationRecovered`
+- EV-G13 `AutoPlayerAssigned`
 - EV-S07 `AutoCommitChanged`
