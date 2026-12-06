@@ -762,6 +762,7 @@ sealed interface RetentionEvent  { /* DeletionStarted, DeletionFailed, DeletionC
 | EV-G10 | `ParticipationRecovered` | `RecoverParticipation`。有効な復帰資格 | `subject`（FACILITATOR / PARTICIPANT）、`credentialExpiresAt`（復帰資格を更新した新しい期限） |
 | EV-G11 | `GameStarted` | `StartGame`。進行役、準備中、各役割に 1 人以上 | `gameId` |
 | EV-G12 | `ParticipantReplaced`（**提案。ゲート 3.5 で人が確認する**） | `AssignRole`（開始後の入れ替え）。進行役、開始後、旧担当者ごとに 1 件。`CredentialRevoked`（同じ参加者）と同じ追記 | `participantId`（外れた旧担当者）、`role`（外れた役割）、`replacedBy`（引き継いだ新担当者の `participantId`） |
+| EV-G13 | `AutoPlayerAssigned` | `CreateExperience`（体験。B17）。人の立場以外の役割ごとに 1 件。一次卸は常に `PassThrough` | `role`、`policy`（`PassThrough`、または `RestoreInventory` の `target`・`adjustPercent`） |
 
 ### session ストリーム
 
@@ -911,7 +912,7 @@ fun autoOrder(policy: AutoPlayerPolicy, view: RoleView): Quantity = TODO()
 
 | 仮 ID | イベント | 発生条件（コマンド） | ペイロード |
 | :--- | :--- | :--- | :--- |
-| 提案-G1 | `AutoPlayerAssigned` | `CreateExperience`、または みんなで体験の `StartGame`（人のいない役割ごと） | `role`、`policy` |
+| 提案-G1（B17 で EV-G13 として実装） | `AutoPlayerAssigned` | `CreateExperience`、または みんなで体験の `StartGame`（人のいない役割ごと） | `role`、`policy` |
 | 提案-S1 | `RoleSwitchedToAuto` | `SwitchRoleToAuto`。作成者、進行中または一時停止中、`Humans` の役割 | `role`、`policy`、`fromWeek` |
 | （変更）EV-G01 | `GameCreated` | `CreateExperience` でも出す | `settings.kind` に `Scenario(id)`、`settings.experience`（手がかりの有無、公開範囲） |
 | （変更）EV-S08 | `WeekCommitted` | 体験では、`Humans` の役割がそろったとき | `decisionSources` を追加 |

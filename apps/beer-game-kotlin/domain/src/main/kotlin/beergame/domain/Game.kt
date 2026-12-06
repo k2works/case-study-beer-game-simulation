@@ -35,11 +35,15 @@ data class GameSettings(
     val initial: InitialConditions = KitPreset.initialConditions,
     val delays: Delays = KitPreset.delays,
     val disclosure: DisclosurePolicy = DisclosurePolicy.TEAM_TOTAL,
+    /** 体験シナリオから作った設定なら、その識別子（US7.1）。旧いイベントには無く、null として読む。 */
+    val scenario: ScenarioId? = null,
 ) {
     fun simulation(): SimulationSettings = SimulationSettings(finalWeek, demand, costPolicy)
 
-    /** 設定の種別。キットの値と違う項目があればカスタム（値から導出する）。 */
-    fun kind(): SettingsKind = changedFields().let { if (it.isEmpty()) SettingsKind.Kit else SettingsKind.Custom(it) }
+    /** 設定の種別。シナリオなら体験シナリオ、そうでなければキットの値と違う項目があればカスタム（値から導出する）。 */
+    fun kind(): SettingsKind =
+        scenario?.let { SettingsKind.Scenario(it) }
+            ?: changedFields().let { if (it.isEmpty()) SettingsKind.Kit else SettingsKind.Custom(it) }
 
     companion object {
         /**
@@ -102,6 +106,8 @@ data class GameData(
     val invitations: Map<InvitationId, InvitationEntry> = emptyMap(),
     /** 観察者と、参加に使った招待（B9）。観察者は役割を持たない。 */
     val observers: Map<ObserverId, InvitationId> = emptyMap(),
+    /** 人が受け持たない役割と、その自動プレイヤーの方針（体験。US7.1）。人の役割の割り当ては [participants]。 */
+    val autoRoles: Map<Role, AutoPlayerPolicy> = emptyMap(),
 ) {
     /** 役割ごとの参加者（開始時に、Session へ写しとして渡す）。 */
     fun roleAssignments(): RoleMap<Set<ParticipantId>> =
@@ -307,6 +313,13 @@ sealed interface GameEvent : DomainEvent {
         val role: Role,
         val replacedBy: ParticipantId,
     ) : GameEvent
+
+    /** 人が受け持たない役割を、自動プレイヤーに任せた（体験。US7.1）。 */
+    @EventSpec("EV-G13", "CreateExperience。人の立場以外の役割ごとに 1 件（一次卸は常に中継）")
+    data class AutoPlayerAssigned(
+        val role: Role,
+        val policy: AutoPlayerPolicy,
+    ) : GameEvent
 }
 
 sealed interface GameError : DomainError {
@@ -361,6 +374,14 @@ sealed interface GameError : DomainError {
         val missing: List<Role>,
     ) : GameError {
         override val code: String = "game.start_condition_not_met"
+        override val category: ErrorCategory = ErrorCategory.RuleViolation
+    }
+
+    /** 体験で、人が受け持てない役割（一次卸は常に自動の中継。BR-18）を立場に選んだ。 */
+    data class RoleNotPlayableInScenario(
+        val role: Role,
+    ) : GameError {
+        override val code: String = "game.role_not_playable_in_scenario"
         override val category: ErrorCategory = ErrorCategory.RuleViolation
     }
 
@@ -507,19 +528,24 @@ private fun GameState.updatePreparing(update: (GameData) -> GameData?): GameStat
         is GameState.NotCreated, is GameState.Started -> this
     }
 
-/** 観察用の招待・観察者の参加（B9）の事実を採用する。それ以外のイベントは、状態を変えずに返す。 */
-internal fun GameState.evolveObserver(event: GameEvent): GameState =
+/** 役割の割り当て・解除・入れ替えと、自動の割り当て（B17）の事実を採用する。それ以外のイベントは、状態を変えずに返す。 */
+internal fun GameState.evolveRoles(event: GameEvent): GameState =
     when (event) {
-        is GameEvent.ObserverInvited -> {
-            updateData { it.invited(event.invitationId, event.expiresAt) }
+        is GameEvent.RoleAssigned -> {
+            // 準備中の割り当てと、開始後の入れ替えの新担当者の両方（開始後の RoleAssigned は assignRoleAfterStart だけが作る）
+            updateData { it.withRole(event.participantId, event.role) }
         }
 
-        is GameEvent.ObserverInvitationRevoked -> {
-            updateData { it.invitationRevoked(event.invitationId) }
+        is GameEvent.ParticipantReplaced -> {
+            updateStarted { it.withRole(event.participantId, null) }
         }
 
-        is GameEvent.ObserverJoined -> {
-            updateData { it.observerJoined(event.observerId, event.invitationId, event.credentialExpiresAt) }
+        is GameEvent.RoleUnassigned -> {
+            updatePreparing { it.withRole(event.participantId, null) }
+        }
+
+        is GameEvent.AutoPlayerAssigned -> {
+            updatePreparing { it.copy(autoRoles = it.autoRoles + (event.role to event.policy)) }
         }
 
         else -> {
@@ -552,17 +578,12 @@ fun evolveGame(
             }
         }
 
-        is GameEvent.RoleAssigned -> {
-            // 準備中の割り当てと、開始後の入れ替えの新担当者の両方（開始後の RoleAssigned は assignRoleAfterStart だけが作る）
-            state.updateData { it.withRole(event.participantId, event.role) }
-        }
-
-        is GameEvent.ParticipantReplaced -> {
-            state.updateStarted { it.withRole(event.participantId, null) }
-        }
-
-        is GameEvent.RoleUnassigned -> {
-            state.updatePreparing { it.withRole(event.participantId, null) }
+        is GameEvent.RoleAssigned,
+        is GameEvent.ParticipantReplaced,
+        is GameEvent.RoleUnassigned,
+        is GameEvent.AutoPlayerAssigned,
+        -> {
+            state.evolveRoles(event)
         }
 
         is GameEvent.GameStarted -> {

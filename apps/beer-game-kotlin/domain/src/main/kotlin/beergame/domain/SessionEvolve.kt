@@ -26,6 +26,7 @@ private fun SessionState.started(event: SessionEvent.SessionStarted): SessionSta
                     decisions = emptyMap(),
                     decisionVersions = RoleMap.all(DecisionVersion.ZERO),
                     commitMode = event.commitMode,
+                    autoRoles = event.autoRoles,
                 ),
                 version.next(),
             )
