@@ -65,3 +65,4 @@ generated: { by: claude-code/claude-opus-5-5, at: 2026-12-06T07:30:00Z }
 | :--- | :--- | :--- |
 | 2026-12-06 | 初版作成（承認待ち）。ユーザーの「それで進めて」（実装の進め方の案への合意）に基づく | claude-code/claude-opus-5-5 |
 | 2026-12-06 | ユーザーが、判断項目 12 件とステップ計画を承認した（指示: 「承認」） | user（記録: claude-code/claude-opus-5-5） |
+| 2026-12-06 | 実装を完了。結果と計画との違いは [終了報告](./bolt_17_report.md) | claude-code/claude-opus-5-5 |

@@ -222,6 +222,7 @@ entity "game_overview" as overview {
   commit_mode : text
   settings_kind : text
   settings_changes : jsonb
+  auto_roles : jsonb
   retention_days : integer
   created_at : timestamptz
   started_at : timestamptz
@@ -609,7 +610,7 @@ interface TransactionRunner {
 
 | テーブル | 主キー | 購読するイベント | 主な制約・内容 |
 | :--- | :--- | :--- | :--- |
-| `game_overview` | `game_id` | `GameCreated`、`GameStarted`、`AutoCommitChanged`、`SessionEnded` | `status` は `PREPARING`・`STARTED`・`ENDED`（`SessionEnded` で導出）。`final_week` は 1〜50。`commit_mode` は `MANUAL`・`AUTO`。`settings_kind` は `KIT`・`CUSTOM`。`settings_changes` に準拠値から変えた項目。**参加コードは持たない**（観察者が読むため。M1） |
+| `game_overview` | `game_id` | `GameCreated`、`GameStarted`、`AutoCommitChanged`、`SessionEnded` | `status` は `PREPARING`・`STARTED`・`ENDED`（`SessionEnded` で導出）。`final_week` は 1〜50。`commit_mode` は `MANUAL`・`AUTO`。`settings_kind` は `KIT`・`CUSTOM`・`SCENARIO`（B17。体験シナリオ）。`settings_changes` に準拠値から変えた項目。`auto_roles`（B17。NULL 可）は、自動プレイヤーが受け持つ役割と方針の種別（`{"FACTORY":"RESTORE_INVENTORY",...}`。上流から下流の順）で、`SessionStarted` の `autoRoles` が空でないときだけ書く。**シナリオの ID は列に持たず、`SCENARIO` から導く**（シナリオがラバーズ・ビールの 1 つだけの間の制約。増やすときに列を足す）。**参加コードは持たない**（観察者が読むため。M1） |
 | `game_join_codes` | `game_id` | `GameCreated` | `join_code` 一意（索引）。**進行役と、参加の問い合わせ（参加コードの照合）だけ**が読む。観察者のロールには SELECT を与えない（BR-17） |
 | `game_settings` | `game_id` | `GameCreated` | 需要系列、初期条件、費用、遅延、公開範囲。遅延と単価は 0 以上。**進行役の画面にだけ**使う（将来の需要を含むため） |
 | `lobby_participants` | `participant_id` | `ParticipantJoined`、`RoleAssigned`、`RoleUnassigned`、**`ParticipantReplaced`（B5 Step 3.5）** | `game_id` は外部キー。`role` は 4 値または NULL。**`(game_id, role)` の一意制約は無い**（共同担当、FR-16）。表示名は `display_profiles` と結合。**役割の入れ替えで外れた旧担当者の行は消さず**（履歴と入力者のラベルのため）、`ParticipantReplaced` で `role` を NULL にし、**`replaced_at`（入れ替えられた時刻。NULL は未入れ替え）を書く**。**この列は V007（B5 Step 5.5。V003 を書き換えず、`ALTER TABLE` で足した）**（下の「役割の入れ替えと永続化」） |
@@ -786,6 +787,7 @@ end
 | 007 | 共通 | **B5 Step 5.5**（`V007__lobby_participants_replaced_at.sql`）: `lobby_participants.replaced_at timestamptz`（NULL 可）の追加（拡張だけ） |
 | 008 | 共通 | **B5 Step 5.5**（`V008__participation_attempts.sql`）: 参加・復帰の失敗の窓 `participation_attempts`（主キー `pk_participation_attempts`、`CHECK`、索引 `ix_participation_attempts_window`） |
 | 101 | PostgreSQL | **B5 Step 5.5 で付け替え**（`V101__idempotency_create_unique_index.sql`。B1 で 102 として作った）。部分一意索引 `uq_idempotency_create`（`WHERE scope = 'create'`）、`jsonb` の列に依存する検査 |
+| 009 | 共通 | **B17 Step 4**（`V009__game_overview_experience.sql`。2026-12-06 にユーザーが承認）: `game_overview` の `ck_game_overview_settings_kind` を `KIT`・`CUSTOM`・`SCENARIO` に広げ、`auto_roles`（JSON。NULL 可。既存行は NULL）を足す。拡張だけで、既存のゲームの投影は変わらない |
 | 102 | PostgreSQL | **B5 Step 5.5 で付け替え**（`V102__database_roles.sql`。B2 で 101 として作った）。DB ロールと GRANT（書き込み・読み取り・観察者・削除。所有者はマイグレーションの接続のユーザー）、`events` の追記専用、`TRUNCATE` の拒否、観察者向けの権限。**`participation_attempts` の GRANT（書き込みロールだけ）を含む**。共通の表（001〜008）がすべて揃った後に適用される番号 |
 | 201 | H2 | **作らない**（B1 の Step 7 で、共通の V001〜V005 が H2 にそのまま適用できたため）。省略した制約は、ローカルでは守られない |
 

@@ -842,7 +842,18 @@ fun Projection.replay(events: List<EventEnvelope<DomainEvent>>): List<RowChange>
 
 ## 体験シミュレーション（追加の設計。提案）
 
-『学習する組織』第 3 章の物語を、小売業者・卸売業者・ビール工場の立場で体験する機能のドメインの設計です（要件: [要件定義](../../requirements/beer-game-ts/requirements_definition.md) の FR-19〜FR-23、BR-18〜BR-23。ストーリー: [US7.1〜US7.5](../../requirements/beer-game-ts/user_story.md)。画面: [UI 設計](./ui-design.md) の「体験シミュレーションの画面」）。**本節は設計の提案で、実装はまだありません。** 用語は実装時に `@Term` を付け、生成の用語集へ載せます。
+『学習する組織』第 3 章の物語を、小売業者・卸売業者・ビール工場の立場で体験する機能のドメインの設計です（要件: [要件定義](../../requirements/beer-game-ts/requirements_definition.md) の FR-19〜FR-23、BR-18〜BR-23。ストーリー: [US7.1〜US7.5](../../requirements/beer-game-ts/user_story.md)。画面: [UI 設計](./ui-design.md) の「体験シミュレーションの画面」）。**本節は設計の提案です。B17（一人で体験。2026-12-06）で一部を実装しました（下の「B17 での実装」）。それ以外は未実装です。** 用語は実装時に `@Term` を付け、生成の用語集へ載せます。
+
+### B17 での実装（提案との違い）
+
+| 項目 | 提案 | 実装（B17） | 理由 |
+| :--- | :--- | :--- | :--- |
+| 役割の担い手 | `Seat`（`Humans` / `Auto`）で `assignments` を置き換える | **`assignments: RoleMap<Set<ParticipantId>>` は変えず、`GameData`・`SessionData` に `autoRoles: Map<Role, AutoPlayerPolicy>` を足す**（自動の役割の担当者は空集合） | 追加だけで済み、体験でないゲームのイベントと振る舞いが変わらない（[B17 計画](../../development/beer-game-kotlin/bolt_17_plan.md) の判断項目 1） |
+| 方針の計算 | `autoOrder(policy, RoleView)` | `AutoPlayerPolicy.orderFor(RoleState)`。`RestoreInventory(target, adjustPercent)` の既定は目標 12・50%・四捨五入、0〜1000 に丸める | 週初の状態（`RoleState`）がそのまま「役割の見え方」に当たり、新しい型が要らなかった |
+| 立場 | `Perspective`（`*_STORY`） | ドメインは `Role` のまま。立場（`RETAILER`・`WHOLESALER`・`FACTORY`）の制限は、契約の `Perspective` と `GameError.RoleNotPlayableInScenario` で表す | 立場と役割の対応が固定（D12 案 A）で、別の型にする利点が無かった |
+| 自動の発注 | 確定のときに計算 | 提案どおり。`completeDecisions()` で自動の役割を埋める。週ごとのイベントは出さない。`WeekCommitted.decisionSources` は**未実装**（B20 で検討） | — |
+| シナリオの ID | `GameCreated.settings` に持つ | 提案どおり（`GameSettings.scenario`）。**投影は ID を持たず、`SCENARIO` から導く**（[データモデル](./data-model.md) の V009） | シナリオが 1 つだけの間は、列を足す利点が無い |
+| 資格 | — | 体験者に参加者のブラウザセッションと復帰資格、進行役に**復帰資格だけ**（応答の本文で一度だけ）。進行役の操作は、復帰で得たセッションで行う | 一人の体験の画面は参加者として動く（判断項目 7） |
 
 **方針: 中核（`simulateWeek` と 4 役割の `RoleMap`）を変えない。** 体験は、既存の Game・Session 集約の上に、(1) シナリオという設定の種別、(2) 人のいない役割を埋める自動プレイヤー、(3) 読み取り側の物語の付加情報（手がかり、書籍の参考値）を足して実現します。3 段のチェーンにしない理由は D12 を参照してください。
 
@@ -852,7 +863,7 @@ fun Projection.replay(events: List<EventEnvelope<DomainEvent>>): List<RowChange>
 | :--- | :--- | :--- |
 | 体験シナリオ | `ScenarioId`（`LOVERS_BEER`）、`ExperienceScenario` | 物語の条件の組。需要系列（第 1 週 4、第 2 週以降 8）、初期条件（キット準拠: 在庫 12、各段 4）、最終週 24、立場の対応、手がかり、書籍の参考値を持つ定数。`GameSettings` の作成元になる |
 | 立場 | `Perspective`（`RETAILER_STORY`、`WHOLESALER_STORY`、`BREWERY_STORY`） | 物語の登場人物の視点。`Role` への対応は固定（小売業者→`RETAILER`、卸売業者→`WHOLESALER`、ビール工場→`FACTORY`）。`DISTRIBUTOR` に対応する立場は無い（BR-18） |
-| 席 | `Seat`（`Humans(Set<ParticipantId>)` / `Auto(AutoPlayerPolicy)`） | 役割の担い手。人（共同担当を含む）か、自動プレイヤーか。体験でないゲームは、常に `Humans`（1 人以上） |
+| 席 | `Seat`（`Humans(Set<ParticipantId>)` / `Auto(AutoPlayerPolicy)`）。**B17 では `autoRoles` で実装**（上の表） | 役割の担い手。人（共同担当を含む）か、自動プレイヤーか。体験でないゲームは、常に `Humans`（1 人以上） |
 | 自動プレイヤーの方針 | `AutoPlayerPolicy`（`PassThrough`、`RestoreInventory(target, adjustRate)`） | 自動の役割の発注を決める規則（BR-19）。純粋関数 `autoOrder(policy, view)` で計算する |
 | 役割の見え方 | `RoleView` | 自動プレイヤーが使ってよい情報。その役割の画面に出るもの（週初の在庫・受注残、当週の入荷・受注）だけ。将来の需要と他の役割の値を含まない |
 | 物語の手がかり | `StoryCue(perspective, week, messageKey)` | 立場と週ごとの、数量を含まない出来事の文。シナリオの定数で、イベントに入れない（BR-21） |
