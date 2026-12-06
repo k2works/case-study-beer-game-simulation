@@ -1,5 +1,8 @@
 # Docs Update Log
 
+## 2026-12-06
+* **Update**: 体験シミュレーション（『学習する組織』第 3 章の物語を、小売業者・卸売業者・ビール工場の立場で体験し、複数人で同時に遊び・観戦する）を追記。[要件定義](/requirements/beer-game-ts/requirements_definition.md)（SRC-11、SR-09・10、FR-19〜23、BR-18〜23、ASM-06・07）、[システムユースケース](/requirements/beer-game-ts/system_usecase.md)（UC-17〜20）、[ユーザーストーリー](/requirements/beer-game-ts/user_story.md)（Epic 7、US7.1〜7.5）、[UI 設計](/design/beer-game-kotlin/ui-design.md)（S12〜S15）、[ドメインモデル](/design/beer-game-kotlin/domain-model.md)（体験の設計の提案、D12）。verified は未変更（claude-code/claude-opus-5-5）
+
 ## 2026-11-24
 * **Creation**: [ADR-014](/adr/beer-game-ts/014-shared-api-contract-and-web.md) を作成（TS 版は共有の API 契約と共有の画面を使う。claude-code/claude-sonnet-5-5）
 * **Update**: [ADR-006](/adr/beer-game-ts/006-sse-version-only.md)・[ADR-010](/adr/beer-game-ts/010-url-router-and-features.md) を更新（ADR-014 で置き換えた旨）、[ADR 索引](/adr/beer-game-ts/index.md) を更新（claude-code/claude-sonnet-5-5）
