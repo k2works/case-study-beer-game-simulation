@@ -30,6 +30,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import java.sql.Connection
 import java.sql.ResultSet
@@ -92,6 +93,7 @@ internal class JdbcProjectionReader(
                             rs.getString("settings_kind"),
                             changesOf(rs.getString("settings_changes")),
                             rs.getString("commit_mode"),
+                            autoRolesOf(rs.getString("auto_roles")),
                         ),
                     )
                 }
@@ -260,8 +262,8 @@ internal class JdbcProjectionReader(
 
     private companion object {
         const val HEAD_SQL =
-            "SELECT o.status, o.final_week, o.settings_kind, o.settings_changes, o.commit_mode, j.join_code " +
-                "FROM game_overview o " +
+            "SELECT o.status, o.final_week, o.settings_kind, o.settings_changes, o.commit_mode, o.auto_roles, " +
+                "j.join_code FROM game_overview o " +
                 "JOIN game_join_codes j ON j.game_id = o.game_id WHERE o.game_id = ?"
         const val PARTICIPANTS_SQL =
             "SELECT l.participant_id, l.role, d.display_name, (l.replaced_at IS NOT NULL) AS replaced " +
@@ -287,6 +289,14 @@ private const val OP = "projection.read"
 /** `game_overview.settings_changes`（項目名の JSON 配列）を読む。読めなければ空（種別だけで足りる）。 */
 private fun changesOf(raw: String?): List<String> =
     raw?.let { Json.parseToJsonElement(it).jsonArray.map { e -> e.jsonPrimitive.content } }.orEmpty()
+
+/** `game_overview.auto_roles`（役割の名前から方針の種別への JSON。B17）を読む。NULL（自動の役割が無い）なら空。 */
+private fun autoRolesOf(raw: String?): Map<Role, String> =
+    raw
+        ?.let { Json.parseToJsonElement(it).jsonObject }
+        ?.mapNotNull { (name, policy) -> roleOf(name)?.let { it to policy.jsonPrimitive.content } }
+        ?.toMap()
+        .orEmpty()
 
 private fun roleOf(name: String): Role? = Role.entries.firstOrNull { it.name == name }
 

@@ -30,7 +30,7 @@ generated: { by: claude-code/claude-sonnet-5-5, at: 2026-11-15T09:21:42Z }
 | EV-G11 | `GameStarted` | game | StartGame。進行役、準備中、各役割に 1 人以上 | `gameId` | `gameOverview` |
 | EV-G12 | `ParticipantReplaced` | game | AssignRole（開始後の入れ替え）。進行役、旧担当者ごとに 1 件。同じ追記で CredentialRevoked と RoleHolderReplaced が付く | `participantId`、`role`、`replacedBy` | `lobbyParticipants` |
 | EV-G13 | `AutoPlayerAssigned` | game | CreateExperience。人の立場以外の役割ごとに 1 件（一次卸は常に中継） | `role`、`policy` | なし |
-| EV-S01 | `SessionStarted` | session | StartGame（game ストリームの GameStarted と同一トランザクション） | `gameId`、`settings`、`assignments`、`initialStates`、`commitMode`、`autoRoles` | `sessionOverview`、`roleCurrentStates` |
+| EV-S01 | `SessionStarted` | session | StartGame（game ストリームの GameStarted と同一トランザクション） | `gameId`、`settings`、`assignments`、`initialStates`、`commitMode`、`autoRoles` | `gameOverview`、`sessionOverview`、`roleCurrentStates` |
 | EV-S02 | `SessionPaused` | session | PauseSession。進行役、進行中 | なし | `sessionOverview` |
 | EV-S03 | `SessionResumed` | session | ResumeSession。進行役、一時停止中 | なし | `sessionOverview` |
 | EV-S04 | `SessionEnded` | session | 最終週の WeekCommitted と同じ decide。手動の EndSession は未実装 | `reason` | `gameOverview`、`sessionOverview` |

@@ -92,6 +92,7 @@ object EventCodec {
         payloadJson: String,
     ): Either<String, DomainEvent> =
         decodeGameEvent(eventType, payloadJson)
+            ?: decodeObserverEvent(eventType, payloadJson)
             ?: decodeSessionEvent(eventType, payloadJson)
             ?: "未知の event_type: $eventType".left()
 
@@ -125,18 +126,8 @@ object EventCodec {
                 json.decodeFromString(GameStartedDto.serializer(), payloadJson).toGameStarted()
             }
 
-            "ObserverInvited" -> {
-                json.decodeFromString(ObserverInvitedDto.serializer(), payloadJson).toObserverInvited()
-            }
-
-            "ObserverInvitationRevoked" -> {
-                json
-                    .decodeFromString(ObserverInvitationRevokedDto.serializer(), payloadJson)
-                    .toObserverInvitationRevoked()
-            }
-
-            "ObserverJoined" -> {
-                json.decodeFromString(ObserverJoinedDto.serializer(), payloadJson).toObserverJoined()
+            "AutoPlayerAssigned" -> {
+                json.decodeFromString(AutoPlayerAssignedDto.serializer(), payloadJson).toAutoPlayerAssigned()
             }
 
             "CredentialRevoked" -> {

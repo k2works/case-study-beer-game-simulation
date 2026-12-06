@@ -26,6 +26,7 @@ val COMMON_MIGRATIONS =
         "V006__retention.sql",
         "V007__lobby_participants_replaced_at.sql",
         "V008__participation_attempts.sql",
+        "V009__game_overview_experience.sql",
     )
 
 /**

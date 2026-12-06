@@ -101,12 +101,14 @@ data class ProjectedObservation(
     val teamTotals: List<ProjectedTeamTotal>,
 )
 
-/** 設定の種別（`KIT`・`CUSTOM`）と、キットの値から変えた項目の名前（B7）。 */
+/** 設定の種別（`KIT`・`CUSTOM`・`SCENARIO`）と、キットの値から変えた項目の名前（B7）。 */
 data class SettingsSummary(
     val kind: String,
     val changes: List<String>,
     /** 確定方式（`MANUAL`・`AUTO`。B8）。 */
     val commitMode: String = "MANUAL",
+    /** 自動プレイヤーが受け持つ役割と、方針の種別（`PASS_THROUGH`・`RESTORE_INVENTORY`。B17）。 */
+    val autoRoles: Map<Role, String> = emptyMap(),
 ) {
     companion object {
         val KIT = SettingsSummary("KIT", emptyList())

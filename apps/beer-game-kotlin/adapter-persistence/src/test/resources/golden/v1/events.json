@@ -8,6 +8,7 @@
 {"eventType":"CredentialReissued","schemaVersion":1,"payload":{"subject":{"kind":"PARTICIPANT","id":"00000000-0000-0000-0000-000000000001"},"expiresAt":"2026-12-01T09:00:00Z"}},
 {"eventType":"ParticipationRecovered","schemaVersion":1,"payload":{"subject":{"kind":"FACILITATOR","id":"00000000-0000-0000-0000-00000000abcd"},"credentialExpiresAt":"2026-12-01T09:00:00Z"}},
 {"eventType":"ParticipantReplaced","schemaVersion":1,"payload":{"participantId":"00000000-0000-0000-0000-000000000001","role":"RETAILER","replacedBy":"00000000-0000-0000-0000-000000000002"}},
+{"eventType":"AutoPlayerAssigned","schemaVersion":1,"payload":{"role":"WHOLESALER","policy":{"kind":"RESTORE_INVENTORY","target":12,"adjustPercent":50}}},
 {"eventType":"ObserverInvited","schemaVersion":1,"payload":{"invitationId":"00000000-0000-0000-0000-0000000000e1","expiresAt":"2026-12-01T09:00:00Z"}},
 {"eventType":"ObserverInvitationRevoked","schemaVersion":1,"payload":{"invitationId":"00000000-0000-0000-0000-0000000000e1"}},
 {"eventType":"ObserverJoined","schemaVersion":1,"payload":{"observerId":"00000000-0000-0000-0000-0000000000f1","invitationId":"00000000-0000-0000-0000-0000000000e1","credentialExpiresAt":"2026-12-01T09:00:00Z"}},

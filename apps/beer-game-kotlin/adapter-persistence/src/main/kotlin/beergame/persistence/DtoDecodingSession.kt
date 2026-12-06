@@ -52,6 +52,7 @@ internal fun SessionStartedDto.toSessionStarted(): Either<String, DomainEvent> =
             assignments.traverse { ids -> ids.traverse { uuid(it).map(::ParticipantId) }.map { it.toSet() } }.bind(),
             initialStates.traverse { it.toState() }.bind(),
             enumOf<CommitMode>(commitMode, "確定方式").bind(),
+            autoRoles.associate { enumOf<Role>(it.role, "役割").bind() to it.policy.toPolicy().bind() },
         )
     }
 
