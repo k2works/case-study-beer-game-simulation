@@ -137,6 +137,18 @@ nav:
               - 'サイトシーイング・マップ: アーキテクチャ（生成）': design/beer-game-kotlin/generated/architecture-sightseeing-map.md
       - beer-game-rust:
           - 概要: design/beer-game-rust/index.md
+      - beer-game-scala:
+          - 概要: design/beer-game-scala/index.md
+          - ドメインモデル: design/beer-game-scala/domain-model.md
+          - データモデル: design/beer-game-scala/data-model.md
+          - バックエンドアーキテクチャ: design/beer-game-scala/architecture-backend.md
+          - フロントエンドアーキテクチャ: design/beer-game-scala/architecture-frontend.md
+          - インフラストラクチャ: design/beer-game-scala/architecture-infrastructure.md
+          - 技術スタック: design/beer-game-scala/tech-stack.md
+          - UI 設計: design/beer-game-scala/ui-design.md
+          - テスト戦略: design/beer-game-scala/test-strategy.md
+          - 非機能要件: design/beer-game-scala/non-functional.md
+          - 運用要件: design/beer-game-scala/operation.md
   - 開発:
       - 概要: development/index.md
       - beer-game:
@@ -240,6 +252,44 @@ nav:
           - Bolt 16 終了報告: development/beer-game-rust/bolt_16_report.md
           - NFR 検証表の結果: development/beer-game-rust/nfr_results.md
           - リリースの準備状況: development/beer-game-rust/release_readiness.md
+      - beer-game-scala:
+          - 概要: development/beer-game-scala/index.md
+          - リリース計画: development/beer-game-scala/release_plan.md
+          - 開発戦略: development/beer-game-scala/development_strategy.md
+          - Bolt 1 計画: development/beer-game-scala/bolt_1_plan.md
+          - Bolt 1 終了報告: development/beer-game-scala/bolt_1_report.md
+          - Bolt 2 計画: development/beer-game-scala/bolt_2_plan.md
+          - Bolt 2 終了報告: development/beer-game-scala/bolt_2_report.md
+          - Bolt 3 計画: development/beer-game-scala/bolt_3_plan.md
+          - Bolt 3 終了報告: development/beer-game-scala/bolt_3_report.md
+          - Bolt 4 計画: development/beer-game-scala/bolt_4_plan.md
+          - Bolt 4 終了報告: development/beer-game-scala/bolt_4_report.md
+          - Bolt 5 計画: development/beer-game-scala/bolt_5_plan.md
+          - Bolt 5 終了報告: development/beer-game-scala/bolt_5_report.md
+          - Bolt 6 計画: development/beer-game-scala/bolt_6_plan.md
+          - Bolt 6 終了報告: development/beer-game-scala/bolt_6_report.md
+          - Bolt 7 計画: development/beer-game-scala/bolt_7_plan.md
+          - Bolt 7 終了報告: development/beer-game-scala/bolt_7_report.md
+          - Bolt 8 計画: development/beer-game-scala/bolt_8_plan.md
+          - Bolt 8 終了報告: development/beer-game-scala/bolt_8_report.md
+          - Bolt 9 計画: development/beer-game-scala/bolt_9_plan.md
+          - Bolt 9 終了報告: development/beer-game-scala/bolt_9_report.md
+          - Bolt 10 計画: development/beer-game-scala/bolt_10_plan.md
+          - Bolt 10 終了報告: development/beer-game-scala/bolt_10_report.md
+          - Bolt 11 計画: development/beer-game-scala/bolt_11_plan.md
+          - Bolt 11 終了報告: development/beer-game-scala/bolt_11_report.md
+          - Bolt 12 計画: development/beer-game-scala/bolt_12_plan.md
+          - Bolt 12 終了報告: development/beer-game-scala/bolt_12_report.md
+          - Bolt 13 計画: development/beer-game-scala/bolt_13_plan.md
+          - Bolt 13 終了報告: development/beer-game-scala/bolt_13_report.md
+          - Bolt 14 計画: development/beer-game-scala/bolt_14_plan.md
+          - Bolt 14 終了報告: development/beer-game-scala/bolt_14_report.md
+          - Bolt 15 計画: development/beer-game-scala/bolt_15_plan.md
+          - Bolt 15 終了報告: development/beer-game-scala/bolt_15_report.md
+          - Bolt 16 計画: development/beer-game-scala/bolt_16_plan.md
+          - Bolt 16 終了報告: development/beer-game-scala/bolt_16_report.md
+          - NFR 検証表の結果: development/beer-game-scala/nfr_results.md
+          - Release 1.0 の準備状況: development/beer-game-scala/release_readiness.md
           - 守りの導入計画: development/beer-game-rust/guard_plan.md
   - 運用:
       - 概要: operation/index.md
@@ -259,6 +309,13 @@ nav:
           - 本番: operation/beer-game-kotlin/production.md
           - 復元: operation/beer-game-kotlin/restore.md
           - デモ環境（Heroku）: operation/beer-game-kotlin/demo.md
+      - beer-game-scala:
+          - 概要: operation/beer-game-scala/index.md
+          - デプロイ: operation/beer-game-scala/deploy.md
+          - ロールバック: operation/beer-game-scala/rollback.md
+          - 観測: operation/beer-game-scala/observability.md
+          - 本番: operation/beer-game-scala/production.md
+          - 復元: operation/beer-game-scala/restore.md
       - beer-game3:
           - リリース前の確認票: operation/beer-game3/release-checklist.md
           - 必須のチェックの設定: operation/beer-game3/required-check.md
@@ -280,6 +337,11 @@ nav:
           - 設計書レビュー（2026-11-14）: review/beer-game-kotlin/design_review_20261114.md
       - beer-game-rust:
           - 概要: review/beer-game-rust/index.md
+      - beer-game-scala:
+          - 概要: review/beer-game-scala/index.md
+          - 設計書レビュー（2026-11-25）: review/beer-game-scala/design_review_20261125.md
+          - 設計書の再レビュー（2026-11-25）: review/beer-game-scala/design_rereview_20261125.md
+          - 設計書の再々レビュー（2026-11-25）: review/beer-game-scala/design_rereview2_20261125.md
   - ADR:
       - 概要: adr/index.md
       - beer-game:
@@ -332,6 +394,9 @@ nav:
           - ADR-020 タブごとの資格の Cookie: adr/beer-game-kotlin/020-tab-scoped-credential-cookies.md
       - beer-game-rust:
           - 概要: adr/beer-game-rust/index.md
+      - beer-game-scala:
+          - 概要: adr/beer-game-scala/index.md
+          - ADR-001 Scala 版として作る: adr/beer-game-scala/001-scala-version-of-beer-game-kotlin.md
   - ジャーナル:
       - 概要: journal/index.md
       - beer-game:

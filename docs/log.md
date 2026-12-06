@@ -3,6 +3,32 @@
 ## 2026-12-06
 * **Update**: 体験シミュレーション（『学習する組織』第 3 章の物語を、小売業者・卸売業者・ビール工場の立場で体験し、複数人で同時に遊び・観戦する）を追記。[要件定義](/requirements/beer-game-ts/requirements_definition.md)（SRC-11、SR-09・10、FR-19〜23、BR-18〜23、ASM-06・07）、[システムユースケース](/requirements/beer-game-ts/system_usecase.md)（UC-17〜20）、[ユーザーストーリー](/requirements/beer-game-ts/user_story.md)（Epic 7、US7.1〜7.5）、[UI 設計](/design/beer-game-kotlin/ui-design.md)（S12〜S15）、[ドメインモデル](/design/beer-game-kotlin/domain-model.md)（体験の設計の提案、D12）。verified は未変更（claude-code/claude-opus-5-5）
 
+## 2026-11-25
+* **Approval**: ユーザーが [beer-game-scala](/design/beer-game-scala/index.md) の D1〜D5 を承認し、設計書 10 本の `stable` への昇格を指示（D1 統合・受け入れテストを U1 に、D2 US6.1 は AC6.1.1・6.1.2・6.1.4、D3 未失効の旧担当者にだけ `CredentialRevoked`、D4 H2 版ロックは Kotlin 版と同じ構造、D5 規約の対象範囲の確認と例外の記録は人の承認の場で。D5 は手順のみで、例外の承認と project.md への記録は未実施。ADR-001 のステータスは「提案中」のまま。claude-code/claude-sonnet-5-5）
+* **Update**: 設計書 10 本・[ADR-001](/adr/beer-game-scala/001-scala-version-of-beer-game-kotlin.md)・[index](/design/beer-game-scala/index.md) の D1〜D5 の記述を、承認済みに直した（claude-code/claude-sonnet-5-5）
+* **Verification**: [ui-design](/design/beer-game-scala/ui-design.md) を human:kakimomokuri が検証
+* **Verification**: [test-strategy](/design/beer-game-scala/test-strategy.md) を human:kakimomokuri が検証
+* **Verification**: [tech-stack](/design/beer-game-scala/tech-stack.md) を human:kakimomokuri が検証
+* **Verification**: [operation](/design/beer-game-scala/operation.md) を human:kakimomokuri が検証
+* **Verification**: [non-functional](/design/beer-game-scala/non-functional.md) を human:kakimomokuri が検証
+* **Verification**: [domain-model](/design/beer-game-scala/domain-model.md) を human:kakimomokuri が検証
+* **Verification**: [data-model](/design/beer-game-scala/data-model.md) を human:kakimomokuri が検証
+* **Verification**: [architecture-infrastructure](/design/beer-game-scala/architecture-infrastructure.md) を human:kakimomokuri が検証
+* **Verification**: [architecture-frontend](/design/beer-game-scala/architecture-frontend.md) を human:kakimomokuri が検証
+* **Verification**: [architecture-backend](/design/beer-game-scala/architecture-backend.md) を human:kakimomokuri が検証
+* **Update**: [beer-game-scala の設計書](/design/beer-game-scala/index.md) 10 本と [ADR-001](/adr/beer-game-scala/001-scala-version-of-beer-game-kotlin.md) を更新（再々レビューの高 10 件の反映。論点 1〜5 は、ユーザーの指示「決定を行い」に基づき AI が推奨案で決めた D1〜D5 で、ユーザー本人の決定ではなく確認は未了。US6.1 の取り違えと B1 確認項目の旧文言の訂正、許す組の表の修正と D3、H2 版ロックの `StampedLock` 系、`lock_timeout` と SQLSTATE の写像、`.transact(` の受入条件の統一、パターン 17・18 の依頼文言と紙で続ける手順。status は draft のまま。claude-code/claude-sonnet-5-5）
+* **Update**: [設計書の再々レビュー（beer-game-scala）](/review/beer-game-scala/design_rereview2_20261125.md) に対応状況を追記（claude-code/claude-sonnet-5-5）
+* **Creation**: [設計書の再々レビュー（beer-game-scala）](/review/beer-game-scala/design_rereview2_20261125.md) を作成（再レビューの高 8 件の反映後の 5 視点の再々レビュー。前回の高は解消 3・一部 5。新たな指摘は高 10・中 17・低 11。事実の誤りは US6.1 の取り違えと B1 確認項目 (e) の旧文言。対応方針は案で未確定。設計書への反映は未実施。claude-code/claude-sonnet-5-5）
+* **Update**: [beer-game-scala の設計書](/design/beer-game-scala/index.md) 10 本と [ADR-001](/adr/beer-game-scala/001-scala-version-of-beer-game-kotlin.md) を更新（再レビューの高 8 件の反映。ユーザーの決定は N-H4 検証用の CI は U1・N-H6 `domain` 97% は目安・N-H7 止まったゲームの読み取りは返す・N-H8 U1〜U3 は研修に使わない。他は AI の案で未承認。遷移の許す組の表、`ProjectionLock` の `ConnectionIO` 変換、`.transact(` の入口の一覧、ui-design #16、team 規約の例外の記録（案）。status は draft のまま。claude-code/claude-sonnet-5-5）
+* **Update**: [設計書の再レビュー（beer-game-scala）](/review/beer-game-scala/design_rereview_20261125.md)・[設計書レビュー](/review/beer-game-scala/design_review_20261125.md) に対応状況を追記・訂正（claude-code/claude-sonnet-5-5）
+* **Creation**: [設計書の再レビュー（beer-game-scala）](/review/beer-game-scala/design_rereview_20261125.md) を作成（高 10 件の反映後の 5 視点の再レビュー。前回の高は解消 2・一部 8。新たな指摘は高 8・中 20・低 11。対応方針は案で未確定。設計書への反映は未実施。claude-code/claude-sonnet-5-5）
+* **Update**: [beer-game-scala の設計書](/design/beer-game-scala/index.md) 10 本と [ADR-001](/adr/beer-game-scala/001-scala-version-of-beer-game-kotlin.md) を更新（レビューの高 10 件の反映。ユーザーの決定は H3 止める設計の維持・H6 行率を算出する案 C・H7 U1〜U3 を約束・H9 NF-P2 を p95 4 秒。他は AI の案で未承認。確認状況の一覧 K1〜K23 を tech-stack に新設、`Tx.run` と `Started` の自己遷移、パターン 18。status は draft のまま。claude-code/claude-sonnet-5-5）
+* **Update**: [設計書レビュー（beer-game-scala）](/review/beer-game-scala/design_review_20261125.md) に対応状況を追記（claude-code/claude-sonnet-5-5）
+* **Creation**: [設計書レビュー（beer-game-scala）](/review/beer-game-scala/design_review_20261125.md)・[review index](/review/beer-game-scala/index.md) を作成（5 視点。高 10・中 17・低 11。対応方針は案で未確定。設計書への反映は未実施。claude-code/claude-sonnet-5-5）
+* **Creation**: [beer-game-scala の設計](/design/beer-game-scala/index.md)（index・ドメインモデル・バックエンド・技術スタックほか 10 本）と [ADR-001](/adr/beer-game-scala/001-scala-version-of-beer-game-kotlin.md) を作成（beer-game-kotlin を正本とする Scala 版。関数型プログラミングガイド Scala 編に準拠。status: draft、判断は未承認。claude-code/claude-sonnet-5-5）
+* **Update**: [設計の索引](/design/index.md)・[ADR の索引](/adr/index.md)・mkdocs.yml に beer-game-scala を登録（claude-code/claude-sonnet-5-5）
+* **Update**: [beer-game-scala の設計](/design/beer-game-scala/index.md)・[ADR-001](/adr/beer-game-scala/001-scala-version-of-beer-game-kotlin.md) を更新（ローカル開発の DB を、ユーザーの決定で PostgreSQL のみから H2 の PostgreSQL モード（Kotlin 版 T7 と同じ）へ変更。tech-stack・data-model・architecture-backend・architecture-infrastructure・test-strategy・non-functional・operation・architecture-frontend。claude-code/claude-sonnet-5-5）
+
 ## 2026-11-24
 * **Creation**: [ADR-014](/adr/beer-game-ts/014-shared-api-contract-and-web.md) を作成（TS 版は共有の API 契約と共有の画面を使う。claude-code/claude-sonnet-5-5）
 * **Update**: [ADR-006](/adr/beer-game-ts/006-sse-version-only.md)・[ADR-010](/adr/beer-game-ts/010-url-router-and-features.md) を更新（ADR-014 で置き換えた旨）、[ADR 索引](/adr/beer-game-ts/index.md) を更新（claude-code/claude-sonnet-5-5）
