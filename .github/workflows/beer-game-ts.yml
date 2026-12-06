@@ -69,7 +69,8 @@ jobs:
       # 本番に入る依存の脆弱性（開発依存は対象外）
       - run: npm audit --omit=dev --audit-level=high
 
-  # 共有の画面（apps/beer-game-web）の受け入れ @ui（Cucumber-JS + Playwright。27 シナリオ）を、TS 版のバックエンドで実行する
+  # 共有の画面（apps/beer-game-web）の受け入れ @ui（Cucumber-JS + Playwright）を、TS 版のバックエンドで実行する。
+  # TS 版が未実装の操作（tests/contract/pending.ts）に頼るストーリーは除く（@US7.1 一人で体験 = createExperience）
   e2e:
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -117,8 +118,9 @@ jobs:
         working-directory: apps/beer-game-web
       - run: npx playwright install --with-deps chromium
         working-directory: apps/beer-game-web
-      # Undefined・Pending のステップがあれば、Cucumber-JS が失敗にする（strict が既定）
-      - run: npm run acceptance
+      # Undefined・Pending のステップがあれば、Cucumber-JS が失敗にする（strict が既定）。
+      # 除外のタグは cucumber.mjs の @ui と and で結ばれる。pending.ts から操作を消すときに、ここの除外も消す
+      - run: npm run acceptance -- --tags 'not @US7.1'
         working-directory: apps/beer-game-web
       - name: バックエンドのログ（失敗したとき）
         if: failure()

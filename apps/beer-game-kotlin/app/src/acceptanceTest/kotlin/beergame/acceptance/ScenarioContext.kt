@@ -83,6 +83,32 @@ class ScenarioContext : AutoCloseable {
         return response
     }
 
+    /**
+     * 一人で体験を始める（US7.1）。成功したら、進行役の資格（応答の復帰コードで復帰して得る）と、体験者を控えて [games] に足す。
+     * 体験者は [GameContext.participants] の唯一の参加者で、選んだ立場の役割を受け持つ。
+     */
+    fun createExperience(
+        perspective: String,
+        policy: String?,
+    ): ApiResponse {
+        val response = api.createExperience(perspective, policy)
+        if (response.status == HTTP_CREATED) {
+            val id = response.json.text("gameId")
+            val player = checkNotNull(response.credential()) { "体験者の資格が発行されていない" }
+            val code = response.json.text("facilitatorRecoveryCode")
+            val recovered = api.recover(id, recoveryCode = code)
+            check(recovered.status == HTTP_OK) { "進行役として復帰できない: ${recovered.status} ${recovered.text}" }
+            val facilitator = checkNotNull(recovered.credential()) { "進行役のセッションが発行されていない" }
+            val state = api.gameState(id, player).json
+            val role = Role.entries.first { it.apiName == state.text("role") }
+            val game = GameContext(id, facilitator, api.gameState(id, facilitator).json.text("joinCode"), null, code)
+            game.participants +=
+                Participant("体験者", player, state.text("participantId"), role, response.recoveryCredential())
+            games += game
+        }
+        return response
+    }
+
     /** 参加する。成功したら、参加者として控える（役割は未割当て）。 */
     fun join(
         game: GameContext,

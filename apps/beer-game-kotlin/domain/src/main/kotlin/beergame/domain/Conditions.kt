@@ -55,6 +55,11 @@ sealed interface SettingsKind {
     data class Custom(
         val changed: Set<SettingsField>,
     ) : SettingsKind
+
+    /** 体験シナリオ（US7.1）。値はシナリオの定数で、利用者は変えられない（需要がキットと違ってもカスタムにしない）。 */
+    data class Scenario(
+        val id: ScenarioId,
+    ) : SettingsKind
 }
 
 /** 作成の入力（境界の生の値）。null は「キットの値のまま」。 */

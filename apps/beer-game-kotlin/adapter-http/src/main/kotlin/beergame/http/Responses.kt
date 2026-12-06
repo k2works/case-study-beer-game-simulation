@@ -117,6 +117,7 @@ internal fun Snapshot.toGameStateJson(): JsonObject =
         put("sessionId", if (status == GameStatus.PREPARING) JsonNull else JsonPrimitive(gameId.value.toString()))
         put("status", status.name)
         putSettings(settings)
+        putExperience(settings)
         when (val current = view) {
             is SnapshotView.Participant -> {
                 put("participantId", current.participantId.value.toString())
@@ -130,6 +131,22 @@ internal fun Snapshot.toGameStateJson(): JsonObject =
         }
         put("versions", versions.toJson())
     }
+
+/** 体験シナリオと、自動プレイヤーが受け持つ役割の方針（B17）。体験のゲームだけが持つ。 */
+private fun JsonObjectBuilder.putExperience(settings: SettingsSummary) {
+    settings.scenario?.let { put("scenario", it.name) }
+    if (settings.autoRoles.isNotEmpty()) {
+        put(
+            "autoRoles",
+            JsonObject(
+                settings.autoRoles.entries.associate { (role, policy) ->
+                    role.name to
+                        JsonPrimitive(policy)
+                },
+            ),
+        )
+    }
+}
 
 /** 設定の種別と、変更した項目（B7）。 */
 internal fun JsonObjectBuilder.putSettings(settings: SettingsSummary) {

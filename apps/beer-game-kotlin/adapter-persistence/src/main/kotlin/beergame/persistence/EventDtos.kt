@@ -40,6 +40,26 @@ internal data class SettingsDto(
     val commitMode: String,
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     val conditions: ConditionsDto? = null,
+    /** 体験シナリオ（B17）。シナリオでなければ書かない（過去のイベントはそのまま読める）。 */
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val scenario: String? = null,
+)
+
+/** 自動プレイヤーの方針（B17）。`kind` は PASS_THROUGH か RESTORE_INVENTORY（`target`・`adjustPercent` を持つ）。 */
+@OptIn(ExperimentalSerializationApi::class)
+@Serializable
+internal data class AutoPlayerPolicyDto(
+    val kind: String,
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val target: Int? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val adjustPercent: Int? = null,
+)
+
+@Serializable
+internal data class AutoRoleDto(
+    val role: String,
+    val policy: AutoPlayerPolicyDto,
 )
 
 @Serializable
@@ -166,6 +186,15 @@ internal data class ParticipantReplacedDto(
 )
 
 @Serializable
+@SerialName("AutoPlayerAssigned")
+internal data class AutoPlayerAssignedDto(
+    val role: String,
+    val policy: AutoPlayerPolicyDto,
+)
+
+/** `autoRoles`（B17）は、上流から下流の順に書く。自動の役割が無ければ書かない（過去のイベントはそのまま読める）。 */
+@OptIn(ExperimentalSerializationApi::class)
+@Serializable
 @SerialName("SessionStarted")
 internal data class SessionStartedDto(
     val gameId: String,
@@ -173,6 +202,8 @@ internal data class SessionStartedDto(
     val assignments: RoleMapDto<List<String>>,
     val initialStates: RoleMapDto<RoleStateDto>,
     val commitMode: String,
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val autoRoles: List<AutoRoleDto> = emptyList(),
 )
 
 @Serializable

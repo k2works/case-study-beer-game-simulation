@@ -2,6 +2,7 @@ package beergame.persistence
 
 import arrow.core.Either
 import arrow.core.getOrElse
+import beergame.domain.AutoPlayerPolicy
 import beergame.domain.CommitKind
 import beergame.domain.CommitMode
 import beergame.domain.CredentialSubject
@@ -122,6 +123,11 @@ internal val GOLDEN: List<Triple<String, DomainEvent, String>> =
             "ParticipantReplaced",
             GameEvent.ParticipantReplaced(P1, Role.RETAILER, P2),
             """{"participantId":"${P1.value}","role":"RETAILER","replacedBy":"${P2.value}"}""",
+        ),
+        Triple(
+            "AutoPlayerAssigned",
+            GameEvent.AutoPlayerAssigned(Role.WHOLESALER, AutoPlayerPolicy.RestoreInventory.DEFAULT),
+            """{"role":"WHOLESALER","policy":{"kind":"RESTORE_INVENTORY","target":12,"adjustPercent":50}}""",
         ),
         Triple(
             "ObserverInvited",

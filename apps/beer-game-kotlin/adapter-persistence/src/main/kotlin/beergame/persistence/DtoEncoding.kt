@@ -25,15 +25,7 @@ internal fun <T> enc(
 internal fun encodeGameEvent(event: GameEvent): EventCodec.Encoded =
     when (event) {
         is GameEvent.GameCreated -> {
-            val dto =
-                GameCreatedDto(
-                    event.gameId.value.toString(),
-                    event.joinCode.value,
-                    event.settings.toDto(),
-                    event.retentionDays.value,
-                    event.facilitatorCredentialExpiresAt.toString(),
-                )
-            enc(GameCreatedDto.serializer(), dto)
+            event.toEncoded()
         }
 
         is GameEvent.ParticipantJoined -> {
@@ -50,6 +42,10 @@ internal fun encodeGameEvent(event: GameEvent): EventCodec.Encoded =
                 RoleUnassignedDto.serializer(),
                 RoleUnassignedDto(event.participantId.value.toString(), event.role.name),
             )
+        }
+
+        is GameEvent.AutoPlayerAssigned -> {
+            event.toEncoded()
         }
 
         is GameEvent.GameStarted -> {
@@ -103,6 +99,7 @@ internal fun encodeSessionEvent(event: SessionEvent): EventCodec.Encoded =
                     event.assignments.toDto { ids -> ids.map { it.value.toString() }.sorted() },
                     event.initialStates.toDto { it.toDto() },
                     event.commitMode.name,
+                    event.autoRoles.toDto(),
                 )
             enc(SessionStartedDto.serializer(), dto)
         }

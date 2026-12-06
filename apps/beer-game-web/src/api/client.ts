@@ -9,6 +9,8 @@ import type {
     ExportFormat,
     GameState,
     CreateGameResponse,
+    CreateExperienceRequest,
+    CreateExperienceResponse,
     InviteObserverResponse,
     JoinGameRequest,
     JoinObserverRequest,
@@ -30,6 +32,8 @@ import type {
 /** 画面から見た API の窓口。コンポーネントのテストでは、これを差し替える（ApiContext）。 */
 export interface ApiClient {
     createGame(request: CreateGameRequest): Promise<CreateGameResult>;
+    /** 一人で体験を始める（作成・割り当て・開始を 1 回で。B17）。体験者の資格は Set-Cookie で発行される。 */
+    createExperience(request: CreateExperienceRequest): Promise<CreateExperienceResponse>;
     getGameState(gameId: string): Promise<GameState>;
     getLobby(gameId: string): Promise<Lobby>;
     /** 終了後の振り返り（全役割の全週の結果）。終了前は 409（game.not_ended）。 */
@@ -216,6 +220,11 @@ export function createHttpApiClient(options: HttpApiClientOptions = {}): ApiClie
                 });
             }
             return { ...(await commandResponse<CreateGameResponse>(response)), gameId };
+        },
+        async createExperience(request) {
+            return commandResponse<CreateExperienceResponse>(
+                await command('POST', '/experiences', request),
+            );
         },
         getGameState: (gameId) => query<GameState>(`/games/${gameId}/state`),
         getLobby: (gameId) => query<Lobby>(`/games/${gameId}/lobby`),

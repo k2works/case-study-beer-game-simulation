@@ -1,5 +1,10 @@
 # Docs Update Log
 
+## 2026-12-06
+* **Creation**: [Bolt 17 終了報告](/development/beer-game-kotlin/bolt_17_report.md) を作成（一人で体験の実装の結果、計画との違い、Living Documentation の判断）。[ドメインモデル](/design/beer-game-kotlin/domain-model.md) に「B17 での実装」、[データモデル](/design/beer-game-kotlin/data-model.md) に V009 と `auto_roles`、[開発の索引](/development/beer-game-kotlin/index.md)・[リリース計画](/development/beer-game-kotlin/release_plan.md) を更新。verified は未変更（claude-code/claude-opus-5-5）
+* **Creation**: [Bolt 17 計画](/development/beer-game-kotlin/bolt_17_plan.md) を作成（一人で体験。承認待ち）。[Unit 定義](/requirements/beer-game-ts/unit_definition.md) に U7、[リリース計画（Kotlin 版）](/development/beer-game-kotlin/release_plan.md) に B17〜B21 を追加（claude-code/claude-opus-5-5）
+* **Update**: 体験シミュレーション（『学習する組織』第 3 章の物語を、小売業者・卸売業者・ビール工場の立場で体験し、複数人で同時に遊び・観戦する）を追記。[要件定義](/requirements/beer-game-ts/requirements_definition.md)（SRC-11、SR-09・10、FR-19〜23、BR-18〜23、ASM-06・07）、[システムユースケース](/requirements/beer-game-ts/system_usecase.md)（UC-17〜20）、[ユーザーストーリー](/requirements/beer-game-ts/user_story.md)（Epic 7、US7.1〜7.5）、[UI 設計](/design/beer-game-kotlin/ui-design.md)（S12〜S15）、[ドメインモデル](/design/beer-game-kotlin/domain-model.md)（体験の設計の提案、D12）。verified は未変更（claude-code/claude-opus-5-5）
+
 ## 2026-11-25
 * **Approval**: ユーザーが [beer-game-scala](/design/beer-game-scala/index.md) の D1〜D5 を承認し、設計書 10 本の `stable` への昇格を指示（D1 統合・受け入れテストを U1 に、D2 US6.1 は AC6.1.1・6.1.2・6.1.4、D3 未失効の旧担当者にだけ `CredentialRevoked`、D4 H2 版ロックは Kotlin 版と同じ構造、D5 規約の対象範囲の確認と例外の記録は人の承認の場で。D5 は手順のみで、例外の承認と project.md への記録は未実施。ADR-001 のステータスは「提案中」のまま。claude-code/claude-sonnet-5-5）
 * **Update**: 設計書 10 本・[ADR-001](/adr/beer-game-scala/001-scala-version-of-beer-game-kotlin.md)・[index](/design/beer-game-scala/index.md) の D1〜D5 の記述を、承認済みに直した（claude-code/claude-sonnet-5-5）

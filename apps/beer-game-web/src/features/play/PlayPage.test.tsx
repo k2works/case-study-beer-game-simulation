@@ -725,4 +725,49 @@ describe('S05 プレイ（共同入力）', () => {
         await screen.findByRole('region', { name: '他の人が先に保存しました。' });
         expectNoStructuralA11yViolations();
     });
+
+    describe('体験（体験シナリオ。B17）', () => {
+        const experience = gameState({
+            role: 'RETAILER',
+            participantId: 'p-1',
+            settingsKind: 'SCENARIO',
+            scenario: 'LOVERS_BEER',
+            commitMode: 'AUTO',
+            autoRoles: {
+                WHOLESALER: 'RESTORE_INVENTORY',
+                DISTRIBUTOR: 'PASS_THROUGH',
+                FACTORY: 'RESTORE_INVENTORY',
+            },
+        });
+
+        it('立場を物語の名前（小売業者）で示し、チェーンの中の自分と自動の立場を示す', async () => {
+            const api = fakeApi({
+                getGameState: () => Promise.resolve(experience),
+                getSessionState: () => Promise.resolve(playerState('RETAILER')),
+            });
+            renderApp(api, PATH);
+
+            expect(await screen.findByText(/^第 3 週\s+あなたは 小売業者$/)).toBeInTheDocument();
+            expect(
+                screen.getByText(
+                    'チェーン: 小売業者（あなた）→ 卸売業者（自動）→ 一次卸（自動）→ ビール工場（自動）',
+                ),
+            ).toBeInTheDocument();
+            expect(
+                screen.getByText('発注を保存すると、すぐに週が確定します。'),
+            ).toBeInTheDocument();
+        });
+
+        it('体験でないゲームには、チェーンの行を出さない', async () => {
+            const api = fakeApi({
+                getGameState: () =>
+                    Promise.resolve(gameState({ role: 'RETAILER', participantId: 'p-1' })),
+                getSessionState: () => Promise.resolve(playerState('RETAILER')),
+            });
+            renderApp(api, PATH);
+
+            expect(await screen.findByText(/^第 3 週\s+小売店$/)).toBeInTheDocument();
+            expect(screen.queryByText(/^チェーン:/)).not.toBeInTheDocument();
+        });
+    });
 });

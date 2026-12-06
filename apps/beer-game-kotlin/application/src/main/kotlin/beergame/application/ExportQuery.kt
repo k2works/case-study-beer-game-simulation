@@ -46,7 +46,7 @@ suspend fun Ports.export(
 /** 投影の行から、出力の元データを作る（表示名・参加コード・資格は、元の型に無い）。 */
 private fun ProjectedGame.toExport(): ExportPackage =
     buildExport(
-        ExportSettings(gameId, finalWeek, settings.kind, settings.changes, settings.commitMode),
+        ExportSettings(gameId, finalWeek, settings.kind, settings.changes, settings.commitMode, settings.scenario),
         results.map {
             ExportRow(
                 it.week,

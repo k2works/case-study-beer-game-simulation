@@ -15,6 +15,9 @@ internal class OperationRequest(
     val cookie: String?,
 )
 
+/** US7.1 の一人で体験の作成の本文（小売業者の立場、自動の相手は在庫を戻す）。 */
+internal const val EXPERIENCE = """{"perspective":"RETAILER","autoPolicy":"RESTORE_INVENTORY"}"""
+
 internal fun commitBody(
     requestedWeek: Int,
     version: Int,
@@ -23,6 +26,7 @@ internal fun commitBody(
 internal fun operationRequests(game: PlayedGame): List<OperationRequest> =
     listOf(
         OperationRequest("createGame", HttpMethod.Post, "/games", KIT_GAME, null),
+        OperationRequest("createExperience", HttpMethod.Post, "/experiences", EXPERIENCE, null),
         OperationRequest("getLobby", HttpMethod.Get, "/games/${game.id}/lobby", null, game.facilitator),
         OperationRequest(
             "assignRole",

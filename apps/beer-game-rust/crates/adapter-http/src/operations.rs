@@ -6,10 +6,11 @@
 pub const UNMATCHED: &str = "unmatched";
 
 /// （メソッド, 経路のテンプレート, operationId）。
-pub const OPERATIONS: [(&str, &str, &str); 25] = [
+pub const OPERATIONS: [(&str, &str, &str); 26] = [
     ("GET", "/api/v1/health", "getHealth"),
     ("GET", "/api/v1/ready", "getReady"),
     ("POST", "/api/v1/games", "createGame"),
+    ("POST", "/api/v1/experiences", "createExperience"),
     ("POST", "/api/v1/participations/join", "joinGame"),
     (
         "POST",

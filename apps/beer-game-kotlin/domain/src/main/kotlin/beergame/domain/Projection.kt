@@ -142,7 +142,7 @@ object Projections {
                             "status" to text("PREPARING"),
                             "final_week" to num(p.settings.finalWeek.value),
                             "commit_mode" to text(p.settings.commitMode.name),
-                            "settings_kind" to text(if (p.settings.changedFields().isEmpty()) "KIT" else "CUSTOM"),
+                            "settings_kind" to text(settingsKindName(p.settings.kind())),
                             "settings_changes" to settingsChangesJson(p.settings),
                             "retention_days" to num(p.retentionDays.value),
                             "created_at" to Value.At(e.occurredAt),
@@ -163,6 +163,14 @@ object Projections {
 
                 is SessionEvent.CommitModeChanged -> {
                     listOf(upsert(ProjectionTable.GAME_OVERVIEW, gameKey(e), "commit_mode" to text(p.commitMode.name)))
+                }
+
+                is SessionEvent.SessionStarted -> {
+                    // 自動の役割が無いゲーム（これまでのゲーム）は、概要の行を変えない（B17）
+                    p.autoRoles
+                        .takeIf { it.isNotEmpty() }
+                        ?.let { upsert(ProjectionTable.GAME_OVERVIEW, gameKey(e), "auto_roles" to autoRolesJson(it)) }
+                        .let(::listOfNotNull)
                 }
 
                 is SessionEvent.SessionEnded -> {

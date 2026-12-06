@@ -41,3 +41,28 @@ internal fun ObserverJoinedDto.toObserverJoined(): Either<String, DomainEvent> =
             instant(credentialExpiresAt).bind(),
         )
     }
+
+/** 観察者のイベント（B9）。観察者の種別でなければ null。 */
+internal fun decodeObserverEvent(
+    eventType: String,
+    payloadJson: String,
+): Either<String, DomainEvent>? =
+    when (eventType) {
+        "ObserverInvited" -> {
+            EventCodec.json.decodeFromString(ObserverInvitedDto.serializer(), payloadJson).toObserverInvited()
+        }
+
+        "ObserverInvitationRevoked" -> {
+            EventCodec.json
+                .decodeFromString(ObserverInvitationRevokedDto.serializer(), payloadJson)
+                .toObserverInvitationRevoked()
+        }
+
+        "ObserverJoined" -> {
+            EventCodec.json.decodeFromString(ObserverJoinedDto.serializer(), payloadJson).toObserverJoined()
+        }
+
+        else -> {
+            null
+        }
+    }

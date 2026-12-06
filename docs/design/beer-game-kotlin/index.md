@@ -17,13 +17,13 @@ beer-game-kotlin（[beer-game2](../beer-game-ts/index.md) の Kotlin 版）の�
 | ドキュメント | 概要 | 状況 |
 | :--- | :--- | :--- |
 | [データモデル設計](./data-model.md) | イベントストア、冪等記録、投影テーブル、保持削除、マイグレーション、ER 図 | Draft |
-| [ドメインモデル設計](./domain-model.md) | Game・Session の 2 ストリーム、decide / evolve、`DomainError`、simulateWeek、全イベント一覧、投影 | Draft |
+| [ドメインモデル設計](./domain-model.md) | Game・Session の 2 ストリーム、decide / evolve、`DomainError`、simulateWeek、全イベント一覧、投影。**体験シミュレーションの設計（提案）と D12** を含む | Draft |
 
 ### UI/UX設計
 
 | ドキュメント | 概要 | 状況 |
 | :--- | :--- | :--- |
-| [UI 設計](./ui-design.md) | 画面は beer-game2 を踏襲。保存直後の表示、競合の 4 種類の文言、通信断の再送を見直し | Draft |
+| [UI 設計](./ui-design.md) | 画面は beer-game2 を踏襲。保存直後の表示、競合の 4 種類の文言、通信断の再送を見直し。**体験シミュレーションの画面（S12〜S15）** を追加 | Draft |
 
 ### 品質・運用
 

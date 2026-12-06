@@ -12,6 +12,7 @@ export function fakeApi(overrides: Partial<ApiClient> = {}): Spied {
         vi.fn(() => Promise.reject(new Error(`想定外の呼び出し: ${name}`)));
     const base = {
         createGame: unexpected('createGame'),
+        createExperience: unexpected('createExperience'),
         getGameState: unexpected('getGameState'),
         getLobby: unexpected('getLobby'),
         getReview: unexpected('getReview'),

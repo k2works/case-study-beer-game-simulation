@@ -16,3 +16,25 @@ internal fun initialConditionsJson(initial: InitialConditions): Value =
             "\"${it.name}\":${initial.inventory[it].value}"
         },
     )
+
+/** 設定の種別の名前（`game_overview.settings_kind`）。 */
+internal fun settingsKindName(kind: SettingsKind): String =
+    when (kind) {
+        is SettingsKind.Kit -> "KIT"
+        is SettingsKind.Custom -> "CUSTOM"
+        is SettingsKind.Scenario -> "SCENARIO"
+    }
+
+/** 自動の役割と方針の種別（`game_overview.auto_roles`。B17）。上流から下流の順の JSON オブジェクト。 */
+internal fun autoRolesJson(autoRoles: Map<Role, AutoPlayerPolicy>): Value =
+    Value.Json(
+        Role.entries
+            .mapNotNull { role -> autoRoles[role]?.let { "\"${role.name}\":\"${policyName(it)}\"" } }
+            .joinToString(prefix = "{", postfix = "}", separator = ","),
+    )
+
+private fun policyName(policy: AutoPlayerPolicy): String =
+    when (policy) {
+        is AutoPlayerPolicy.PassThrough -> "PASS_THROUGH"
+        is AutoPlayerPolicy.RestoreInventory -> "RESTORE_INVENTORY"
+    }

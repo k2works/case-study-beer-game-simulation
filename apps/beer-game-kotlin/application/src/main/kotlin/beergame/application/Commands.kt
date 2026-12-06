@@ -72,12 +72,12 @@ internal suspend fun Ports.issue(
 }
 
 /** ブラウザセッションと復帰資格を、別の乱数・別のダイジェストで、一度に発行する。 */
-private suspend fun Ports.issuance(
+internal suspend fun Ports.issuance(
     kind: CredentialKind,
     actor: ActorRef,
 ): Issuance = Issuance(session = issue(kind, actor), recovery = issue(kind, actor))
 
-private fun generated(
+internal fun generated(
     what: String,
     error: ValidationError,
 ): AppFailure = AppFailure.Persistence(PersistenceFailure("generate", "生成した$what が不正: $error"))
@@ -281,4 +281,4 @@ suspend fun Ports.commitWeek(
 private const val SCOPE_JOIN = "join"
 private const val SCOPE_START = "start"
 private const val STATUS_OK = 200
-private const val STATUS_CREATED = 201
+internal const val STATUS_CREATED = 201

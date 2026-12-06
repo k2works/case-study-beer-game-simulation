@@ -43,6 +43,9 @@ internal fun Raise<SessionError>.setCommitModeEvents(
     command: SessionCommand.SetCommitMode,
 ): List<SessionEvent> {
     ensure(command.actor.isFacilitatorOf(data.gameId)) { SessionError.Forbidden("確定方式の変更は進行役だけができる") }
+    ensure(data.settings.scenario == null || command.commitMode == CommitMode.AUTO) {
+        SessionError.ScenarioRequiresAutoCommit
+    }
     return listOf(SessionEvent.CommitModeChanged(command.commitMode))
 }
 

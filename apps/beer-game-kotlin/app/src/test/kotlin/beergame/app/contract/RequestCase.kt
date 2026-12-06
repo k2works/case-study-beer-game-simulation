@@ -209,6 +209,18 @@ private fun proxyCases(started: PlayedGame): List<RequestCase> {
     )
 }
 
+/** US7.1 の一人で体験の作成。立場は小売業者・卸売業者・ビール工場だけ（一次卸は自動の中継）。 */
+private fun experienceCases(): List<RequestCase> {
+    val b = CaseBuilder("体験", "createExperience", POST, "/experiences", null)
+    return listOf(
+        b.case("立場が一次卸（選べない）", """{"perspective":"DISTRIBUTOR","autoPolicy":"RESTORE_INVENTORY"}""", false),
+        b.case("autoPolicy が欠けている", """{"perspective":"RETAILER"}""", false),
+        b.case("perspective が欠けている", """{"autoPolicy":"PASS_THROUGH"}""", false),
+        b.case("autoPolicy が未知", """{"perspective":"FACTORY","autoPolicy":"RANDOM"}""", false),
+        b.case("正しい要求", EXPERIENCE, true),
+    )
+}
+
 /** 失効・再発行・復帰。受理される事例（失効 → 再発行）は、状態を変えるので、拒否される事例の後に、この順で置く。 */
 private fun credentialCases(prepared: PlayedGame): List<RequestCase> {
     val retailer = prepared.players.getValue("RETAILER").participantId
@@ -240,7 +252,8 @@ internal fun requestCases(
     prepared: PlayedGame,
     started: PlayedGame,
 ): List<RequestCase> =
-    createCases() + joinCases(prepared) + assignCases(prepared) + saveCases(started) + commitCases(started) +
+    createCases() + experienceCases() + joinCases(prepared) + assignCases(prepared) + saveCases(started) +
+        commitCases(started) +
         proxyCases(started) + credentialCases(prepared)
 
 /** 実装のルート（`METHOD /api/v1/...`）。Ktor のルーティングの木から集める。 */

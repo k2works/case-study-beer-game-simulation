@@ -762,6 +762,7 @@ sealed interface RetentionEvent  { /* DeletionStarted, DeletionFailed, DeletionC
 | EV-G10 | `ParticipationRecovered` | `RecoverParticipation`。有効な復帰資格 | `subject`（FACILITATOR / PARTICIPANT）、`credentialExpiresAt`（復帰資格を更新した新しい期限） |
 | EV-G11 | `GameStarted` | `StartGame`。進行役、準備中、各役割に 1 人以上 | `gameId` |
 | EV-G12 | `ParticipantReplaced`（**提案。ゲート 3.5 で人が確認する**） | `AssignRole`（開始後の入れ替え）。進行役、開始後、旧担当者ごとに 1 件。`CredentialRevoked`（同じ参加者）と同じ追記 | `participantId`（外れた旧担当者）、`role`（外れた役割）、`replacedBy`（引き継いだ新担当者の `participantId`） |
+| EV-G13 | `AutoPlayerAssigned` | `CreateExperience`（体験。B17）。人の立場以外の役割ごとに 1 件。一次卸は常に `PassThrough` | `role`、`policy`（`PassThrough`、または `RestoreInventory` の `target`・`adjustPercent`） |
 
 ### session ストリーム
 
@@ -838,6 +839,115 @@ fun Projection.replay(events: List<EventEnvelope<DomainEvent>>): List<RowChange>
 | 将来の需要 | 需要系列は、プレイ中は小売店にだけ当週分を示し、将来分は取得できない | BR-11 |
 
 観察用の `WeekTeamTotals` は、確定の時点で役割別の値と別の行にしておきます。観察者向けの問い合わせが、役割別の行に**到達できない**ようにするためです（最小権限。[データモデル](./data-model.md)）。**観察者が読める投影は、`GameOverview`（参加コードなし）・`SessionOverview`・`WeekTeamTotals` の 3 表だけ**です（M1。`GameJoinCodes` は読めません）。`SessionOverview` の `submitted_role_count` は、観察画面の「完了状況」（AC4.1.1）に使います。どの役割が入力済みかまで見せるかは、BR-17 との兼ね合いで未決事項です。
+
+## 体験シミュレーション（追加の設計。提案）
+
+『学習する組織』第 3 章の物語を、小売業者・卸売業者・ビール工場の立場で体験する機能のドメインの設計です（要件: [要件定義](../../requirements/beer-game-ts/requirements_definition.md) の FR-19〜FR-23、BR-18〜BR-23。ストーリー: [US7.1〜US7.5](../../requirements/beer-game-ts/user_story.md)。画面: [UI 設計](./ui-design.md) の「体験シミュレーションの画面」）。**本節は設計の提案です。B17（一人で体験。2026-12-06）で一部を実装しました（下の「B17 での実装」）。それ以外は未実装です。** 用語は実装時に `@Term` を付け、生成の用語集へ載せます。
+
+### B17 での実装（提案との違い）
+
+| 項目 | 提案 | 実装（B17） | 理由 |
+| :--- | :--- | :--- | :--- |
+| 役割の担い手 | `Seat`（`Humans` / `Auto`）で `assignments` を置き換える | **`assignments: RoleMap<Set<ParticipantId>>` は変えず、`GameData`・`SessionData` に `autoRoles: Map<Role, AutoPlayerPolicy>` を足す**（自動の役割の担当者は空集合） | 追加だけで済み、体験でないゲームのイベントと振る舞いが変わらない（[B17 計画](../../development/beer-game-kotlin/bolt_17_plan.md) の判断項目 1） |
+| 方針の計算 | `autoOrder(policy, RoleView)` | `AutoPlayerPolicy.orderFor(RoleState)`。`RestoreInventory(target, adjustPercent)` の既定は目標 12・50%・四捨五入、0〜1000 に丸める | 週初の状態（`RoleState`）がそのまま「役割の見え方」に当たり、新しい型が要らなかった |
+| 立場 | `Perspective`（`*_STORY`） | ドメインは `Role` のまま。立場（`RETAILER`・`WHOLESALER`・`FACTORY`）の制限は、契約の `Perspective` と `GameError.RoleNotPlayableInScenario` で表す | 立場と役割の対応が固定（D12 案 A）で、別の型にする利点が無かった |
+| 自動の発注 | 確定のときに計算 | 提案どおり。`completeDecisions()` で自動の役割を埋める。週ごとのイベントは出さない。`WeekCommitted.decisionSources` は**未実装**（B20 で検討） | — |
+| シナリオの ID | `GameCreated.settings` に持つ | 提案どおり（`GameSettings.scenario`）。**投影は ID を持たず、`SCENARIO` から導く**（[データモデル](./data-model.md) の V009） | シナリオが 1 つだけの間は、列を足す利点が無い |
+| 資格 | — | 体験者に参加者のブラウザセッションと復帰資格、進行役に**復帰資格だけ**（応答の本文で一度だけ）。進行役の操作は、復帰で得たセッションで行う | 一人の体験の画面は参加者として動く（判断項目 7） |
+
+**方針: 中核（`simulateWeek` と 4 役割の `RoleMap`）を変えない。** 体験は、既存の Game・Session 集約の上に、(1) シナリオという設定の種別、(2) 人のいない役割を埋める自動プレイヤー、(3) 読み取り側の物語の付加情報（手がかり、書籍の参考値）を足して実現します。3 段のチェーンにしない理由は D12 を参照してください。
+
+### 用語（体験）
+
+| 用語 | コード上の名称（案） | 定義 |
+| :--- | :--- | :--- |
+| 体験シナリオ | `ScenarioId`（`LOVERS_BEER`）、`ExperienceScenario` | 物語の条件の組。需要系列（第 1 週 4、第 2 週以降 8）、初期条件（キット準拠: 在庫 12、各段 4）、最終週 24、立場の対応、手がかり、書籍の参考値を持つ定数。`GameSettings` の作成元になる |
+| 立場 | `Perspective`（`RETAILER_STORY`、`WHOLESALER_STORY`、`BREWERY_STORY`） | 物語の登場人物の視点。`Role` への対応は固定（小売業者→`RETAILER`、卸売業者→`WHOLESALER`、ビール工場→`FACTORY`）。`DISTRIBUTOR` に対応する立場は無い（BR-18） |
+| 席 | `Seat`（`Humans(Set<ParticipantId>)` / `Auto(AutoPlayerPolicy)`）。**B17 では `autoRoles` で実装**（上の表） | 役割の担い手。人（共同担当を含む）か、自動プレイヤーか。体験でないゲームは、常に `Humans`（1 人以上） |
+| 自動プレイヤーの方針 | `AutoPlayerPolicy`（`PassThrough`、`RestoreInventory(target, adjustRate)`） | 自動の役割の発注を決める規則（BR-19）。純粋関数 `autoOrder(policy, view)` で計算する |
+| 役割の見え方 | `RoleView` | 自動プレイヤーが使ってよい情報。その役割の画面に出るもの（週初の在庫・受注残、当週の入荷・受注）だけ。将来の需要と他の役割の値を含まない |
+| 物語の手がかり | `StoryCue(perspective, week, messageKey)` | 立場と週ごとの、数量を含まない出来事の文。シナリオの定数で、イベントに入れない（BR-21） |
+| 判断メモ | `DecisionNote` | 体験者が発注に付ける任意の文（140 文字以内）。**個人の記述を含みうるため、イベントに入れず周辺ストアに置く**（D7 と同じ扱い） |
+| 書籍の参考値 | `BookReference(perspective, week, value, unitNote)` | 書籍の図 3-1〜3-8 から読み取った在庫の値（マイナスは受注残）。振り返りで並べるだけで、計算に使わない |
+| 観戦の公開範囲 | `DisclosurePolicy.ALL_ROLES_LIVE` | 公開範囲の新しい値。体験シナリオのゲームでだけ選べ、観察者（観戦者）にプレイ中の役割別の値を見せる（BR-23） |
+
+### 値と規則
+
+```kotlin
+enum class ScenarioId { LOVERS_BEER }
+
+/** 設定の種別に、シナリオを加える（BR-14 の Kit / Custom と区別する） */
+sealed interface SettingsKind {
+    data object Kit : SettingsKind
+    data class Custom(val changes: Set<SettingsField>) : SettingsKind
+    data class Scenario(val id: ScenarioId) : SettingsKind          // 追加
+}
+
+sealed interface Seat {
+    data class Humans(val participants: Set<ParticipantId>) : Seat
+    data class Auto(val policy: AutoPlayerPolicy) : Seat
+}
+
+sealed interface AutoPlayerPolicy {
+    /** 受注と同じ数を発注する。一次卸の既定（中継） */
+    data object PassThrough : AutoPlayerPolicy
+    /** 受注 + 調整率 ×（目標在庫 − 在庫 + 受注残）。発注済みで未着の分は考えない（物語に近い増幅が起きる） */
+    data class RestoreInventory(val target: Units, val adjustRate: Ratio) : AutoPlayerPolicy
+}
+
+/** 純粋・全域。結果は Quantity の範囲（0〜上限）に丸める */
+fun autoOrder(policy: AutoPlayerPolicy, view: RoleView): Quantity = TODO()
+```
+
+- **決定性**: `autoOrder` は `RoleView` と方針だけで決まる。同じシナリオ・方針・人の入力の系列からは、同じ結果を再現する（NFR-01、AC7.1.5）。`RestoreInventory` の既定は目標在庫 12、調整率 0.5（丸めは四捨五入）。値は実装の Bolt で golden を書いて確定する。
+- **自動の発注は、確定のときに計算する。** 自動プレイヤーは週ごとのイベントを出さず、`decide` が `CommitWeek`（自動確定を含む）の中で、`Auto` の役割の `RoleView` から発注を計算し、人の意思決定と合わせて `simulateWeek` に渡す。自動の発注は確定まで外から見えないため、事前に保存しても利用者に得るものがないから（そのぶん、追記と投影が減る）。
+- **確定の条件（BR-22）**: 体験のゲームでは「4 役割がそろう」を「`Humans` の役割の意思決定がそろう」と読み替える。体験でないゲームは、全役割が `Humans` なので、従来の条件と同じになる。
+- **自動確定は常に有効**: シナリオのゲームは `CommitMode.AUTO` で作り、`SetCommitMode(MANUAL)` を拒否する（`DomainError.ScenarioRequiresAutoCommit`）。
+- **立場の切り替え**: 作成者は、`Humans` の役割を `Auto` に切り替えられる（AC7.2.6）。逆（自動から人へ）は、当面扱わない（未決事項）。
+- **公開範囲の検証**: `ALL_ROLES_LIVE` は `SettingsKind.Scenario` のときだけ有効（`ValidationError.DisclosureRequiresScenario`）。開始後は変えられない（AC7.4.5）。
+
+### 集約への影響
+
+| 集約・関数 | 変更 |
+| :--- | :--- |
+| Game 集約 | `CreateExperience`（シナリオ、遊び方、立場、自動の方針、手がかりの有無、公開範囲）を受ける。一人で体験するときは、作成・参加・割り当て・開始を**1 つのコマンドの結果**として、`GameCreated`・`ParticipantJoined`・`RoleAssigned`・`AutoPlayerAssigned`・`GameStarted` を同じ追記で返す。`StartGame` の不変条件「各役割に 1 人以上」は、「各役割が `Humans`（1 人以上）か `Auto`、かつ `Humans` の役割が 1 つ以上」に広げる。`DISTRIBUTOR` は常に `Auto(PassThrough)` で、人を割り当てない（`DomainError.RoleNotPlayableInScenario`） |
+| Session 集約 | `SessionStarted` の `assignments` を `RoleMap<Seat>` の写しにする（体験でないゲームは全役割 `Humans`）。`SwitchRoleToAuto` で `RoleSwitchedToAuto` を追記し、以後の週の確定で自動の発注を使う |
+| `simulateWeek` | **変更しない。** 受け取る意思決定（`RoleMap<Quantity>`）の作り方だけが変わる |
+| `WeekCommitted` | `decisionSources`（`RoleMap<DecisionSource>`。`HUMAN` / `PROXY` / `AUTO`）を足し、どの発注が自動だったかを事実として残す（振り返りと出力で示す） |
+| 読み取り側 | 物語の手がかり・書籍の参考値は、シナリオの定数から、問い合わせ時に純粋関数で付ける（D11 と同じ考え方）。観戦は、既存の役割別の週結果の読み取りモデルを、`ALL_ROLES_LIVE` の観察者にだけ開く（新しい投影は作らない） |
+| 周辺ストア | 判断メモ（`decision_notes`: ゲーム、役割、週、記入者、本文、記入時刻）を足す。保持期限後の削除の対象に加える（AC7.3.5）。**スキーマの変更は確認必須**（[データモデル](./data-model.md) へは承認後に反映する） |
+
+### イベント（提案）
+
+既存の表（EV-G*・EV-S*）には、実装時に移します。番号は実装時に、その時点の最後の番号の次を取ります。
+
+| 仮 ID | イベント | 発生条件（コマンド） | ペイロード |
+| :--- | :--- | :--- | :--- |
+| 提案-G1（B17 で EV-G13 として実装） | `AutoPlayerAssigned` | `CreateExperience`、または みんなで体験の `StartGame`（人のいない役割ごと） | `role`、`policy` |
+| 提案-S1 | `RoleSwitchedToAuto` | `SwitchRoleToAuto`。作成者、進行中または一時停止中、`Humans` の役割 | `role`、`policy`、`fromWeek` |
+| （変更）EV-G01 | `GameCreated` | `CreateExperience` でも出す | `settings.kind` に `Scenario(id)`、`settings.experience`（手がかりの有無、公開範囲） |
+| （変更）EV-S08 | `WeekCommitted` | 体験では、`Humans` の役割がそろったとき | `decisionSources` を追加 |
+
+### API（提案。共有の契約 `apps/beer-game-contracts` へは承認後に反映）
+
+| メソッドとパス | 用途 | 対応 |
+| :--- | :--- | :--- |
+| `POST /api/v1/experiences` | 体験を作る（一人で・みんなで）。一人なら開始済みで返す | US7.1、US7.2 |
+| `GET /api/v1/games/{id}/experience` | シナリオの説明、自分の立場、今週の手がかり（自分の立場の分だけ）、待っている立場の名前 | US7.2、US7.3 |
+| `PUT /api/v1/sessions/{sessionId}/decisions`（既存） | 既存の保存の本文に、任意の `note`（判断メモ）を足す | US7.3 |
+| `POST /api/v1/sessions/{sessionId}/roles/{role}/auto` | 役割を自動に切り替える（作成者） | US7.2 |
+| `GET /api/v1/games/{id}/spectate` | 観戦の盤面（公開範囲に応じて、役割別の値か、チーム合計）。既存の `GET /games/{gameId}/observation` を広げる案もある（実装時に選ぶ） | US7.4 |
+| `GET /api/v1/games/{id}/experience/review` | 需要の開示、増幅の倍率、書籍の参考値、判断メモ、問い（終了後だけ）。役割別の推移は既存の `GET /games/{gameId}/review` を使う | US7.5 |
+
+更新は、共有の画面の既存の観察・プレイと同じく、定期的な取得と版の比較で行います（新しい通知の仕組みは足しません）。観戦の画面も同じ方式です。
+
+### テストの観点（実装の Bolt で書く）
+
+- 性質: 同じシナリオ・方針・人の入力 → 同じ全週の状態と費用（`autoOrder` を含む再生の一致）。
+- 例: 一人で小売業者、ほかは `RestoreInventory`、人が毎週「受注と同じ数」を発注 → 上流ほど注文の最大値が大きい（増幅が起きる）ことを golden で固定する。
+- 例: `PassThrough` だけのチェーン → 注文の最大値は需要の最大値（8）を超えない。
+- 権限: 参加者は観戦の盤面と他の役割の値を取得できない。`ALL_ROLES_LIVE` でも需要系列は返らない。
+- 手がかり: 他の立場の `GET /experience` に、手がかりが含まれない。
 
 ## 設計判断
 
@@ -949,6 +1059,16 @@ fun Projection.replay(events: List<EventEnvelope<DomainEvent>>): List<RowChange>
 
 トレードオフ: A は、要求のたびに計算します。1 ゲームの結果は小さい（50 週 × 4 役割）ため許容し、重ければ将来キャッシュを検討します（未決事項）。
 
+### D12: 体験の 3 つの立場を、4 役割のチェーンに対応させる（2026-12-06 人が案 A を承認）
+
+| 案 | 内容 | 評価 |
+| :--- | :--- | :--- |
+| **A（採用）** | 4 役割のまま。小売業者＝`RETAILER`、卸売業者＝`WHOLESALER`、ビール工場＝`FACTORY`。`DISTRIBUTOR` は常に自動（中継） | `simulateWeek`、`RoleMap`、スキーマ、3 実装（Kotlin・Rust・TS）の中核を変えない。中継のぶん、卸売業者からビール工場までの遅れが書籍より長くなる（増幅は起きる） |
+| B | チェーンの段数を設定にし（`ChainLayout`: 4 段 / 3 段）、`RoleMap` を段数に依存しない形にする | 書籍に忠実。ただし、型（「4 役割が揃う」を型で表す設計）、投影、スキーマ、契約、3 実装の中核に広く影響する |
+| C | 3 段専用の別のシミュレーターを作る | 忠実で既存に影響しない。ただし、計算の規則が 2 つになり、同じ不変条件を 2 回保守する |
+
+トレードオフ: A は、書籍の遅れの長さ（発注から入荷まで約 4 週）を小売業者と卸売業者の間では保ち、上流では中継の 4 週ぶん長くなります。体験の学び（遅れと見えなさが増幅を生む）は損なわないと判断し、A で作り、体験の利用者の評価で B を再検討します。**2026-12-06 に人が案 A を承認しました。**
+
 ## beer-game2 からの変更
 
 #25 以降は、**B1 の実装（2026-11-14）で、設計書の初稿から変わった点**です（左の列は beer-game2 でなく、この設計書の初稿の記述）。
@@ -1002,6 +1122,7 @@ fun Projection.replay(events: List<EventEnvelope<DomainEvent>>): List<RowChange>
 
 ## 未決事項
 
+- **体験シミュレーション（提案。人が確認する）**: (1) ~~D12 の立場の対応~~ 案 A で承認済み（2026-12-06）。(2) `RestoreInventory` の既定値（目標在庫 12、調整率 0.5）と丸め。(3) 自動から人への切り替え（途中参加）を許すか。(4) 判断メモの周辺ストアのスキーマ（確認必須）と、出力に含める既定。(5) 一人で体験するとき、作成者の資格を進行役と参加者の 2 つにするか、1 つにまとめるか。
 - 開始後に、共同担当の参加者を**追加**できるか。できる場合、写しを更新するイベントが要ります（D4）。当面は、準備中だけとします（beer-game2 と同じ）。**入れ替え（担当者を替える）は、B5 で別に扱う**（「役割の入れ替え」）。
 - **開始後に新しく参加する人**（`JoinGame` は準備中だけ）。入れ替えの対象は「開始前に参加し、役割を持たなかった参加者」に限られるため、開始後に参加が必要になった担当者の交代は、準備中に予備の参加者を参加させておく運用になる。開始後の参加を認めるかは未決（B5 の範囲外）。
 - **入れ替えの未決（B5 Step 3.5。ゲート 3.5 で人が決める）**: (1) 共同担当がいる役割は、担当者全員が外れる設計でよいか（1 人だけを外す案もある）。(2) 終了後の入れ替えを拒否する設計でよいか。(3) `ParticipantReplaced`・`RoleHolderReplaced` の名前と形。(4) ロビーの「入れ替えられた」印の列（スキーマ変更。確認必須。[データモデル](./data-model.md)）。(5) `AssignRole` を 2 ストリームの関数に分ける構造の追加（`assignRoleAfterStart`）。

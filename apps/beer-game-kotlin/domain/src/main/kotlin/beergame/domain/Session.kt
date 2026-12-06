@@ -59,13 +59,22 @@ data class SessionData(
     val decisions: Map<Role, DecisionEntry>,
     val decisionVersions: RoleMap<DecisionVersion>,
     val commitMode: CommitMode,
+    /** 自動プレイヤーが受け持つ役割と方針（体験。US7.1）。旧いイベントには無く、空として読む。 */
+    val autoRoles: Map<Role, AutoPlayerPolicy> = emptyMap(),
 ) {
-    /** まだ入力されていない役割（上流から下流の順）。 */
-    fun missingRoles(): List<Role> = Role.entries.filter { it !in decisions }
+    /** まだ入力されていない人の役割（上流から下流の順）。自動の役割は数えない。 */
+    fun missingRoles(): List<Role> = Role.entries.filter { it !in decisions && it !in autoRoles }
 
-    /** 4 役割の入力がそろっているときだけ、役割ごとの数量。 */
+    /**
+     * 人の役割の入力がそろっているときだけ、役割ごとの数量。自動の役割は、確定の直前に週初の状態から決める
+     * （週ごとのイベントは出さず、確定の `decisions` に残る）。
+     */
     fun completeDecisions(): RoleMap<Quantity>? =
-        nullable { RoleMap.of { role -> ensureNotNull(decisions[role]?.quantity) } }
+        nullable {
+            RoleMap.of { role ->
+                ensureNotNull(decisions[role]?.quantity ?: autoRoles[role]?.orderFor(roleStates[role]))
+            }
+        }
 
     /**
      * 保存の事実（参加者の保存も進行役の代理入力も同じ）を採用する。意思決定の版は、当週の保存回数と同じ
@@ -197,6 +206,8 @@ sealed interface SessionEvent : DomainEvent {
         val assignments: RoleMap<Set<ParticipantId>>,
         val initialStates: RoleMap<RoleState>,
         val commitMode: CommitMode,
+        /** 自動プレイヤーが受け持つ役割と方針（体験。US7.1）。旧いイベントには無く、空として読む。 */
+        val autoRoles: Map<Role, AutoPlayerPolicy> = emptyMap(),
     ) : SessionEvent
 
     @EventSpec("EV-S05", "SaveDecision。進行中、その役割の参加者、意思決定の版が一致")
@@ -331,6 +342,20 @@ sealed interface SessionError : DomainError {
         override val category: ErrorCategory = ErrorCategory.Conflict
     }
 
+    /** 自動プレイヤーが受け持つ役割には、入力できない（体験。US7.1）。 */
+    data class RoleIsAuto(
+        val role: Role,
+    ) : SessionError {
+        override val code: String = "session.role_is_auto"
+        override val category: ErrorCategory = ErrorCategory.RuleViolation
+    }
+
+    /** 体験のゲームは、自動確定のまま進める（BR-22）。手動の確定には変えられない。 */
+    data object ScenarioRequiresAutoCommit : SessionError {
+        override val code: String = "session.scenario_requires_auto_commit"
+        override val category: ErrorCategory = ErrorCategory.RuleViolation
+    }
+
     /** 4 役割の入力がそろっていない週は確定できない。不足している役割を示す。 */
     data class IncompleteDecisions(
         val missing: List<Role>,
@@ -409,6 +434,7 @@ private fun Raise<SessionError>.proxyDecisionEvents(
     command: SessionCommand.SubmitProxyDecision,
 ): List<SessionEvent> {
     ensure(command.actor.isFacilitatorOf(data.gameId)) { SessionError.Forbidden("代理入力は進行役だけができる") }
+    ensure(command.role !in data.autoRoles) { SessionError.RoleIsAuto(command.role) }
     ensure(command.requestedWeek == data.week) { SessionError.WeekAdvanced(command.requestedWeek, data.week) }
     ensure(data.hasSaveCapacity(command.role)) { SessionError.SaveLimitReached }
     val submitted = (data.decisions.keys + command.role).size
