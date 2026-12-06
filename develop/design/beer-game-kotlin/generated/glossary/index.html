@@ -15797,7 +15797,7 @@
 
 <h1 id="_1">用語集（生成）<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h1>
 <p>この文書は、コードの注釈とソースから生成した。手で編集しない（試験 <code>LivingDocumentationSpec</code> が、コードとの不一致で失敗する）。再生成: <code>./gradlew :domain:generateLivingDocs</code>。</p>
-<p>注釈 <code>@Term</code> を付けた型の 14 項目。これから書くコードと、B5 で足した概念から付け始める（既存コードへの一括適用はしない）。
+<p>注釈 <code>@Term</code> を付けた型の 18 項目。これから書くコードと、B5 で足した概念から付け始める（既存コードへの一括適用はしない）。
 全体のユビキタス言語は<a href="../../domain-model/">ドメインモデル設計</a>の「ユビキタス言語」を参照する。</p>
 <table>
 <thead>
@@ -15822,10 +15822,28 @@
 <td style="text-align: left;">AC3.1.1、AC3.1.3</td>
 </tr>
 <tr>
+<td style="text-align: left;">中継</td>
+<td style="text-align: left;"><code>AutoPlayerPolicy.PassThrough</code></td>
+<td style="text-align: left;">その週の受注と同数を発注する自動プレイヤーの進め方</td>
+<td style="text-align: left;">BR-19</td>
+</tr>
+<tr>
 <td style="text-align: left;">代理入力</td>
 <td style="text-align: left;"><code>SessionCommand.SubmitProxyDecision</code></td>
 <td style="text-align: left;">不在の参加者に代わって、進行役が役割の発注量を入力すること。値・操作者・役割・時刻を履歴に残し、一時停止中も受け付ける（確定はしない）</td>
 <td style="text-align: left;">AC3.1.2、FR-15</td>
+</tr>
+<tr>
+<td style="text-align: left;">体験シナリオ</td>
+<td style="text-align: left;"><code>ScenarioId</code></td>
+<td style="text-align: left;">書籍の物語の条件（需要・初期値・最終週）を固定した設定。利用者は値を変えられない</td>
+<td style="text-align: left;">FR-19、BR-20</td>
+</tr>
+<tr>
+<td style="text-align: left;">在庫を戻す</td>
+<td style="text-align: left;"><code>AutoPlayerPolicy.RestoreInventory</code></td>
+<td style="text-align: left;">目標在庫との差の一定割合を、受注に上乗せして発注する自動プレイヤーの進め方</td>
+<td style="text-align: left;">BR-19</td>
 </tr>
 <tr>
 <td style="text-align: left;">役割</td>
@@ -15856,6 +15874,12 @@
 <td style="text-align: left;"><code>Quantity</code></td>
 <td style="text-align: left;">各週に、役割が上流へ注文する数量。0〜1000 の整数</td>
 <td style="text-align: left;">BR-10</td>
+</tr>
+<tr>
+<td style="text-align: left;">自動プレイヤー</td>
+<td style="text-align: left;"><code>AutoPlayerPolicy</code></td>
+<td style="text-align: left;">人が受け持たない役割の発注を、週初の状態から決まった規則で決める進め方</td>
+<td style="text-align: left;">BR-19</td>
 </tr>
 <tr>
 <td style="text-align: left;">観察用の招待</td>

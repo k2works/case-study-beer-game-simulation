@@ -2834,6 +2834,100 @@
   <a href="#_15" class="md-nav__link">
     <span class="md-ellipsis">
       
+        体験シミュレーション（追加の設計。提案）
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="体験シミュレーション（追加の設計。提案）">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#b17" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        B17 での実装（提案との違い）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_16" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        用語（体験）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_17" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        値と規則
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_18" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        集約への影響
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_19" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        イベント（提案）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#api-appsbeer-game-contracts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        API（提案。共有の契約 apps/beer-game-contracts へは承認後に反映）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#bolt" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        テストの観点（実装の Bolt で書く）
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_20" class="md-nav__link">
+    <span class="md-ellipsis">
+      
         設計判断
       
     </span>
@@ -2957,6 +3051,17 @@
     <span class="md-ellipsis">
       
         D11: 出力は投影にせず、問い合わせ時に純粋関数で作る
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#d12-3-4-2026-12-06-a" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        D12: 体験の 3 つの立場を、4 役割のチェーンに対応させる（2026-12-06 人が案 A を承認）
       
     </span>
   </a>
@@ -17562,6 +17667,12 @@
 <td style="text-align: left;"><code>AssignRole</code>（開始後の入れ替え）。進行役、開始後、旧担当者ごとに 1 件。<code>CredentialRevoked</code>（同じ参加者）と同じ追記</td>
 <td style="text-align: left;"><code>participantId</code>（外れた旧担当者）、<code>role</code>（外れた役割）、<code>replacedBy</code>（引き継いだ新担当者の <code>participantId</code>）</td>
 </tr>
+<tr>
+<td style="text-align: left;">EV-G13</td>
+<td style="text-align: left;"><code>AutoPlayerAssigned</code></td>
+<td style="text-align: left;"><code>CreateExperience</code>（体験。B17）。人の立場以外の役割ごとに 1 件。一次卸は常に <code>PassThrough</code></td>
+<td style="text-align: left;"><code>role</code>、<code>policy</code>（<code>PassThrough</code>、または <code>RestoreInventory</code> の <code>target</code>・<code>adjustPercent</code>）</td>
+</tr>
 </tbody>
 </table>
 <h3 id="session_2">session ストリーム<a class="headerlink" href="#session_2" title="Permanent link">&para;</a></h3>
@@ -17756,7 +17867,273 @@
 </tbody>
 </table>
 <p>観察用の <code>WeekTeamTotals</code> は、確定の時点で役割別の値と別の行にしておきます。観察者向けの問い合わせが、役割別の行に<strong>到達できない</strong>ようにするためです（最小権限。<a href="../data-model/">データモデル</a>）。<strong>観察者が読める投影は、<code>GameOverview</code>（参加コードなし）・<code>SessionOverview</code>・<code>WeekTeamTotals</code> の 3 表だけ</strong>です（M1。<code>GameJoinCodes</code> は読めません）。<code>SessionOverview</code> の <code>submitted_role_count</code> は、観察画面の「完了状況」（AC4.1.1）に使います。どの役割が入力済みかまで見せるかは、BR-17 との兼ね合いで未決事項です。</p>
-<h2 id="_15">設計判断<a class="headerlink" href="#_15" title="Permanent link">&para;</a></h2>
+<h2 id="_15">体験シミュレーション（追加の設計。提案）<a class="headerlink" href="#_15" title="Permanent link">&para;</a></h2>
+<p>『学習する組織』第 3 章の物語を、小売業者・卸売業者・ビール工場の立場で体験する機能のドメインの設計です（要件: <a href="../../../requirements/beer-game-ts/requirements_definition/">要件定義</a> の FR-19〜FR-23、BR-18〜BR-23。ストーリー: <a href="../../../requirements/beer-game-ts/user_story/">US7.1〜US7.5</a>。画面: <a href="../ui-design/">UI 設計</a> の「体験シミュレーションの画面」）。<strong>本節は設計の提案です。B17（一人で体験。2026-12-06）で一部を実装しました（下の「B17 での実装」）。それ以外は未実装です。</strong> 用語は実装時に <code>@Term</code> を付け、生成の用語集へ載せます。</p>
+<h3 id="b17">B17 での実装（提案との違い）<a class="headerlink" href="#b17" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">項目</th>
+<th style="text-align: left;">提案</th>
+<th style="text-align: left;">実装（B17）</th>
+<th style="text-align: left;">理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">役割の担い手</td>
+<td style="text-align: left;"><code>Seat</code>（<code>Humans</code> / <code>Auto</code>）で <code>assignments</code> を置き換える</td>
+<td style="text-align: left;"><strong><code>assignments: RoleMap&lt;Set&lt;ParticipantId&gt;&gt;</code> は変えず、<code>GameData</code>・<code>SessionData</code> に <code>autoRoles: Map&lt;Role, AutoPlayerPolicy&gt;</code> を足す</strong>（自動の役割の担当者は空集合）</td>
+<td style="text-align: left;">追加だけで済み、体験でないゲームのイベントと振る舞いが変わらない（<a href="../../../development/beer-game-kotlin/bolt_17_plan/">B17 計画</a> の判断項目 1）</td>
+</tr>
+<tr>
+<td style="text-align: left;">方針の計算</td>
+<td style="text-align: left;"><code>autoOrder(policy, RoleView)</code></td>
+<td style="text-align: left;"><code>AutoPlayerPolicy.orderFor(RoleState)</code>。<code>RestoreInventory(target, adjustPercent)</code> の既定は目標 12・50%・四捨五入、0〜1000 に丸める</td>
+<td style="text-align: left;">週初の状態（<code>RoleState</code>）がそのまま「役割の見え方」に当たり、新しい型が要らなかった</td>
+</tr>
+<tr>
+<td style="text-align: left;">立場</td>
+<td style="text-align: left;"><code>Perspective</code>（<code>*_STORY</code>）</td>
+<td style="text-align: left;">ドメインは <code>Role</code> のまま。立場（<code>RETAILER</code>・<code>WHOLESALER</code>・<code>FACTORY</code>）の制限は、契約の <code>Perspective</code> と <code>GameError.RoleNotPlayableInScenario</code> で表す</td>
+<td style="text-align: left;">立場と役割の対応が固定（D12 案 A）で、別の型にする利点が無かった</td>
+</tr>
+<tr>
+<td style="text-align: left;">自動の発注</td>
+<td style="text-align: left;">確定のときに計算</td>
+<td style="text-align: left;">提案どおり。<code>completeDecisions()</code> で自動の役割を埋める。週ごとのイベントは出さない。<code>WeekCommitted.decisionSources</code> は<strong>未実装</strong>（B20 で検討）</td>
+<td style="text-align: left;">—</td>
+</tr>
+<tr>
+<td style="text-align: left;">シナリオの ID</td>
+<td style="text-align: left;"><code>GameCreated.settings</code> に持つ</td>
+<td style="text-align: left;">提案どおり（<code>GameSettings.scenario</code>）。<strong>投影は ID を持たず、<code>SCENARIO</code> から導く</strong>（<a href="../data-model/">データモデル</a> の V009）</td>
+<td style="text-align: left;">シナリオが 1 つだけの間は、列を足す利点が無い</td>
+</tr>
+<tr>
+<td style="text-align: left;">資格</td>
+<td style="text-align: left;">—</td>
+<td style="text-align: left;">体験者に参加者のブラウザセッションと復帰資格、進行役に<strong>復帰資格だけ</strong>（応答の本文で一度だけ）。進行役の操作は、復帰で得たセッションで行う</td>
+<td style="text-align: left;">一人の体験の画面は参加者として動く（判断項目 7）</td>
+</tr>
+</tbody>
+</table>
+<p><strong>方針: 中核（<code>simulateWeek</code> と 4 役割の <code>RoleMap</code>）を変えない。</strong> 体験は、既存の Game・Session 集約の上に、(1) シナリオという設定の種別、(2) 人のいない役割を埋める自動プレイヤー、(3) 読み取り側の物語の付加情報（手がかり、書籍の参考値）を足して実現します。3 段のチェーンにしない理由は D12 を参照してください。</p>
+<h3 id="_16">用語（体験）<a class="headerlink" href="#_16" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">用語</th>
+<th style="text-align: left;">コード上の名称（案）</th>
+<th style="text-align: left;">定義</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">体験シナリオ</td>
+<td style="text-align: left;"><code>ScenarioId</code>（<code>LOVERS_BEER</code>）、<code>ExperienceScenario</code></td>
+<td style="text-align: left;">物語の条件の組。需要系列（第 1 週 4、第 2 週以降 8）、初期条件（キット準拠: 在庫 12、各段 4）、最終週 24、立場の対応、手がかり、書籍の参考値を持つ定数。<code>GameSettings</code> の作成元になる</td>
+</tr>
+<tr>
+<td style="text-align: left;">立場</td>
+<td style="text-align: left;"><code>Perspective</code>（<code>RETAILER_STORY</code>、<code>WHOLESALER_STORY</code>、<code>BREWERY_STORY</code>）</td>
+<td style="text-align: left;">物語の登場人物の視点。<code>Role</code> への対応は固定（小売業者→<code>RETAILER</code>、卸売業者→<code>WHOLESALER</code>、ビール工場→<code>FACTORY</code>）。<code>DISTRIBUTOR</code> に対応する立場は無い（BR-18）</td>
+</tr>
+<tr>
+<td style="text-align: left;">席</td>
+<td style="text-align: left;"><code>Seat</code>（<code>Humans(Set&lt;ParticipantId&gt;)</code> / <code>Auto(AutoPlayerPolicy)</code>）。<strong>B17 では <code>autoRoles</code> で実装</strong>（上の表）</td>
+<td style="text-align: left;">役割の担い手。人（共同担当を含む）か、自動プレイヤーか。体験でないゲームは、常に <code>Humans</code>（1 人以上）</td>
+</tr>
+<tr>
+<td style="text-align: left;">自動プレイヤーの方針</td>
+<td style="text-align: left;"><code>AutoPlayerPolicy</code>（<code>PassThrough</code>、<code>RestoreInventory(target, adjustRate)</code>）</td>
+<td style="text-align: left;">自動の役割の発注を決める規則（BR-19）。純粋関数 <code>autoOrder(policy, view)</code> で計算する</td>
+</tr>
+<tr>
+<td style="text-align: left;">役割の見え方</td>
+<td style="text-align: left;"><code>RoleView</code></td>
+<td style="text-align: left;">自動プレイヤーが使ってよい情報。その役割の画面に出るもの（週初の在庫・受注残、当週の入荷・受注）だけ。将来の需要と他の役割の値を含まない</td>
+</tr>
+<tr>
+<td style="text-align: left;">物語の手がかり</td>
+<td style="text-align: left;"><code>StoryCue(perspective, week, messageKey)</code></td>
+<td style="text-align: left;">立場と週ごとの、数量を含まない出来事の文。シナリオの定数で、イベントに入れない（BR-21）</td>
+</tr>
+<tr>
+<td style="text-align: left;">判断メモ</td>
+<td style="text-align: left;"><code>DecisionNote</code></td>
+<td style="text-align: left;">体験者が発注に付ける任意の文（140 文字以内）。<strong>個人の記述を含みうるため、イベントに入れず周辺ストアに置く</strong>（D7 と同じ扱い）</td>
+</tr>
+<tr>
+<td style="text-align: left;">書籍の参考値</td>
+<td style="text-align: left;"><code>BookReference(perspective, week, value, unitNote)</code></td>
+<td style="text-align: left;">書籍の図 3-1〜3-8 から読み取った在庫の値（マイナスは受注残）。振り返りで並べるだけで、計算に使わない</td>
+</tr>
+<tr>
+<td style="text-align: left;">観戦の公開範囲</td>
+<td style="text-align: left;"><code>DisclosurePolicy.ALL_ROLES_LIVE</code></td>
+<td style="text-align: left;">公開範囲の新しい値。体験シナリオのゲームでだけ選べ、観察者（観戦者）にプレイ中の役割別の値を見せる（BR-23）</td>
+</tr>
+</tbody>
+</table>
+<h3 id="_17">値と規則<a class="headerlink" href="#_17" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><span class="kd">enum</span><span class="w"> </span><span class="kd">class</span><span class="w"> </span><span class="nc">ScenarioId</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">LOVERS_BEER</span><span class="w"> </span><span class="p">}</span>
+
+<span class="cm">/** 設定の種別に、シナリオを加える（BR-14 の Kit / Custom と区別する） */</span>
+<span class="kd">sealed</span><span class="w"> </span><span class="kd">interface</span><span class="w"> </span><span class="nc">SettingsKind</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">data</span><span class="w"> </span><span class="kd">object</span><span class="w"> </span><span class="nc">Kit</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">SettingsKind</span>
+<span class="w">    </span><span class="kd">data</span><span class="w"> </span><span class="kd">class</span><span class="w"> </span><span class="nc">Custom</span><span class="p">(</span><span class="kd">val</span><span class="w"> </span><span class="nv">changes</span><span class="p">:</span><span class="w"> </span><span class="n">Set</span><span class="o">&lt;</span><span class="n">SettingsField</span><span class="o">&gt;</span><span class="p">)</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">SettingsKind</span>
+<span class="w">    </span><span class="kd">data</span><span class="w"> </span><span class="kd">class</span><span class="w"> </span><span class="nc">Scenario</span><span class="p">(</span><span class="kd">val</span><span class="w"> </span><span class="nv">id</span><span class="p">:</span><span class="w"> </span><span class="n">ScenarioId</span><span class="p">)</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">SettingsKind</span><span class="w">          </span><span class="c1">// 追加</span>
+<span class="p">}</span>
+
+<span class="kd">sealed</span><span class="w"> </span><span class="kd">interface</span><span class="w"> </span><span class="nc">Seat</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">data</span><span class="w"> </span><span class="kd">class</span><span class="w"> </span><span class="nc">Humans</span><span class="p">(</span><span class="kd">val</span><span class="w"> </span><span class="nv">participants</span><span class="p">:</span><span class="w"> </span><span class="n">Set</span><span class="o">&lt;</span><span class="n">ParticipantId</span><span class="o">&gt;</span><span class="p">)</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">Seat</span>
+<span class="w">    </span><span class="kd">data</span><span class="w"> </span><span class="kd">class</span><span class="w"> </span><span class="nc">Auto</span><span class="p">(</span><span class="kd">val</span><span class="w"> </span><span class="nv">policy</span><span class="p">:</span><span class="w"> </span><span class="n">AutoPlayerPolicy</span><span class="p">)</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">Seat</span>
+<span class="p">}</span>
+
+<span class="kd">sealed</span><span class="w"> </span><span class="kd">interface</span><span class="w"> </span><span class="nc">AutoPlayerPolicy</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="cm">/** 受注と同じ数を発注する。一次卸の既定（中継） */</span>
+<span class="w">    </span><span class="kd">data</span><span class="w"> </span><span class="kd">object</span><span class="w"> </span><span class="nc">PassThrough</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">AutoPlayerPolicy</span>
+<span class="w">    </span><span class="cm">/** 受注 + 調整率 ×（目標在庫 − 在庫 + 受注残）。発注済みで未着の分は考えない（物語に近い増幅が起きる） */</span>
+<span class="w">    </span><span class="kd">data</span><span class="w"> </span><span class="kd">class</span><span class="w"> </span><span class="nc">RestoreInventory</span><span class="p">(</span><span class="kd">val</span><span class="w"> </span><span class="nv">target</span><span class="p">:</span><span class="w"> </span><span class="n">Units</span><span class="p">,</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">adjustRate</span><span class="p">:</span><span class="w"> </span><span class="n">Ratio</span><span class="p">)</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">AutoPlayerPolicy</span>
+<span class="p">}</span>
+
+<span class="cm">/** 純粋・全域。結果は Quantity の範囲（0〜上限）に丸める */</span>
+<span class="kd">fun</span><span class="w"> </span><span class="nf">autoOrder</span><span class="p">(</span><span class="n">policy</span><span class="p">:</span><span class="w"> </span><span class="n">AutoPlayerPolicy</span><span class="p">,</span><span class="w"> </span><span class="n">view</span><span class="p">:</span><span class="w"> </span><span class="n">RoleView</span><span class="p">):</span><span class="w"> </span><span class="n">Quantity</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">TODO</span><span class="p">()</span>
+</code></pre></div>
+<ul>
+<li><strong>決定性</strong>: <code>autoOrder</code> は <code>RoleView</code> と方針だけで決まる。同じシナリオ・方針・人の入力の系列からは、同じ結果を再現する（NFR-01、AC7.1.5）。<code>RestoreInventory</code> の既定は目標在庫 12、調整率 0.5（丸めは四捨五入）。値は実装の Bolt で golden を書いて確定する。</li>
+<li><strong>自動の発注は、確定のときに計算する。</strong> 自動プレイヤーは週ごとのイベントを出さず、<code>decide</code> が <code>CommitWeek</code>（自動確定を含む）の中で、<code>Auto</code> の役割の <code>RoleView</code> から発注を計算し、人の意思決定と合わせて <code>simulateWeek</code> に渡す。自動の発注は確定まで外から見えないため、事前に保存しても利用者に得るものがないから（そのぶん、追記と投影が減る）。</li>
+<li><strong>確定の条件（BR-22）</strong>: 体験のゲームでは「4 役割がそろう」を「<code>Humans</code> の役割の意思決定がそろう」と読み替える。体験でないゲームは、全役割が <code>Humans</code> なので、従来の条件と同じになる。</li>
+<li><strong>自動確定は常に有効</strong>: シナリオのゲームは <code>CommitMode.AUTO</code> で作り、<code>SetCommitMode(MANUAL)</code> を拒否する（<code>DomainError.ScenarioRequiresAutoCommit</code>）。</li>
+<li><strong>立場の切り替え</strong>: 作成者は、<code>Humans</code> の役割を <code>Auto</code> に切り替えられる（AC7.2.6）。逆（自動から人へ）は、当面扱わない（未決事項）。</li>
+<li><strong>公開範囲の検証</strong>: <code>ALL_ROLES_LIVE</code> は <code>SettingsKind.Scenario</code> のときだけ有効（<code>ValidationError.DisclosureRequiresScenario</code>）。開始後は変えられない（AC7.4.5）。</li>
+</ul>
+<h3 id="_18">集約への影響<a class="headerlink" href="#_18" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">集約・関数</th>
+<th style="text-align: left;">変更</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Game 集約</td>
+<td style="text-align: left;"><code>CreateExperience</code>（シナリオ、遊び方、立場、自動の方針、手がかりの有無、公開範囲）を受ける。一人で体験するときは、作成・参加・割り当て・開始を<strong>1 つのコマンドの結果</strong>として、<code>GameCreated</code>・<code>ParticipantJoined</code>・<code>RoleAssigned</code>・<code>AutoPlayerAssigned</code>・<code>GameStarted</code> を同じ追記で返す。<code>StartGame</code> の不変条件「各役割に 1 人以上」は、「各役割が <code>Humans</code>（1 人以上）か <code>Auto</code>、かつ <code>Humans</code> の役割が 1 つ以上」に広げる。<code>DISTRIBUTOR</code> は常に <code>Auto(PassThrough)</code> で、人を割り当てない（<code>DomainError.RoleNotPlayableInScenario</code>）</td>
+</tr>
+<tr>
+<td style="text-align: left;">Session 集約</td>
+<td style="text-align: left;"><code>SessionStarted</code> の <code>assignments</code> を <code>RoleMap&lt;Seat&gt;</code> の写しにする（体験でないゲームは全役割 <code>Humans</code>）。<code>SwitchRoleToAuto</code> で <code>RoleSwitchedToAuto</code> を追記し、以後の週の確定で自動の発注を使う</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>simulateWeek</code></td>
+<td style="text-align: left;"><strong>変更しない。</strong> 受け取る意思決定（<code>RoleMap&lt;Quantity&gt;</code>）の作り方だけが変わる</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>WeekCommitted</code></td>
+<td style="text-align: left;"><code>decisionSources</code>（<code>RoleMap&lt;DecisionSource&gt;</code>。<code>HUMAN</code> / <code>PROXY</code> / <code>AUTO</code>）を足し、どの発注が自動だったかを事実として残す（振り返りと出力で示す）</td>
+</tr>
+<tr>
+<td style="text-align: left;">読み取り側</td>
+<td style="text-align: left;">物語の手がかり・書籍の参考値は、シナリオの定数から、問い合わせ時に純粋関数で付ける（D11 と同じ考え方）。観戦は、既存の役割別の週結果の読み取りモデルを、<code>ALL_ROLES_LIVE</code> の観察者にだけ開く（新しい投影は作らない）</td>
+</tr>
+<tr>
+<td style="text-align: left;">周辺ストア</td>
+<td style="text-align: left;">判断メモ（<code>decision_notes</code>: ゲーム、役割、週、記入者、本文、記入時刻）を足す。保持期限後の削除の対象に加える（AC7.3.5）。<strong>スキーマの変更は確認必須</strong>（<a href="../data-model/">データモデル</a> へは承認後に反映する）</td>
+</tr>
+</tbody>
+</table>
+<h3 id="_19">イベント（提案）<a class="headerlink" href="#_19" title="Permanent link">&para;</a></h3>
+<p>既存の表（EV-G<em>・EV-S</em>）には、実装時に移します。番号は実装時に、その時点の最後の番号の次を取ります。</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">仮 ID</th>
+<th style="text-align: left;">イベント</th>
+<th style="text-align: left;">発生条件（コマンド）</th>
+<th style="text-align: left;">ペイロード</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">提案-G1（B17 で EV-G13 として実装）</td>
+<td style="text-align: left;"><code>AutoPlayerAssigned</code></td>
+<td style="text-align: left;"><code>CreateExperience</code>、または みんなで体験の <code>StartGame</code>（人のいない役割ごと）</td>
+<td style="text-align: left;"><code>role</code>、<code>policy</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">提案-S1</td>
+<td style="text-align: left;"><code>RoleSwitchedToAuto</code></td>
+<td style="text-align: left;"><code>SwitchRoleToAuto</code>。作成者、進行中または一時停止中、<code>Humans</code> の役割</td>
+<td style="text-align: left;"><code>role</code>、<code>policy</code>、<code>fromWeek</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">（変更）EV-G01</td>
+<td style="text-align: left;"><code>GameCreated</code></td>
+<td style="text-align: left;"><code>CreateExperience</code> でも出す</td>
+<td style="text-align: left;"><code>settings.kind</code> に <code>Scenario(id)</code>、<code>settings.experience</code>（手がかりの有無、公開範囲）</td>
+</tr>
+<tr>
+<td style="text-align: left;">（変更）EV-S08</td>
+<td style="text-align: left;"><code>WeekCommitted</code></td>
+<td style="text-align: left;">体験では、<code>Humans</code> の役割がそろったとき</td>
+<td style="text-align: left;"><code>decisionSources</code> を追加</td>
+</tr>
+</tbody>
+</table>
+<h3 id="api-appsbeer-game-contracts">API（提案。共有の契約 <code>apps/beer-game-contracts</code> へは承認後に反映）<a class="headerlink" href="#api-appsbeer-game-contracts" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">メソッドとパス</th>
+<th style="text-align: left;">用途</th>
+<th style="text-align: left;">対応</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>POST /api/v1/experiences</code></td>
+<td style="text-align: left;">体験を作る（一人で・みんなで）。一人なら開始済みで返す</td>
+<td style="text-align: left;">US7.1、US7.2</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>GET /api/v1/games/{id}/experience</code></td>
+<td style="text-align: left;">シナリオの説明、自分の立場、今週の手がかり（自分の立場の分だけ）、待っている立場の名前</td>
+<td style="text-align: left;">US7.2、US7.3</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>PUT /api/v1/sessions/{sessionId}/decisions</code>（既存）</td>
+<td style="text-align: left;">既存の保存の本文に、任意の <code>note</code>（判断メモ）を足す</td>
+<td style="text-align: left;">US7.3</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>POST /api/v1/sessions/{sessionId}/roles/{role}/auto</code></td>
+<td style="text-align: left;">役割を自動に切り替える（作成者）</td>
+<td style="text-align: left;">US7.2</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>GET /api/v1/games/{id}/spectate</code></td>
+<td style="text-align: left;">観戦の盤面（公開範囲に応じて、役割別の値か、チーム合計）。既存の <code>GET /games/{gameId}/observation</code> を広げる案もある（実装時に選ぶ）</td>
+<td style="text-align: left;">US7.4</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>GET /api/v1/games/{id}/experience/review</code></td>
+<td style="text-align: left;">需要の開示、増幅の倍率、書籍の参考値、判断メモ、問い（終了後だけ）。役割別の推移は既存の <code>GET /games/{gameId}/review</code> を使う</td>
+<td style="text-align: left;">US7.5</td>
+</tr>
+</tbody>
+</table>
+<p>更新は、共有の画面の既存の観察・プレイと同じく、定期的な取得と版の比較で行います（新しい通知の仕組みは足しません）。観戦の画面も同じ方式です。</p>
+<h3 id="bolt">テストの観点（実装の Bolt で書く）<a class="headerlink" href="#bolt" title="Permanent link">&para;</a></h3>
+<ul>
+<li>性質: 同じシナリオ・方針・人の入力 → 同じ全週の状態と費用（<code>autoOrder</code> を含む再生の一致）。</li>
+<li>例: 一人で小売業者、ほかは <code>RestoreInventory</code>、人が毎週「受注と同じ数」を発注 → 上流ほど注文の最大値が大きい（増幅が起きる）ことを golden で固定する。</li>
+<li>例: <code>PassThrough</code> だけのチェーン → 注文の最大値は需要の最大値（8）を超えない。</li>
+<li>権限: 参加者は観戦の盤面と他の役割の値を取得できない。<code>ALL_ROLES_LIVE</code> でも需要系列は返らない。</li>
+<li>手がかり: 他の立場の <code>GET /experience</code> に、手がかりが含まれない。</li>
+</ul>
+<h2 id="_20">設計判断<a class="headerlink" href="#_20" title="Permanent link">&para;</a></h2>
 <h3 id="d1-1-game-session-2">D1: ストリームの単位は、1 ゲームにつき <code>game</code> と <code>session</code> の 2 本<a class="headerlink" href="#d1-1-game-session-2" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -18023,6 +18400,34 @@
 </tbody>
 </table>
 <p>トレードオフ: A は、要求のたびに計算します。1 ゲームの結果は小さい（50 週 × 4 役割）ため許容し、重ければ将来キャッシュを検討します（未決事項）。</p>
+<h3 id="d12-3-4-2026-12-06-a">D12: 体験の 3 つの立場を、4 役割のチェーンに対応させる（2026-12-06 人が案 A を承認）<a class="headerlink" href="#d12-3-4-2026-12-06-a" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">案</th>
+<th style="text-align: left;">内容</th>
+<th style="text-align: left;">評価</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>A（採用）</strong></td>
+<td style="text-align: left;">4 役割のまま。小売業者＝<code>RETAILER</code>、卸売業者＝<code>WHOLESALER</code>、ビール工場＝<code>FACTORY</code>。<code>DISTRIBUTOR</code> は常に自動（中継）</td>
+<td style="text-align: left;"><code>simulateWeek</code>、<code>RoleMap</code>、スキーマ、3 実装（Kotlin・Rust・TS）の中核を変えない。中継のぶん、卸売業者からビール工場までの遅れが書籍より長くなる（増幅は起きる）</td>
+</tr>
+<tr>
+<td style="text-align: left;">B</td>
+<td style="text-align: left;">チェーンの段数を設定にし（<code>ChainLayout</code>: 4 段 / 3 段）、<code>RoleMap</code> を段数に依存しない形にする</td>
+<td style="text-align: left;">書籍に忠実。ただし、型（「4 役割が揃う」を型で表す設計）、投影、スキーマ、契約、3 実装の中核に広く影響する</td>
+</tr>
+<tr>
+<td style="text-align: left;">C</td>
+<td style="text-align: left;">3 段専用の別のシミュレーターを作る</td>
+<td style="text-align: left;">忠実で既存に影響しない。ただし、計算の規則が 2 つになり、同じ不変条件を 2 回保守する</td>
+</tr>
+</tbody>
+</table>
+<p>トレードオフ: A は、書籍の遅れの長さ（発注から入荷まで約 4 週）を小売業者と卸売業者の間では保ち、上流では中継の 4 週ぶん長くなります。体験の学び（遅れと見えなさが増幅を生む）は損なわないと判断し、A で作り、体験の利用者の評価で B を再検討します。<strong>2026-12-06 に人が案 A を承認しました。</strong></p>
 <h2 id="beer-game2_1">beer-game2 からの変更<a class="headerlink" href="#beer-game2_1" title="Permanent link">&para;</a></h2>
 <h1 id="25-b1-2026-11-14-beer-game2">25 以降は、<strong>B1 の実装（2026-11-14）で、設計書の初稿から変わった点</strong>です（左の列は beer-game2 でなく、この設計書の初稿の記述）。<a class="headerlink" href="#25-b1-2026-11-14-beer-game2" title="Permanent link">&para;</a></h1>
 <table>
@@ -18240,8 +18645,9 @@
 | 40（B5 Step 8.4。2026-11-15） | 用語・イベントの一覧は、設計書の手書きの表だけ（ユビキタス言語、ドメインイベントの表） | <strong>コードから生成する一覧を足した</strong>: 型に注釈 <code>@Term</code>・<code>@EventSpec</code>（<code>Documentation.kt</code>。標準ライブラリだけ）を付け、<code>LivingDocumentationSpec</code> が <a href="../generated/events/">イベント一覧</a>・<a href="../generated/glossary/">用語集</a> を生成する。<strong>手書きの EV 表は残し</strong>、生成物との不一致（ID・名前）を試験が検出する（実装済みの 17 イベントの ID と名前が、EV 表と一致）。未実装のイベント（EV-G05〜G07、EV-S07）は、生成物の「設計書にあり、まだ実装が無いイベント」に載る。EV 表を生成物への参照に置き換えるかは、人の判断（<a href="../../../adr/beer-game-kotlin/018-living-documentation-annotations/">ADR-018</a>、提案） | 開発戦略の「手作業で更新する一覧は作らない」。生成物と手書きの境界: 生成物 = ID・名前・ストリーム・ペイロードの項目・購読する投影・用語、手書き = 意図・判断・却下した代替案 |
 | 42（B6 Step 3・6。2026-11-16） | <code>DecisionEntry</code> は数量・版・保存者（<code>Editor</code>）だけで、応答（409 の <code>latest</code>・<code>current</code>、状況）に、保存の時刻と表示名を含める方法は未定 | <strong>ドメインは変えない</strong>（<code>DecisionEntry</code>・イベントに時刻と表示名を足さない。N-1 に影響なし）。保存の時刻は投影 <code>current_decisions.updated_at</code>（イベントの時刻）、表示名は参加者の行の結合（周辺ストアの表示名）から、application の開示の規則（<code>Disclosure</code>・<code>ConflictDisclosure</code>）が組み立てる。競合の応答の詳細は、失敗の後に投影を 1 回読んで作る | 判断項目 7。<code>SnapshotSpec</code>・<code>CoInputHttpSpec</code>・<code>ApplicationFlowContract</code> |
 | 41（B6 Step 2。2026-11-16） | 差の表 34 は「共同入力（B6）が版の意味を変えるなら、そのとき回数を分ける」と条件を残していた | <strong>版の意味は変えない（B6 判断項目 5 の結論）ので、回数を分けない</strong>。共同担当（同じ役割に 2 人以上）でも、意思決定の版は役割・週ごとの保存の通し番号で、<code>hasSaveCapacity</code> の上限 9 回は役割ごとに共同担当で共有する（担当者の人数では増えない）。拒否された保存（<code>DecisionConflict</code>・<code>SaveLimitReached</code>・<code>WeekAdvanced</code>）は版も保存回数も進めない。<strong>同じ値の保存し直しも 1 回に数え、版が進むので、古い根拠での確定は <code>DecisionsChanged</code></strong>（版は値の変化でなく保存で数える）。<code>DecisionEntry</code>・<code>DecisionSaved</code>・<code>SessionError</code> は変えない（判断項目 7。保存の時刻はイベントに足さない）。<strong>実装（<code>Session.kt</code>）は変更なし</strong>で、共同担当の振る舞いを <code>SessionCoInputSpec</code>・<code>CoInputPropertySpec</code> が固定する | 判定の実装は B1・B5 から共同担当で正しく働く。足りなかったのは、同じ役割に 2 人いる Given の試験だった |</p>
-<h2 id="_16">未決事項<a class="headerlink" href="#_16" title="Permanent link">&para;</a></h2>
+<h2 id="_21">未決事項<a class="headerlink" href="#_21" title="Permanent link">&para;</a></h2>
 <ul>
+<li><strong>体験シミュレーション（提案。人が確認する）</strong>: (1) ~~D12 の立場の対応~~ 案 A で承認済み（2026-12-06）。(2) <code>RestoreInventory</code> の既定値（目標在庫 12、調整率 0.5）と丸め。(3) 自動から人への切り替え（途中参加）を許すか。(4) 判断メモの周辺ストアのスキーマ（確認必須）と、出力に含める既定。(5) 一人で体験するとき、作成者の資格を進行役と参加者の 2 つにするか、1 つにまとめるか。</li>
 <li>開始後に、共同担当の参加者を<strong>追加</strong>できるか。できる場合、写しを更新するイベントが要ります（D4）。当面は、準備中だけとします（beer-game2 と同じ）。<strong>入れ替え（担当者を替える）は、B5 で別に扱う</strong>（「役割の入れ替え」）。</li>
 <li><strong>開始後に新しく参加する人</strong>（<code>JoinGame</code> は準備中だけ）。入れ替えの対象は「開始前に参加し、役割を持たなかった参加者」に限られるため、開始後に参加が必要になった担当者の交代は、準備中に予備の参加者を参加させておく運用になる。開始後の参加を認めるかは未決（B5 の範囲外）。</li>
 <li><strong>入れ替えの未決（B5 Step 3.5。ゲート 3.5 で人が決める）</strong>: (1) 共同担当がいる役割は、担当者全員が外れる設計でよいか（1 人だけを外す案もある）。(2) 終了後の入れ替えを拒否する設計でよいか。(3) <code>ParticipantReplaced</code>・<code>RoleHolderReplaced</code> の名前と形。(4) ロビーの「入れ替えられた」印の列（スキーマ変更。確認必須。<a href="../data-model/">データモデル</a>）。(5) <code>AssignRole</code> を 2 ストリームの関数に分ける構造の追加（<code>assignRoleAfterStart</code>）。</li>
@@ -18267,7 +18673,7 @@
 <li>再構築とコマンドの同時実行制御（M23）。ロック待ちの上限と、再構築中のコマンドの応答（短い待ち、または 503 <code>app.retry_exhausted</code>）は <a href="../data-model/">データモデル</a> の未決事項で決めます。</li>
 <li><code>WeekCommitted</code> の <code>contributors</code> の意味（公開範囲の拡張時に、4 役割以外を取りうるか）。</li>
 </ul>
-<h2 id="_17">出典<a class="headerlink" href="#_17" title="Permanent link">&para;</a></h2>
+<h2 id="_22">出典<a class="headerlink" href="#_22" title="Permanent link">&para;</a></h2>
 <ul>
 <li><a href="../../../reference/%E9%96%A2%E6%95%B0%E5%9E%8B%E3%83%97%E3%83%AD%E3%82%B0%E3%83%A9%E3%83%9F%E3%83%B3%E3%82%B0%E3%82%AC%E3%82%A4%E3%83%89_Kotlin%E7%B7%A8/">ガイド 関数型プログラミング（Kotlin 編）</a> 第 3 章（型で表すエラー）、第 6 章（代数構造）、第 7 章（アーキテクチャ）</li>
 <li><a href="../../beer-game-ts/domain-model/">beer-game2 ドメインモデル設計</a>、<a href="../data-model/">データモデル設計</a></li>

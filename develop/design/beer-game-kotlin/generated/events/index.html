@@ -15852,7 +15852,7 @@
 
 <h1 id="_1">イベント一覧（生成）<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h1>
 <p>この文書は、コードの注釈とソースから生成した。手で編集しない（試験 <code>LivingDocumentationSpec</code> が、コードとの不一致で失敗する）。再生成: <code>./gradlew :domain:generateLivingDocs</code>。</p>
-<p>実装済みのドメインイベント 21 種類。ID は<a href="../../domain-model/">ドメインモデル設計</a>の「ドメインイベント」の表と同じで、
+<p>実装済みのドメインイベント 22 種類。ID は<a href="../../domain-model/">ドメインモデル設計</a>の「ドメインイベント」の表と同じで、
 名前が違うとき、または実装にあって設計書の表に無いときは、試験が失敗する。
 ストリームとペイロードの項目は型から、購読する投影は <code>Projection.kt</code> の走査から、発生する条件は注釈 <code>@EventSpec</code> から作る。</p>
 <table>
@@ -15964,12 +15964,20 @@
 <td style="text-align: left;"><code>lobbyParticipants</code></td>
 </tr>
 <tr>
+<td style="text-align: left;">EV-G13</td>
+<td style="text-align: left;"><code>AutoPlayerAssigned</code></td>
+<td style="text-align: left;">game</td>
+<td style="text-align: left;">CreateExperience。人の立場以外の役割ごとに 1 件（一次卸は常に中継）</td>
+<td style="text-align: left;"><code>role</code>、<code>policy</code></td>
+<td style="text-align: left;">なし</td>
+</tr>
+<tr>
 <td style="text-align: left;">EV-S01</td>
 <td style="text-align: left;"><code>SessionStarted</code></td>
 <td style="text-align: left;">session</td>
 <td style="text-align: left;">StartGame（game ストリームの GameStarted と同一トランザクション）</td>
-<td style="text-align: left;"><code>gameId</code>、<code>settings</code>、<code>assignments</code>、<code>initialStates</code>、<code>commitMode</code></td>
-<td style="text-align: left;"><code>sessionOverview</code>、<code>roleCurrentStates</code></td>
+<td style="text-align: left;"><code>gameId</code>、<code>settings</code>、<code>assignments</code>、<code>initialStates</code>、<code>commitMode</code>、<code>autoRoles</code></td>
+<td style="text-align: left;"><code>gameOverview</code>、<code>sessionOverview</code>、<code>roleCurrentStates</code></td>
 </tr>
 <tr>
 <td style="text-align: left;">EV-S02</td>

@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="beer-game2 の Kotlin 版のリリース計画。Intent、Unit、Bolt 計画（B1〜B15、予備 B16）、リリース 0.1 / 0.2 / 1.0、バッファ、リスク台帳、進捗管理。承認済み（2026-11-14）。">
+        <meta name="description" content="beer-game2 の Kotlin 版のリリース計画。Intent、Unit、Bolt 計画（B1〜B15、予備 B16、体験シミュレーション B17〜B21）、リリース 0.1 / 0.2 / 1.0、バッファ、リスク台帳、進捗管理。承認済み（2026-11-14）。">
       
       
         <meta name="author" content="k2works">
@@ -16631,6 +16631,46 @@
 <td style="text-align: left;">—</td>
 <td style="text-align: center;">5 日</td>
 </tr>
+<tr>
+<td style="text-align: center;">B17</td>
+<td style="text-align: left;">U7</td>
+<td style="text-align: left;"><strong>一人で体験（体験のウォーキングスケルトン）</strong>: シナリオ「ラバーズ・ビール」、自動プレイヤー（中継・在庫を戻す）、体験の作成と開始を 1 回で、人の立場だけでの自動確定、体験の入口（S12）とプレイの立場の表示（S13）</td>
+<td style="text-align: left;">中核（<code>simulateWeek</code>・<code>RoleMap</code>）を変えずに、自動の役割と人の役割を混ぜて確定できるか。自動プレイヤーで増幅が再現されるか</td>
+<td style="text-align: left;">US7.1 の AC7.1.1〜7.1.6 の Gherkin が green。自動プレイヤーの性質テストと増幅の golden。契約テスト。<a href="../bolt_17_plan/">計画</a></td>
+<td style="text-align: center;">2 日</td>
+</tr>
+<tr>
+<td style="text-align: center;">B18</td>
+<td style="text-align: left;">U7</td>
+<td style="text-align: left;"><strong>みんなで体験</strong>: 立場を選んで参加、開始時に空いた立場を自動に、待っている立場の表示、立場の自動への切り替え</td>
+<td style="text-align: left;">複数の人の立場と自動の立場が混ざっても、確定が一度だけか</td>
+<td style="text-align: left;">US7.2（AC7.2.1〜7.2.6）。他の立場の値を取得できない否定テスト</td>
+<td style="text-align: center;">2 日</td>
+</tr>
+<tr>
+<td style="text-align: center;">B19</td>
+<td style="text-align: left;">U7</td>
+<td style="text-align: left;"><strong>観戦</strong>: 公開範囲「全立場を見せる」、観戦の画面（S14）</td>
+<td style="text-align: left;">既存の観察の仕組みと役割別の週結果だけで、観戦が成り立つか（新しい投影なし）</td>
+<td style="text-align: left;">US7.4（AC7.4.1〜7.4.5）。需要と参加者向けの値が漏れない否定テスト。反映 2 秒の計測</td>
+<td style="text-align: center;">2 日</td>
+</tr>
+<tr>
+<td style="text-align: center;">B20</td>
+<td style="text-align: left;">U7</td>
+<td style="text-align: left;"><strong>体験の振り返り</strong>: 需要の開示、増幅の倍率、書籍の参考値、教訓の問い（S15）</td>
+<td style="text-align: left;">既存の役割別の振り返りに、要求時の純粋関数で付け足せるか</td>
+<td style="text-align: left;">US7.5（AC7.5.1〜7.5.6）</td>
+<td style="text-align: center;">1 日</td>
+</tr>
+<tr>
+<td style="text-align: center;">B21</td>
+<td style="text-align: left;">U7</td>
+<td style="text-align: left;"><strong>手がかりと判断メモ</strong>: 立場ごとの手がかり、判断メモ（周辺ストア。スキーマ変更は確認必須）、保持の削除の対象への追加</td>
+<td style="text-align: left;">判断メモをイベントに入れずに、削除まで扱えるか</td>
+<td style="text-align: left;">US7.3（AC7.3.1〜7.3.5）。削除後に残らないテスト</td>
+<td style="text-align: center;">2 日</td>
+</tr>
 </tbody>
 </table>
 <h3 id="_10">順序と並列<a class="headerlink" href="#_10" title="Permanent link">&para;</a></h3>
@@ -16639,6 +16679,7 @@
 <li>B1 → B2 → B3 → B4 は、順序が固定される（土台、Kotlin 固有の不確実性の解消、最優先の価値）。<strong>B2 の結果（detekt の互換、Kover、連鎖削除）が悪ければ、B3 以降を止めて設計を見直す。</strong></li>
 <li>B5〜B8（U2、U3）と B9〜B10（U4）、B11〜B14（U5）は、互いに依存せず、並列に回せる。体制が人 1 名の間は、上の順に直列で進める。</li>
 <li>B12（再構築）は B11（削除）と同じ <code>game_roots</code>・ロックの設計に依存する。B14（本番の定義）は B11・B13 の完了が前提。</li>
+<li><strong>B17〜B21（U7 体験シミュレーション。2026-12-06 に追加）</strong> は、U2〜U4 の上に作り、B17 → B18 → B19・B20 → B21 の順に進める。各 Bolt で、共有の契約・受け入れ（<code>apps/beer-game-features</code>）・Kotlin 版・共有の画面をまとめて変え、1 Bolt につき 1 つの PR にする。Rust・Scala・TS 版は、契約の未実装の一覧に挙げて後から追いつく。</li>
 </ul>
 <h3 id="_11">承認ゲートの密度<a class="headerlink" href="#_11" title="Permanent link">&para;</a></h3>
 <table>
@@ -16664,6 +16705,16 @@
 <td style="text-align: left;">B4、B7、B10、B13、B15</td>
 <td style="text-align: left;">標準</td>
 <td style="text-align: left;">構造が決まっている</td>
+</tr>
+<tr>
+<td style="text-align: left;">B17</td>
+<td style="text-align: left;">密</td>
+<td style="text-align: left;">体験のウォーキングスケルトン。既存の集約とイベントへの追加の形を確かめる</td>
+</tr>
+<tr>
+<td style="text-align: left;">B18〜B21</td>
+<td style="text-align: left;">標準（B19・B21 は開示・スキーマ変更の項目だけ密）</td>
+<td style="text-align: left;">B17 で形が決まる</td>
 </tr>
 </tbody>
 </table>
@@ -17259,6 +17310,16 @@
 </tr>
 </thead>
 <tbody>
+<tr>
+<td style="text-align: left;">2026-12-06</td>
+<td style="text-align: left;">B17（一人で体験）の実装を完了。<a href="../bolt_17_report/">終了報告</a>。計画の仮説のうち「スキーマは変えない」は成り立たず、V009 を追加した（ユーザーが承認）</td>
+<td style="text-align: left;">claude-code/claude-opus-5-5</td>
+</tr>
+<tr>
+<td style="text-align: left;">2026-12-06</td>
+<td style="text-align: left;">Unit U7（体験シミュレーション）の Bolt B17〜B21 を追加（ユーザーの指示「それで進めて」に基づく。順序・PR の切り方・同期の方式はスレッドで合意）。<strong>承認済みの文書への追記のため、B17 の計画とあわせて人に確認を求める</strong>。既存の Bolt・日程・リリースの条件は変えていない</td>
+<td style="text-align: left;">claude-code/claude-opus-5-5</td>
+</tr>
 <tr>
 <td style="text-align: left;">2026-11-14</td>
 <td style="text-align: left;"><strong>リリース計画の承認</strong>（ユーザーの明示的な承認）。Bolt 1 の計画を承認（ユーザー）。H2・Cucumber の導入の承認を反映（PMD は B2）。ADR の作成済み、<code>apps/beer-game-kotlin/</code> の作成済みを反映</td>

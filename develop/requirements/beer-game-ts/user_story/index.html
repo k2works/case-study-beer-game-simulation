@@ -1485,6 +1485,78 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#epic-7" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Epic 7: 体験シミュレーション（新）
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Epic 7: 体験シミュレーション（新）">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#us71" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        US7.1 一人で立場を選んで体験を始める（新）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#us72" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        US7.2 みんなで立場を分けて同時に体験する（新）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#us73" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        US7.3 物語の手がかりと判断メモで体験を深める（新）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#us74-3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        US7.4 3 つの立場を並べて観戦する（新）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#us75" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        US7.5 実際の需要と書籍の結末で振り返る（新）
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#_4" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -16205,6 +16277,7 @@
 <ul>
 <li>v1 の受入条件ごとに、<strong>v1 の状態</strong>（実装の状況）を記録しています。✓ は引き継ぎ、△ と ✗ は v2 で満たすべき不足です。</li>
 <li>v2 の範囲（共同担当、カスタム条件、観察者、自動確定）と、運用・観測性のストーリーを追加しました（新規は「v1: 新規」）。</li>
+<li>『学習する組織』第 3 章の物語を立場別に体験する<strong>体験シミュレーション</strong>のストーリー（Epic 7。US7.1〜US7.5）を追加しました。</li>
 </ul>
 <h3 id="v1">凡例（v1 の状態）<a class="headerlink" href="#v1" title="Permanent link">&para;</a></h3>
 <table>
@@ -16267,6 +16340,16 @@
 <td style="text-align: left;">P5 運用担当（新）</td>
 <td style="text-align: left;">システムを運用する担当者</td>
 <td style="text-align: left;">運用担当</td>
+</tr>
+<tr>
+<td style="text-align: left;">P6 体験者（新）</td>
+<td style="text-align: left;">学習者（体験の参加者）。体験の作成者は進行役を兼ねる</td>
+<td style="text-align: left;">体験者</td>
+</tr>
+<tr>
+<td style="text-align: left;">P7 観戦者（新）</td>
+<td style="text-align: left;">観戦者（体験を見守る、役割を持たない人。観察者の一種）</td>
+<td style="text-align: left;">観戦者</td>
 </tr>
 </tbody>
 </table>
@@ -16420,9 +16503,54 @@
 <td style="text-align: left;">U6</td>
 <td style="text-align: center;">新</td>
 </tr>
+<tr>
+<td style="text-align: left;">US7.1</td>
+<td style="text-align: left;">一人で立場を選んで体験を始める</td>
+<td style="text-align: left;">体験者</td>
+<td style="text-align: center;">Must</td>
+<td style="text-align: left;">UC-17、UC-18</td>
+<td style="text-align: left;">U7</td>
+<td style="text-align: center;">新</td>
+</tr>
+<tr>
+<td style="text-align: left;">US7.2</td>
+<td style="text-align: left;">みんなで立場を分けて同時に体験する</td>
+<td style="text-align: left;">体験者</td>
+<td style="text-align: center;">Must</td>
+<td style="text-align: left;">UC-17、UC-18</td>
+<td style="text-align: left;">U7</td>
+<td style="text-align: center;">新</td>
+</tr>
+<tr>
+<td style="text-align: left;">US7.3</td>
+<td style="text-align: left;">物語の手がかりと判断メモで体験を深める</td>
+<td style="text-align: left;">体験者</td>
+<td style="text-align: center;">Should</td>
+<td style="text-align: left;">UC-18</td>
+<td style="text-align: left;">U7</td>
+<td style="text-align: center;">新</td>
+</tr>
+<tr>
+<td style="text-align: left;">US7.4</td>
+<td style="text-align: left;">3 つの立場を並べて観戦する</td>
+<td style="text-align: left;">観戦者</td>
+<td style="text-align: center;">Must</td>
+<td style="text-align: left;">UC-19</td>
+<td style="text-align: left;">U7</td>
+<td style="text-align: center;">新</td>
+</tr>
+<tr>
+<td style="text-align: left;">US7.5</td>
+<td style="text-align: left;">実際の需要と書籍の結末で振り返る</td>
+<td style="text-align: left;">体験者・観戦者</td>
+<td style="text-align: center;">Must</td>
+<td style="text-align: left;">UC-20</td>
+<td style="text-align: left;">U7</td>
+<td style="text-align: center;">新</td>
+</tr>
 </tbody>
 </table>
-<p>Unit は、v1 の分割（U1〜U5）を仮に引き継いだものです。v2 の Unit は、リリース計画（<code>planning-releases</code>）で見直します。U6 は、運用と観測性のための仮の Unit です。</p>
+<p>U7（体験シミュレーション）は、Epic 7 のための Unit で、2026-12-06 に <a href="../unit_definition/">Unit 定義</a> に追加しました。U2〜U4 に依存します。Unit は、v1 の分割（U1〜U5）を仮に引き継いだものです。v2 の Unit は、リリース計画（<code>planning-releases</code>）で見直します。U6 は、運用と観測性のための仮の Unit です。</p>
 <h2 id="epic-1">Epic 1: ゲーム準備と参加<a class="headerlink" href="#epic-1" title="Permanent link">&para;</a></h2>
 <h3 id="us11">US1.1 ゲームを作成する<a class="headerlink" href="#us11" title="Permanent link">&para;</a></h3>
 <p><strong>として</strong> 進行役、<strong>したい</strong> JSD 準拠またはカスタム条件でゲームを作成したい、<strong>なぜなら</strong> 同一条件の学習セッションを再現できるからだ。</p>
@@ -17074,6 +17202,248 @@
 </tbody>
 </table>
 <p><strong>INVEST</strong>: 変更管理と復旧に限定した、イネーブラーのストーリー。</p>
+<h2 id="epic-7">Epic 7: 体験シミュレーション（新）<a class="headerlink" href="#epic-7" title="Permanent link">&para;</a></h2>
+<p>『学習する組織』第 3 章（要件定義の SRC-11）の物語を、小売業者・卸売業者・ビール工場の立場で体験する機能です。計算の規則は変えず、既存の 4 役割のチェーンの上で、立場の対応（BR-18）、シナリオ（BR-20）、自動プレイヤー（BR-19）、自動確定（BR-22）を組み合わせます。</p>
+<h3 id="us71">US7.1 一人で立場を選んで体験を始める（新）<a class="headerlink" href="#us71" title="Permanent link">&para;</a></h3>
+<p><strong>として</strong> 体験者、<strong>したい</strong> 小売業者・卸売業者・ビール工場から立場を 1 つ選び、ほかの立場を自動に任せて、物語と同じ条件ですぐ遊びたい、<strong>なぜなら</strong> 一人でも、登場人物と同じ情報の制約の中で判断を体験できるからだ。</p>
+<ul>
+<li><strong>優先度</strong>: Must</li>
+<li><strong>依存</strong>: US1.1、US2.4（自動確定）</li>
+<li><strong>ユースケース</strong>: UC-17、UC-18（要件: FR-19、FR-20、BR-18〜BR-20、BR-22）</li>
+</ul>
+<p><strong>受入条件</strong>:</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">ID</th>
+<th style="text-align: left;">Given / When / Then</th>
+<th style="text-align: center;">v1 の状態</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">AC7.1.1</td>
+<td style="text-align: left;">体験の入口で「一人で体験する」と立場を選ぶと、シナリオの値（需要 第 1 週 4・第 2 週以降 8、在庫 12、各段 4、最終週 24）のゲームが作られ、開始済みで、プレイの画面が開く</td>
+<td style="text-align: center;">新</td>
+</tr>
+<tr>
+<td style="text-align: left;">AC7.1.2</td>
+<td style="text-align: left;">小売業者を選ぶと、作成者は小売店に、二次卸・一次卸・工場は自動プレイヤーに割り当てられる。卸売業者なら二次卸、ビール工場なら工場に作成者が割り当てられる</td>
+<td style="text-align: center;">新</td>
+</tr>
+<tr>
+<td style="text-align: left;">AC7.1.3</td>
+<td style="text-align: left;">一次卸は、どの遊び方でも自動プレイヤー（中継）が担い、人を割り当てられない</td>
+<td style="text-align: center;">新</td>
+</tr>
+<tr>
+<td style="text-align: left;">AC7.1.4</td>
+<td style="text-align: left;">体験者が発注を確定すると、自動プレイヤーの入力を待たずに、週が一度だけ確定する</td>
+<td style="text-align: center;">新</td>
+</tr>
+<tr>
+<td style="text-align: left;">AC7.1.5</td>
+<td style="text-align: left;">同じシナリオ・同じ方針・同じ人の入力の系列で再計算すると、全週の状態と費用が一致する（自動プレイヤーも決定的）</td>
+<td style="text-align: center;">新</td>
+</tr>
+<tr>
+<td style="text-align: left;">AC7.1.6</td>
+<td style="text-align: left;">作成したゲームは、画面と出力で「体験シナリオ: ラバーズ・ビール」と示され、キット準拠・カスタムと区別できる</td>
+<td style="text-align: center;">新</td>
+</tr>
+</tbody>
+</table>
+<p><strong>INVEST</strong>: 一人で完結し、単独でデモ可能。体験シミュレーションのウォーキングスケルトン。</p>
+<h3 id="us72">US7.2 みんなで立場を分けて同時に体験する（新）<a class="headerlink" href="#us72" title="Permanent link">&para;</a></h3>
+<p><strong>として</strong> 体験者（講師を含む）、<strong>したい</strong> 3 人で立場を分けて同時に遊びたい、<strong>なぜなら</strong> 相手の状況が見えないまま、互いの判断が連鎖する様子を一緒に体験できるからだ。</p>
+<ul>
+<li><strong>優先度</strong>: Must</li>
+<li><strong>依存</strong>: US7.1、US1.2</li>
+<li><strong>ユースケース</strong>: UC-17、UC-18（要件: FR-16、FR-21、BR-17、BR-22）</li>
+</ul>
+<p><strong>受入条件</strong>:</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">ID</th>
+<th style="text-align: left;">Given / When / Then</th>
+<th style="text-align: center;">v1 の状態</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">AC7.2.1</td>
+<td style="text-align: left;">「みんなで体験する」で作ると、参加コードと観戦用の招待が示され、参加者は立場を選んで参加できる</td>
+<td style="text-align: center;">新</td>
+</tr>
+<tr>
+<td style="text-align: left;">AC7.2.2</td>
+<td style="text-align: left;">作成者が開始すると、人のいない立場は自動プレイヤーになる。人の立場が 1 つも無いときは、開始を拒否し理由を示す</td>
+<td style="text-align: center;">新</td>
+</tr>
+<tr>
+<td style="text-align: left;">AC7.2.3</td>
+<td style="text-align: left;">人が担う立場の入力がすべてそろったときだけ、週が確定する。待っている間は、待っている立場の名前だけを示し、値は示さない</td>
+<td style="text-align: center;">新</td>
+</tr>
+<tr>
+<td style="text-align: left;">AC7.2.4</td>
+<td style="text-align: left;">プレイ中、参加者は他の立場の在庫・受注残・注文を UI でも API でも取得できない</td>
+<td style="text-align: center;">新</td>
+</tr>
+<tr>
+<td style="text-align: left;">AC7.2.5</td>
+<td style="text-align: left;">同じ立場に複数人が参加すると、共同担当として同じ値と版を見る（US2.2 と同じ）</td>
+<td style="text-align: center;">新</td>
+</tr>
+<tr>
+<td style="text-align: left;">AC7.2.6</td>
+<td style="text-align: left;">作成者は、戻らない参加者の立場を、その週から自動プレイヤーに切り替えられる。切り替えた週は履歴に残る</td>
+<td style="text-align: center;">新</td>
+</tr>
+</tbody>
+</table>
+<p><strong>INVEST</strong>: US7.1 の上に、複数人の同時参加だけを加える。</p>
+<h3 id="us73">US7.3 物語の手がかりと判断メモで体験を深める（新）<a class="headerlink" href="#us73" title="Permanent link">&para;</a></h3>
+<p><strong>として</strong> 体験者、<strong>したい</strong> 物語のその週の出来事を知り、自分の判断の理由を書き残したい、<strong>なぜなら</strong> 物語の登場人物の気持ちに近づき、後で自分の思い込み（メンタル・モデル）を見直せるからだ。</p>
+<ul>
+<li><strong>優先度</strong>: Should</li>
+<li><strong>依存</strong>: US7.1</li>
+<li><strong>ユースケース</strong>: UC-18（要件: BR-21、FR-23）</li>
+</ul>
+<p><strong>受入条件</strong>:</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">ID</th>
+<th style="text-align: left;">Given / When / Then</th>
+<th style="text-align: center;">v1 の状態</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">AC7.3.1</td>
+<td style="text-align: left;">小売業者の第 4 週に、来店客から流行の理由を聞く手がかりが、小売業者の画面にだけ示される。卸売業者の第 6 週の業界紙の手がかりも同様</td>
+<td style="text-align: center;">新</td>
+</tr>
+<tr>
+<td style="text-align: left;">AC7.3.2</td>
+<td style="text-align: left;">手がかりは数量を含まず、他の立場の画面と観戦の画面には示されない</td>
+<td style="text-align: center;">新</td>
+</tr>
+<tr>
+<td style="text-align: left;">AC7.3.3</td>
+<td style="text-align: left;">作成者が手がかりを切って作ると、どの立場にも示されない</td>
+<td style="text-align: center;">新</td>
+</tr>
+<tr>
+<td style="text-align: left;">AC7.3.4</td>
+<td style="text-align: left;">体験者は、各週の発注に判断メモ（140 文字以内、任意）を付けられる。メモは終了まで他の参加者と観戦者に見えない</td>
+<td style="text-align: center;">新</td>
+</tr>
+<tr>
+<td style="text-align: left;">AC7.3.5</td>
+<td style="text-align: left;">判断メモは、保持期限後の削除（US5.1）の対象に含まれる</td>
+<td style="text-align: center;">新</td>
+</tr>
+</tbody>
+</table>
+<p><strong>INVEST</strong>: 手がかりとメモは、プレイの計算に影響しない独立した追加。</p>
+<h3 id="us74-3">US7.4 3 つの立場を並べて観戦する（新）<a class="headerlink" href="#us74-3" title="Permanent link">&para;</a></h3>
+<p><strong>として</strong> 観戦者、<strong>したい</strong> 3 つの立場の在庫と注文を並べて、プレイ中に同時に見たい、<strong>なぜなら</strong> 遅れと判断が変動を増幅していく過程を、その場で見届けられるからだ。</p>
+<ul>
+<li><strong>優先度</strong>: Must</li>
+<li><strong>依存</strong>: US7.2、US1.3、US4.1</li>
+<li><strong>ユースケース</strong>: UC-19（要件: FR-17、FR-22、BR-23）</li>
+</ul>
+<p><strong>受入条件</strong>:</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">ID</th>
+<th style="text-align: left;">Given / When / Then</th>
+<th style="text-align: center;">v1 の状態</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">AC7.4.1</td>
+<td style="text-align: left;">公開範囲が「全立場を見せる」の体験で、観戦用の招待から参加すると、3 つの立場の在庫・受注残・注文と、注文の推移のグラフが並んで表示される</td>
+<td style="text-align: center;">新</td>
+</tr>
+<tr>
+<td style="text-align: left;">AC7.4.2</td>
+<td style="text-align: left;">週が確定すると、開いている観戦の画面はすべて、2 秒以内に同じ週へ更新される</td>
+<td style="text-align: center;">新</td>
+</tr>
+<tr>
+<td style="text-align: left;">AC7.4.3</td>
+<td style="text-align: left;">公開範囲が「チーム合計のみ」（既定）のとき、観戦の画面は観察（US4.1）と同じ内容になる</td>
+<td style="text-align: center;">新</td>
+</tr>
+<tr>
+<td style="text-align: left;">AC7.4.4</td>
+<td style="text-align: left;">どの公開範囲でも、観戦者は将来の需要を取得できず、状態を変更できない</td>
+<td style="text-align: center;">新</td>
+</tr>
+<tr>
+<td style="text-align: left;">AC7.4.5</td>
+<td style="text-align: left;">公開範囲は、体験の作成時にだけ選べ、開始後は変えられない（参加者の学習条件を途中で変えないため）</td>
+<td style="text-align: center;">新</td>
+</tr>
+</tbody>
+</table>
+<p><strong>INVEST</strong>: 観察（US4.1）の仕組みを再利用し、表示の範囲だけを広げる。</p>
+<h3 id="us75">US7.5 実際の需要と書籍の結末で振り返る（新）<a class="headerlink" href="#us75" title="Permanent link">&para;</a></h3>
+<p><strong>として</strong> 体験者または観戦者、<strong>したい</strong> 終了後に、実際の消費者需要と全立場の推移、書籍の結末を並べて見たい、<strong>なぜなら</strong> 「犯人はいない。構造が挙動を生む」という教訓を、自分たちの結果で確かめられるからだ。</p>
+<ul>
+<li><strong>優先度</strong>: Must</li>
+<li><strong>依存</strong>: US7.1、US4.2</li>
+<li><strong>ユースケース</strong>: UC-20（要件: FR-13、FR-23）</li>
+</ul>
+<p><strong>受入条件</strong>:</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">ID</th>
+<th style="text-align: left;">Given / When / Then</th>
+<th style="text-align: center;">v1 の状態</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">AC7.5.1</td>
+<td style="text-align: left;">最終週が確定すると、全員の画面が振り返りへ進み、実際の消費者需要（第 2 週以降 8 のまま）が開示される</td>
+<td style="text-align: center;">新</td>
+</tr>
+<tr>
+<td style="text-align: left;">AC7.5.2</td>
+<td style="text-align: left;">立場別の注文の推移が 1 つの時間軸に並び、各立場の注文の最大値と需要の最大値の比（増幅の倍率）が示される</td>
+<td style="text-align: center;">新</td>
+</tr>
+<tr>
+<td style="text-align: left;">AC7.5.3</td>
+<td style="text-align: left;">書籍の参考値（図 3-1〜3-8 の在庫の値）が、自分たちの結果と並べて、単位の注記つきで示される</td>
+<td style="text-align: center;">新</td>
+</tr>
+<tr>
+<td style="text-align: left;">AC7.5.4</td>
+<td style="text-align: left;">各立場の判断メモが、週の順に示される</td>
+<td style="text-align: center;">新</td>
+</tr>
+<tr>
+<td style="text-align: left;">AC7.5.5</td>
+<td style="text-align: left;">教訓 1〜3 を考えるための問いが示される。書籍の本文は引用しない</td>
+<td style="text-align: center;">新</td>
+</tr>
+<tr>
+<td style="text-align: left;">AC7.5.6</td>
+<td style="text-align: left;">終了前に振り返りの URL を開いても、内容を示さない</td>
+<td style="text-align: center;">新</td>
+</tr>
+</tbody>
+</table>
+<p><strong>INVEST</strong>: 役割別の振り返り（US4.2）を拡張する。</p>
 <h2 id="_4">横断の受入条件<a class="headerlink" href="#_4" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -17211,6 +17581,36 @@
 <td style="text-align: left;">—</td>
 <td style="text-align: left;">—</td>
 <td style="text-align: left;">NFR-12</td>
+</tr>
+<tr>
+<td style="text-align: left;">US7.1</td>
+<td style="text-align: left;">UC-17、UC-18</td>
+<td style="text-align: left;">BUC-01、BUC-02</td>
+<td style="text-align: left;">FR-19、FR-20、BR-18〜BR-20、BR-22</td>
+</tr>
+<tr>
+<td style="text-align: left;">US7.2</td>
+<td style="text-align: left;">UC-17、UC-18</td>
+<td style="text-align: left;">BUC-01、BUC-02</td>
+<td style="text-align: left;">FR-16、FR-21、BR-17、BR-22</td>
+</tr>
+<tr>
+<td style="text-align: left;">US7.3</td>
+<td style="text-align: left;">UC-18</td>
+<td style="text-align: left;">BUC-02</td>
+<td style="text-align: left;">BR-21、FR-23、NFR-07</td>
+</tr>
+<tr>
+<td style="text-align: left;">US7.4</td>
+<td style="text-align: left;">UC-19</td>
+<td style="text-align: left;">BUC-03</td>
+<td style="text-align: left;">FR-17、FR-22、BR-23</td>
+</tr>
+<tr>
+<td style="text-align: left;">US7.5</td>
+<td style="text-align: left;">UC-20</td>
+<td style="text-align: left;">BUC-03</td>
+<td style="text-align: left;">FR-13、FR-23、SRC-11</td>
 </tr>
 </tbody>
 </table>
