@@ -10,8 +10,12 @@ Given('作成者が、体験の入口の画面で、みんなで体験する部�
     const page = this.console.page;
     await page.goto('/');
     await page.getByRole('link', { name: '物語の立場で体験する' }).click({ timeout: WAIT_MS });
-    await page.getByRole('button', { name: 'みんなで体験する部屋を作る' }).click({ timeout: WAIT_MS });
-    await page.getByRole('heading', { name: 'みんなで体験するロビー' }).waitFor({ timeout: WAIT_MS });
+    await page
+        .getByRole('button', { name: 'みんなで体験する部屋を作る' })
+        .click({ timeout: WAIT_MS });
+    await page
+        .getByRole('heading', { name: 'みんなで体験するロビー' })
+        .waitFor({ timeout: WAIT_MS });
     const line = await page.getByText(/^参加コード:/).textContent({ timeout: WAIT_MS });
     this.joinCode = (line ?? '').replace(/^参加コード:\s*/, '').trim();
 });
@@ -43,7 +47,9 @@ When(
         const dialog = page.getByRole('dialog');
         await dialog.getByText(/は自動で進めます。/).waitFor({ timeout: WAIT_MS });
         await dialog.getByRole('button', { name: '開始する' }).click();
-        await page.getByRole('heading', { name: '進行役のコンソール' }).waitFor({ timeout: WAIT_MS });
+        await page
+            .getByRole('heading', { name: '進行役のコンソール' })
+            .waitFor({ timeout: WAIT_MS });
     },
 );
 
