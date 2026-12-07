@@ -118,7 +118,9 @@ internal fun parseCreateExperience(body: ByteArray): Either<Problem, ExperienceR
                         { obj.autoPolicy().bind() },
                         { obj.disclosure().bind() },
                     ) { policy, disclosure ->
-                        ExperienceRequest.Together(CreateExperienceRoomInput(policy, DEFAULT_RETENTION_DAYS, disclosure))
+                        ExperienceRequest.Together(
+                            CreateExperienceRoomInput(policy, DEFAULT_RETENTION_DAYS, disclosure),
+                        )
                     }
                 }
 

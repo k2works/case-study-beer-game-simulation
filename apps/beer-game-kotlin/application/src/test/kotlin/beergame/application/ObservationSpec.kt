@@ -67,7 +67,17 @@ private fun head(
     results =
         (1..2).flatMap { week ->
             Role.entries.map {
-                ProjectedWeekResult(week, it, received, received, 10 * week + it.ordinal, 10 + it.ordinal, it.ordinal, 0L, 0L)
+                ProjectedWeekResult(
+                    week,
+                    it,
+                    received,
+                    received,
+                    10 * week + it.ordinal,
+                    10 + it.ordinal,
+                    it.ordinal,
+                    0L,
+                    0L,
+                )
             }
         },
     versions = VERSIONS,

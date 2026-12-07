@@ -260,7 +260,12 @@ internal const val IDEMPOTENCY_KEY = "Idempotency-Key"
 internal const val TOGETHER_EXPERIENCE = """{"mode":"TOGETHER","autoPolicy":"RESTORE_INVENTORY"}"""
 
 /** 観戦の公開範囲「全立場を見せる」の部屋の作成の本文（B19）。 */
-internal const val LIVE_EXPERIENCE = """{"mode":"TOGETHER","autoPolicy":"RESTORE_INVENTORY","disclosure":"ALL_ROLES_LIVE"}"""
+internal const val LIVE_EXPERIENCE =
+    """{"mode":"TOGETHER","autoPolicy":"RESTORE_INVENTORY","disclosure":"ALL_ROLES_LIVE"}"""
+
+/** 一人で体験に観戦の公開範囲を付けた本文（B19。みんなで体験の部屋だけが選べるので 422）。 */
+internal const val SOLO_WITH_DISCLOSURE =
+    """{"perspective":"RETAILER","autoPolicy":"PASS_THROUGH","disclosure":"TEAM_TOTAL"}"""
 
 /** みんなで体験の部屋（B18）。[players] は、立場（役割）ごとの参加者の資格。[invitationCode] は観戦用の招待コード。 */
 internal class Room(

@@ -298,11 +298,11 @@ private suspend fun ContractClient.togetherPhase() {
 
 /** B19 の観戦: 全立場を見せる部屋の観察に、役割別の値・推移・入力済みの立場が付き、仕様に適合する。参加者は開けない。 */
 private suspend fun ContractClient.spectatePhase() {
-    expect(422, post("/experiences", """{"perspective":"RETAILER","autoPolicy":"PASS_THROUGH","disclosure":"TEAM_TOTAL"}"""))
+    expect(422, post("/experiences", SOLO_WITH_DISCLOSURE))
     val live = room(start = true, body = LIVE_EXPERIENCE)
     val observation = "/games/${live.id}/observation"
-    val joined =
-        expect(200, post("/participations/observe", """{"invitationCode":"${live.invitationCode}","displayName":"観戦"}"""))
+    val observe = """{"invitationCode":"${live.invitationCode}","displayName":"観戦"}"""
+    val joined = expect(200, post("/participations/observe", observe))
     val spectator = checkNotNull(joined.credential()) { "観戦者の資格が発行されていない" }
     val retailer = live.players.getValue("RETAILER")
     val wholesaler = live.players.getValue("WHOLESALER")
