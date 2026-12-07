@@ -37,7 +37,7 @@ class ExperienceCommandsSpec :
 
             val outcome = world.ports.createExperience(RETAILER_RESTORE, meta("exp-1")).ok()
             val player = checkNotNull(outcome.issued)
-            val facilitator = checkNotNull(outcome.facilitatorRecovery)
+            val facilitator = checkNotNull(outcome.extra)
 
             player.kind shouldBe CredentialKind.PARTICIPANT_RECOVERY
             checkNotNull(outcome.recovery).kind shouldBe CredentialKind.PARTICIPANT_RECOVERY

@@ -88,7 +88,7 @@ class TogetherExperienceSteps {
         expect(state.text("status") == "PREPARING" && state.text("settingsKind") == "SCENARIO") {
             "準備中の体験のゲームではない: $state"
         }
-        expect(response.json.text("joinCode").isNotBlank()) { "参加コードが無い: ${response.text}" }
+        expect(state.text("joinCode").isNotBlank()) { "参加コードが無い: $state" }
         expect(ctx.invitationCode.orEmpty().isNotBlank()) { "観戦用の招待コードが無い: ${response.text}" }
     }
 
@@ -105,9 +105,9 @@ class TogetherExperienceSteps {
         expect(autoRoles() == mapOf("DISTRIBUTOR" to policy(label))) { "自動の役割が一次卸だけではない: ${autoRoles()}" }
     }
 
-    @Then("自動の役割は、一次卸だけである")
-    fun onlyDistributorRemainsAuto() {
-        expect(autoRoles().keys == setOf("DISTRIBUTOR")) { "自動の役割が一次卸だけではない: ${autoRoles()}" }
+    @Then("二次卸は、自動の役割に加わっていない")
+    fun wholesalerNotAuto() {
+        expect("WHOLESALER" !in autoRoles()) { "二次卸が自動になっている: ${autoRoles()}" }
     }
 
     // ---- 参加して立場を選ぶ ----

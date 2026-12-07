@@ -29,8 +29,11 @@ data class CommandOutcome(
     val versions: Versions,
     val issued: IssuedCredential? = null,
     val recovery: IssuedCredential? = null,
-    /** 進行役の復帰資格（一人で体験の作成だけ。US7.1）。体験者が、進行役の操作を使うために、一度だけ示す。 */
-    val facilitatorRecovery: IssuedCredential? = null,
+    /**
+     * 応答で一度だけ示す、追加の資格（体験の作成だけ）。一人で体験（US7.1）は進行役の復帰資格（体験者が進行役の操作を使うため）、
+     * みんなで体験（US7.2）は観戦用の招待。どちらかは [IssuedCredential.kind] で分かる。
+     */
+    val extra: IssuedCredential? = null,
 )
 
 /**
@@ -40,7 +43,7 @@ data class CommandOutcome(
 object OutcomeCodec {
     /**
      * 形式の版。v2: 復帰資格（`recovery`）の行を足した（B5。v1 の記録は読まない。冪等記録の期限は 24 時間）。
-     * 進行役の復帰資格（`facilitator`。B17）の行は任意で、無い記録も読める（版は上げない）。
+     * 追加の資格（`extra`。B17 は `facilitator` の名前で書いた）の行は任意で、無い記録も読める（版は上げない）。
      */
     private const val HEADER = "v2"
     private const val NONE = "-"
@@ -53,7 +56,7 @@ object OutcomeCodec {
             "session=${outcome.versions.session?.value ?: NONE}",
             "credential=${encodeIssued(outcome.issued)}",
             "recovery=${encodeIssued(outcome.recovery)}",
-        ).plus(listOfNotNull(outcome.facilitatorRecovery?.let { "facilitator=${encodeIssued(it)}" }))
+        ).plus(listOfNotNull(outcome.extra?.let { "extra=${encodeIssued(it)}" }))
             .joinToString("\n")
             .toByteArray(StandardCharsets.UTF_8)
 
@@ -82,13 +85,14 @@ object OutcomeCodec {
             val session = ensureNotNull(version(fields["session"])) { broken("session の版が不正") }
             val issued = ensureNotNull(issued(fields["credential"])) { broken("資格が不正") }
             val recovery = ensureNotNull(issued(fields["recovery"])) { broken("復帰資格が不正") }
-            val facilitator = ensureNotNull(issued(fields["facilitator"] ?: NONE)) { broken("進行役の復帰資格が不正") }
+            // B17 の記録は `facilitator` の行で書いた（冪等記録の期限内の記録を読むため、旧い名前も読む）
+            val extra = ensureNotNull(issued(fields["extra"] ?: fields["facilitator"] ?: NONE)) { broken("追加の資格が不正") }
             CommandOutcome(
                 GameId(gameId),
                 Versions(game.value, session.value),
                 issued.value,
                 recovery.value,
-                facilitator.value,
+                extra.value,
             )
         }
 

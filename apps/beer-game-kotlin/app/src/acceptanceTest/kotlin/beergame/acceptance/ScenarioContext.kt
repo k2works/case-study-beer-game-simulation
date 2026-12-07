@@ -119,11 +119,14 @@ class ScenarioContext : AutoCloseable {
             val body = response.json
             val facilitator = checkNotNull(response.credential()) { "作成者の資格が発行されていない" }
             invitationCode = body.text("invitationCode")
+            val gameId = body.text("gameId")
+            // 参加コードは応答に含めない（進行役のゲームの状態で読む）
+            val joinCode = api.gameState(gameId, facilitator).json.text("joinCode")
             games +=
                 GameContext(
-                    body.text("gameId"),
+                    gameId,
                     facilitator,
-                    body.text("joinCode"),
+                    joinCode,
                     response.recoveryCredential(),
                     body.text("facilitatorRecoveryCode"),
                 )

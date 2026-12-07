@@ -276,6 +276,11 @@ sealed interface SnapshotView {
         val role: Role?,
         val status: RoleStatus?,
         val coHolders: List<CoHolderView> = emptyList(),
+        /**
+         * 体験のゲームで、当週の入力を待っている人の立場（上流から下流の順。AC7.2.3）。名前だけで、値は持たない。
+         * 自動の役割は含めない。体験でないゲーム、進行中・一時停止中でないときは null（件数だけを示す従来の形）。
+         */
+        val waitingRoles: List<Role>? = null,
     ) : SnapshotView
 
     /** 進行役: 全役割の状況と入力、参加コード、ロビー、確定した週の結果、観察用の招待と観察者（B9）。 */
