@@ -73,3 +73,4 @@ generated: { by: claude-code/claude-opus-5-5, at: 2026-12-07T06:10:00Z }
 | :--- | :--- | :--- |
 | 2026-12-07 | 初版作成（承認待ち）。ユーザーの「次」（PR #6 のマージ後）に基づく | claude-code/claude-opus-5-5 |
 | 2026-12-07 | ユーザーが承認（「承認して完了まで進める」。スキーマの変更を含む） | claude-code/claude-opus-5-5 |
+| 2026-12-07 | 実装を完了。[終了報告](./bolt_21_report.md) | claude-code/claude-opus-5-5 |
