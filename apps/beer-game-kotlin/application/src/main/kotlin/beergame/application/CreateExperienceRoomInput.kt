@@ -28,6 +28,8 @@ data class CreateExperienceRoomInput(
     val autoPolicy: AutoPlayerPolicy,
     val retentionDays: Int,
     val disclosure: ExperienceDisclosure = ExperienceDisclosure.TEAM_TOTAL,
+    /** 物語の手がかりを示すか（B21。既定は示す）。 */
+    val storyCues: Boolean = true,
 )
 
 /**
@@ -50,7 +52,8 @@ suspend fun Ports.createExperienceRoom(
         val facilitator = issuance(CredentialKind.FACILITATOR, Actor.Facilitator(gameId).toRef())
         val invitationId = InvitationId(newId())
         val invitation = settings.credentialKeys.mint(newJoinCode())
-        val body = "experience-room|${input.autoPolicy}|${input.retentionDays}|${input.disclosure}"
+        val body =
+            "experience-room|${input.autoPolicy}|${input.retentionDays}|${input.disclosure}" + cuesBody(input.storyCues)
         val request =
             CommandRequest(
                 Operation(gameId, IdempotencyKey.CREATE_SCOPE, body),
@@ -77,6 +80,7 @@ suspend fun Ports.createExperienceRoom(
                     invitationId = invitationId,
                     invitationExpiresAt = invitationExpiresAt,
                     disclosure = input.disclosure,
+                    storyCues = input.storyCues,
                 )
             applySingle(tx, ctx, gameStream, command) {
                 peripheralWrites(gameId, command, facilitator, settings.sessionTtl, ctx.at) +

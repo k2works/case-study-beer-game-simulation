@@ -843,7 +843,7 @@ fun Projection.replay(events: List<EventEnvelope<DomainEvent>>): List<RowChange>
 
 ## 体験シミュレーション（追加の設計。提案）
 
-『学習する組織』第 3 章の物語を、小売業者・卸売業者・ビール工場の立場で体験する機能のドメインの設計です（要件: [要件定義](../../requirements/beer-game-ts/requirements_definition.md) の FR-19〜FR-23、BR-18〜BR-23。ストーリー: [US7.1〜US7.5](../../requirements/beer-game-ts/user_story.md)。画面: [UI 設計](./ui-design.md) の「体験シミュレーションの画面」）。**本節は設計の提案です。B17（一人で体験。2026-12-06）と B18（みんなで体験。2026-12-07）、B19（観戦。2026-12-07）、B20（体験の振り返り。2026-12-07）で一部を実装しました（下の「B17 での実装」「B18 での実装」「B19 での実装」「B20 での実装」）。それ以外は未実装です。** 用語は実装時に `@Term` を付け、生成の用語集へ載せます。
+『学習する組織』第 3 章の物語を、小売業者・卸売業者・ビール工場の立場で体験する機能のドメインの設計です（要件: [要件定義](../../requirements/beer-game-ts/requirements_definition.md) の FR-19〜FR-23、BR-18〜BR-23。ストーリー: [US7.1〜US7.5](../../requirements/beer-game-ts/user_story.md)。画面: [UI 設計](./ui-design.md) の「体験シミュレーションの画面」）。**本節は設計の提案です。B17（一人で体験。2026-12-06）と B18（みんなで体験。2026-12-07）、B19（観戦。2026-12-07）、B20（体験の振り返り。2026-12-07）、B21（手がかりと判断メモ。2026-12-07）で一部を実装しました（下の「B17 での実装」〜「B21 での実装」）。それ以外は未実装です。** 用語は実装時に `@Term` を付け、生成の用語集へ載せます。
 
 ### B17 での実装（提案との違い）
 
@@ -886,6 +886,17 @@ fun Projection.replay(events: List<EventEnvelope<DomainEvent>>): List<RowChange>
 | 増幅の倍率 | （未定） | 役割ごとの注文の最大値 ÷ 需要の最大値。小数第 1 位で四捨五入。需要の最大値が 0 なら `null`。4 役割（一次卸（自動）を含む） | アプリケーションの純粋関数 `experienceReviewOf`。需要を定数倍しても倍率が変わらないことを性質テストで固定 |
 | 書籍の参考値 | `BookReference(perspective, week, value, unitNote)` | `BookReference(role, week, inventory)`。ドメインの定数（`ExperienceScenario.bookReferences`）。単位の注記は画面の文言 | 立場は D12 で役割に対応づけ済み。注記は表示の関心で、値と一緒に持つ必要が無い |
 | 判断メモ・問い | 振り返りの応答に含める | 判断メモは B21。問いは画面の定数 | 判断メモは保存の仕組みの判断を伴う。問いは変わらない文言で、API で返す必要が無い |
+
+### B21 での実装（提案との違い）
+
+| 項目 | 提案 | 実装（B21） | 理由 |
+| :--- | :--- | :--- | :--- |
+| 手がかりの形 | `StoryCue(perspective, week, messageKey)` | `StoryCue(id: StoryCueId, role, week)`。対象は AC にある 2 件（小売業者の第 4 週 `RETAILER_WEEK_4`、二次卸の第 6 週 `WHOLESALER_WEEK_6`）。**文の正本は画面の定数**（`storyCues.ts`。数字を含まないことを単体テストで固定）で、API は識別子だけを運ぶ | 立場は D12 で役割に対応づけ済み。文は表示の関心で、数量を運ばない形にすると需要が漏れない |
+| 手がかりの経路 | `GET /games/{id}/experience` | **既存の `GET /sessions/{id}/state`（参加者）に任意の `storyCue {id}` を足した。** 自分の立場の当週・進行中・手がかりを切っていないときだけ | 待っている立場（B18）と同じ読み取りに属する。新しい操作は要らなかった |
+| 手がかりの有無 | `settings.experience` | `GameSettings.storyCues`（既定 true）。イベントの DTO は `false` のときだけ書く（既存のゴールデンを変えない）。投影は `game_overview.story_cues`（V010） | 既存のイベントの形を変えずに足せる |
+| 判断メモの保存 | 周辺ストア | `PUT /sessions/{id}/decisions` の任意の `note`。発注の追記と**同じトランザクション**で `decision_notes` に置き換えで書く（`PeripheralWrite.SaveDecisionNote`）。省略はメモを変えず、空はメモを消す。体験でないゲームは 422（項目 `note`。`ValidationError.DecisionNoteNotAllowed`。判定はゲームのストリームの設定から） | D7 のとおりイベントに入れない。発注とメモが食い違わない |
+| 判断メモの読み出し | 振り返りの応答 | `ExperienceReview.notes`（役割・週・本文。週の順、同じ週は小売店から工場の順。記入者は出さない）。終了前は誰にも返さない（本人を含む） | 振り返りの認可と 409 を既存のまま使える |
+| 保持期限後の削除 | 削除の対象に加える | `game_roots` の外部キー（`ON DELETE CASCADE`）で連鎖して消える。保持の契約テストの表の一覧に足した | 削除の網羅の仕組み（ADR-007）をそのまま使える |
 
 **方針: 中核（`simulateWeek` と 4 役割の `RoleMap`）を変えない。** 体験は、既存の Game・Session 集約の上に、(1) シナリオという設定の種別、(2) 人のいない役割を埋める自動プレイヤー、(3) 読み取り側の物語の付加情報（手がかり、書籍の参考値）を足して実現します。3 段のチェーンにしない理由は D12 を参照してください。
 
@@ -957,7 +968,7 @@ fun autoOrder(policy: AutoPlayerPolicy, view: RoleView): Quantity = TODO()
 | :--- | :--- | :--- | :--- |
 | 提案-G1（B17 で EV-G13 として実装） | `AutoPlayerAssigned` | `CreateExperience`、または みんなで体験の `StartGame`（人のいない役割ごと） | `role`、`policy` |
 | 提案-S1（B18 で EV-S11 として実装） | `RoleSwitchedToAuto` | `SwitchRoleToAuto`。作成者、進行中または一時停止中、`Humans` の役割 | `role`、`policy`、`fromWeek` |
-| （変更）EV-G01 | `GameCreated` | `CreateExperience` でも出す | `settings.kind` に `Scenario(id)`、`settings.experience`（手がかりの有無、公開範囲） |
+| （変更）EV-G01 | `GameCreated` | `CreateExperience` でも出す | `settings.kind` に `Scenario(id)`、`settings.experience`（手がかりの有無、公開範囲）。**B21 の実装: 手がかりの有無は `settings.storyCues`（切ったときだけ書く）** |
 | （変更）EV-S08 | `WeekCommitted` | 体験では、`Humans` の役割がそろったとき | `decisionSources` を追加 |
 
 ### API（提案。共有の契約 `apps/beer-game-contracts` へは承認後に反映）
@@ -965,12 +976,12 @@ fun autoOrder(policy: AutoPlayerPolicy, view: RoleView): Quantity = TODO()
 | メソッドとパス | 用途 | 対応 |
 | :--- | :--- | :--- |
 | `POST /api/v1/experiences` | 体験を作る（一人で・みんなで）。一人なら開始済みで返す | US7.1、US7.2 |
-| `GET /api/v1/games/{id}/experience` | シナリオの説明、自分の立場、今週の手がかり（自分の立場の分だけ）。**待っている立場の名前は、B18 で `GET /sessions/{id}/state` の `waitingRoles` に実装した。本経路は B21（手がかり）で作る** | US7.3 |
+| `GET /api/v1/games/{id}/experience` | シナリオの説明、自分の立場、今週の手がかり（自分の立場の分だけ）。**作らなかった。** 待っている立場は B18 で、今週の手がかりは B21 で、`GET /sessions/{id}/state` の `waitingRoles`・`storyCue` に実装した | US7.3 |
 | `PUT /api/v1/games/{id}/my-role`（B18 で追加） | 参加者が自分の立場を選ぶ（`chooseRole`） | US7.2 |
-| `PUT /api/v1/sessions/{sessionId}/decisions`（既存） | 既存の保存の本文に、任意の `note`（判断メモ）を足す | US7.3 |
+| `PUT /api/v1/sessions/{sessionId}/decisions`（既存） | 既存の保存の本文に、任意の `note`（判断メモ）を足す。**B21 で実装した** | US7.3 |
 | `POST /api/v1/sessions/{sessionId}/roles/{role}/auto` | 役割を自動に切り替える（作成者） | US7.2 |
 | `GET /api/v1/games/{gameId}/observation`（既存を B19 で広げた） | 観戦の盤面。公開範囲が `ALL_ROLES_LIVE` のときだけ役割別の値・推移・入力済みの立場を足す。それ以外はチーム合計（従来どおり）。別の `GET /games/{id}/spectate` は作らなかった | US7.4 |
-| `GET /api/v1/games/{gameId}/review`（既存を B20 で広げた） | 体験シナリオのゲームのときだけ、需要の開示、増幅の倍率、書籍の参考値を `experience` に足す（終了後だけ）。判断メモは B21、問いは画面の定数。別の `GET /games/{id}/experience/review` は作らなかった | US7.5 |
+| `GET /api/v1/games/{gameId}/review`（既存を B20 で広げた） | 体験シナリオのゲームのときだけ、需要の開示、増幅の倍率、書籍の参考値、**判断メモ（`notes`。B21）**を `experience` に足す（終了後だけ）。問いは画面の定数。別の `GET /games/{id}/experience/review` は作らなかった | US7.5 |
 
 更新は、共有の画面の既存の観察・プレイと同じく、定期的な取得と版の比較で行います（新しい通知の仕組みは足しません）。観戦の画面も同じ方式です。
 
@@ -980,7 +991,7 @@ fun autoOrder(policy: AutoPlayerPolicy, view: RoleView): Quantity = TODO()
 - 例: 一人で小売業者、ほかは `RestoreInventory`、人が毎週「受注と同じ数」を発注 → 上流ほど注文の最大値が大きい（増幅が起きる）ことを golden で固定する。
 - 例: `PassThrough` だけのチェーン → 注文の最大値は需要の最大値（8）を超えない。
 - 権限: 参加者は観戦の盤面と他の役割の値を取得できない。`ALL_ROLES_LIVE` でも需要系列は返らない。
-- 手がかり: 他の立場の `GET /experience` に、手がかりが含まれない。
+- 手がかり: 他の立場の参加者・観察者・進行役の状態（`GET /sessions/{id}/state`）に、手がかりが含まれない（B21 の受け入れ AC7.3.2 で確かめる）。
 
 ## 設計判断
 

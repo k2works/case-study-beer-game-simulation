@@ -32,6 +32,8 @@ internal data class DecisionBody(
     val week: Int,
     val quantity: Int,
     val expectedVersion: Long,
+    /** 判断メモ（B21）。省略・null はメモを変えない。 */
+    val note: String? = null,
 )
 
 internal fun parseCreateGame(body: ByteArray): Either<Problem, CreateGameInput> =
@@ -94,7 +96,8 @@ internal fun parseSaveDecision(
                 { obj.int("week").bind() },
                 { obj.int("quantity").bind() },
                 { parseIfMatch(ifMatch).bind() },
-            ) { week, quantity, version -> DecisionBody(week, quantity, version) }
+                { obj.optionalString("note").bind() },
+            ) { week, quantity, version, note -> DecisionBody(week, quantity, version, note) }
         }
     }
 

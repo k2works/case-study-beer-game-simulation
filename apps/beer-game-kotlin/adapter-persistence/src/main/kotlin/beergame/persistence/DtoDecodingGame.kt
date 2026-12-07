@@ -37,6 +37,7 @@ internal fun SettingsDto.toDomain(): Either<String, GameSettings> =
                 enumOf<CommitMode>(commitMode, "確定方式").bind(),
                 scenario = scenario?.let { enumOf<ScenarioId>(it, "体験シナリオ").bind() },
                 autoPolicy = autoPolicy?.toPolicy()?.bind(),
+                storyCues = storyCues ?: true,
             )
         conditions?.toDomain()?.bind()?.let {
             base.copy(

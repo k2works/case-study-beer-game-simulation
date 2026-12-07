@@ -5,6 +5,7 @@ import beergame.domain.Actor
 import beergame.domain.ActorRef
 import beergame.domain.CreateExperience
 import beergame.domain.CredentialSubject
+import beergame.domain.DecisionNote
 import beergame.domain.DisplayName
 import beergame.domain.DomainEvent
 import beergame.domain.EventEnvelope
@@ -15,6 +16,8 @@ import beergame.domain.InvitationId
 import beergame.domain.JoinCode
 import beergame.domain.ObserverId
 import beergame.domain.ParticipantId
+import beergame.domain.Role
+import beergame.domain.Week
 import java.time.Duration
 import java.time.Instant
 import java.util.UUID
@@ -139,6 +142,19 @@ sealed interface PeripheralWrite {
         val subject: CredentialSubject,
         val at: Instant,
     ) : PeripheralWrite
+
+    /**
+     * 判断メモ（B21。AC7.3.4）を保存する。同じゲーム・役割・週の行を置き換え、[note] が null なら消す。
+     * 個人の記述を含みうるので、イベントに入れない（D7）。発注の確定と同じトランザクションで書く。
+     */
+    data class SaveDecisionNote(
+        val gameId: GameId,
+        val role: Role,
+        val week: Week,
+        val participantId: ParticipantId,
+        val note: DecisionNote?,
+        val at: Instant,
+    ) : PeripheralWrite
 }
 
 /**
@@ -148,6 +164,7 @@ sealed interface PeripheralWrite {
  * - [authenticateRecovery]: 復帰資格のダイジェストから主体を引く。不明・失効・期限切れは null（区別しない）。
  * - [findGameByJoinCode]: 参加コードからゲームを引く（投影 `game_join_codes`）。
  * - [findInvitation]: 観察用の招待コードのダイジェストから、ゲームと招待を引く（B9）。有効性（失効・期限）は decide が判定する。
+ * - [decisionNotes]: ゲームの判断メモを引く（B21。終了後の振り返りでだけ使う）。
  */
 data class PeripheralStore(
     val write: suspend (Tx, List<PeripheralWrite>) -> Either<AppFailure, Unit>,
@@ -155,6 +172,16 @@ data class PeripheralStore(
     val authenticateRecovery: suspend (Tx, String, Instant) -> Either<AppFailure, VerifiedRecovery?>,
     val findGameByJoinCode: suspend (Tx, JoinCode) -> Either<AppFailure, GameId?>,
     val findInvitation: suspend (Tx, String) -> Either<AppFailure, FoundInvitation?> = { _, _ -> Either.Right(null) },
+    val decisionNotes: suspend (Tx, GameId) -> Either<AppFailure, List<DecisionNoteEntry>> = { _, _ ->
+        Either.Right(emptyList())
+    },
+)
+
+/** 判断メモの 1 件（振り返りに出す形。記入者は出さない）。 */
+data class DecisionNoteEntry(
+    val role: Role,
+    val week: Int,
+    val note: String,
 )
 
 /** 招待コードから引いた、招待の持ち主のゲームと、招待の ID。 */

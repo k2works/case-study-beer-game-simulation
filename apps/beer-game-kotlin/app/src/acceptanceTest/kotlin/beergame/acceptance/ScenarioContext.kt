@@ -90,8 +90,9 @@ class ScenarioContext : AutoCloseable {
     fun createExperience(
         perspective: String,
         policy: String?,
+        storyCues: Boolean? = null,
     ): ApiResponse {
-        val response = api.createExperience(perspective, policy)
+        val response = api.createExperience(perspective, policy, storyCues = storyCues)
         if (response.status == HTTP_CREATED) {
             val id = response.json.text("gameId")
             val player = checkNotNull(response.credential()) { "体験者の資格が発行されていない" }
@@ -111,6 +112,9 @@ class ScenarioContext : AutoCloseable {
 
     /** 観戦用の招待コード（みんなで体験の部屋の作成で、一度だけ示される）。 */
     var invitationCode: String? = null
+
+    /** 観戦者のブラウザセッション（B19。観戦と、手がかり・判断メモの否定のステップが共有する）。 */
+    var spectator: String? = null
 
     /** みんなで体験する部屋を作る（US7.2）。成功したら、作成者（進行役）の資格と参加コードを控えて [games] に足す。 */
     fun createRoom(

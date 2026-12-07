@@ -12,6 +12,7 @@ import beergame.domain.GameId
 import beergame.domain.InvitationId
 import beergame.domain.ObserverId
 import beergame.domain.ParticipantId
+import beergame.domain.Role
 import beergame.domain.StreamType
 import beergame.domain.StreamVersion
 import io.kotest.assertions.fail
@@ -130,6 +131,8 @@ data class Store(
     val browserSessions: Map<String, SessionRow> = emptyMap(),
     val displayNames: Map<ParticipantId, String> = emptyMap(),
     val observerNames: Map<ObserverId, String> = emptyMap(),
+    /** 判断メモ（`decision_notes`。B21）。ゲーム・役割・週ごとに 1 件。 */
+    val decisionNotes: Map<Triple<GameId, Role, Int>, String> = emptyMap(),
     val joinCodes: Map<String, GameId> = emptyMap(),
     val notices: List<VersionNotice> = emptyList(),
     /** 参加・復帰の窓ごとの失敗の数（`participation_attempts`）。 */
@@ -139,6 +142,13 @@ data class Store(
         gameId: GameId,
         stream: StreamType,
     ): List<EventEnvelope<DomainEvent>> = streams[gameId to stream].orEmpty()
+
+    /** 判断メモを置き換える。メモが null なら消す（`JdbcDecisionNotes.save` と同じ）。 */
+    fun withDecisionNote(write: PeripheralWrite.SaveDecisionNote): Store {
+        val key = Triple(write.gameId, write.role, write.week.value)
+        val note = write.note
+        return copy(decisionNotes = if (note == null) decisionNotes - key else decisionNotes + (key to note.value))
+    }
 
     inline fun <reified E : DomainEvent> payloads(
         gameId: GameId,
@@ -357,6 +367,16 @@ class World(
                     ?.let { FoundInvitation(it.gameId, InvitationId(it.subjectId)) }
                     .right()
             },
+            decisionNotes = { tx, gameId ->
+                calls += "decisionNotes"
+                tx
+                    .fake()
+                    .store.decisionNotes
+                    .filterKeys { it.first == gameId }
+                    .map { (key, note) -> DecisionNoteEntry(key.second, key.third, note) }
+                    .sortedWith(compareBy({ it.week }, { Role.entries.reversed().indexOf(it.role) }))
+                    .right()
+            },
         )
 
     private val attemptStore =
@@ -434,6 +454,10 @@ class World(
                             if (digest == write.digest && !row.revoked) row.copy(expiresAt = write.expiresAt) else row
                         },
                 )
+            }
+
+            is PeripheralWrite.SaveDecisionNote -> {
+                store.withDecisionNote(write)
             }
 
             is PeripheralWrite.SaveObserverName -> {

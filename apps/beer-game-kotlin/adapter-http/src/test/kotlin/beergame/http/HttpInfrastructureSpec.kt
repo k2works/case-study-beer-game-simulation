@@ -285,6 +285,21 @@ class HttpInfrastructureSpec :
             }
         }
 
+        test("[US6.1/AC6.1.2] Given 永続化の失敗 When 処理する Then 500 の本文は内部の情報なし。ログには失敗した操作を残す（メッセージは残さない）") {
+            // 生成した値が不正なら、永続化の失敗（操作 generate。メッセージに不正の内容を持つ）として 500 になる
+            val harness = Harness(ports = stubPorts(newId = { UUID.randomUUID() }, newSecret = { "s" }))
+            withApp(harness) { logs ->
+                val response = createGame()
+
+                response.status shouldBe HttpStatusCode.InternalServerError
+                response.bodyAsText() shouldNotContain "generate"
+                val record = logs.all().single()
+                record.result shouldBe "app.internal"
+                record.message shouldBe "永続化の失敗: generate"
+                logs.all().joinToString { Json.encodeToString(LogRecord.serializer(), it) } shouldNotContain "不正"
+            }
+        }
+
         test("[US6.1/AC6.1.1] Given 要求を処理した When ログを見る Then 相関 ID・操作・結果・状態・所要時間を持つ構造化ログ 1 件") {
             withApp { logs ->
                 val response = createGame(body = "{")

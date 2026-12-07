@@ -155,6 +155,7 @@ export type RoleWeekResult = Schemas['RoleWeekResult'];
 export type SessionStatus = Schemas['SessionState']['status'];
 
 export type SessionState = Schemas['SessionState'];
+export type StoryCueId = Schemas['StoryCueId'];
 
 export type FieldError = NonNullable<Schemas['ValidationProblemBody']['errors']>[number];
 

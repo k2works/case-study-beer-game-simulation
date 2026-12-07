@@ -87,6 +87,7 @@ object Disclosure {
                         role?.let { game.statusOf(it) { editor -> editor.isParticipant(participantId) } },
                         game.coHoldersOf(role, participantId),
                         game.waitingRoles(),
+                        game.storyCueFor(role),
                     ),
             ).right()
         }

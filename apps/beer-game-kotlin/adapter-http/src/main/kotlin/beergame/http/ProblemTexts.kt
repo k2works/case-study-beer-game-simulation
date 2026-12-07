@@ -45,6 +45,14 @@ internal fun ValidationError.toFieldError(): FieldError =
             FieldError("conditions.$field", "${field.substringBefore('.')} は $min 以上 $max 以下の整数にしてください。")
         }
 
+        is ValidationError.DecisionNoteTooLong -> {
+            FieldError("note", "判断メモは 140 文字以内にしてください（いまは $length 文字）。")
+        }
+
+        is ValidationError.DecisionNoteNotAllowed -> {
+            FieldError("note", "判断メモは、体験のゲームでだけ付けられます。")
+        }
+
         is ValidationError.DisclosureUnknown -> {
             FieldError("conditions.disclosurePolicy", "公開範囲は TEAM_TOTAL か NONE にしてください。")
         }

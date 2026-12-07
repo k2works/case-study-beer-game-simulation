@@ -663,6 +663,7 @@ interface TransactionRunner {
 | :--- | :--- | :--- | :--- |
 | `display_profiles` | `(game_id, actor_kind, actor_id)` | 参加者と観察者の表示名 | `actor_kind` は `PARTICIPANT`・`OBSERVER`。表示名は 1〜80 文字（前後の空白を除く）。**ログ・イベント・出力に含めない**（NF-S14） |
 | `credentials` | `credential_digest` | 進行役の資格、参加者の復帰資格、観察用の招待のダイジェスト | `kind` は `FACILITATOR`・`PARTICIPANT_RECOVERY`・`OBSERVER_INVITATION`。鍵付き HMAC のダイジェストと**鍵の版**だけを保存（ADR-009）。`expires_at`、`revoked_at` を持つ。**生の値は保存しない**。**B5 Step 4 の実装: ブラウザセッションとは別の値・別のダイジェスト**（復帰（`RecoverParticipation`）の認証だけに使う） |
+| `decision_notes` | `(game_id, role, week)` | 体験の判断メモ（B21。AC7.3.4）。記入者（`participant_id`）・本文・記入時刻 | `role` と `week`（1〜50）に `CHECK`。本文の長さ（140 文字）はアプリケーションが検査する（H2 と PostgreSQL で数え方が違うため DB では制約しない）。保存し直すと置き換え、空のメモは行を消す。**終了後の振り返りでだけ読む**（観察者のロールには GRANT しない。V104）。`game_roots` の連鎖削除の対象（AC7.3.5） |
 | `browser_sessions` | `credential_digest` | ブラウザセッション（24 時間。設定値 `SESSION_TTL_HOURS`） | `actor_kind` は `FACILITATOR`・`PARTICIPANT`・`OBSERVER`。`expires_at` で掃除。**B5 Step 4 の実装: 操作の認証は、この表だけを見る**（`expires_at > 現在`。B1 は `credentials` と同じダイジェストで結んでいた）。失効は、行の**削除**で表す（`revoked_at` の列は持たない） |
 
 `credentials.revoked_at` は、`CredentialRevoked` を追記する同じトランザクションで更新します（再発行では、新しい行を挿入します。旧行は失効のまま残ります）。**B5 Step 4 の実装**: 同じトランザクションで、**同じ主体（`game_id`、`actor_kind`、`actor_id`）の `browser_sessions` の行を削除**します（ゲート 1 の H2 案 A。スキーマ変更なし。再発行しても、失効前のブラウザセッションは復活しません）。この 2 つの行の変更は、追記したイベントから導きます（`CredentialRevoked` が追記されたら、必ず失効の行の変更が付きます。手動の失効と、役割の入れ替えの `CredentialRevoked` の両方）。`key_version` は、資格の値の接頭辞（`v<版>.`）が示す版で、保存時の検証の鍵を決めます。**整合のルール**: 「`credentials` の失効・発行が、対応する `Credential*` イベント（または `GameCreated`・`ParticipantJoined`・`ObserverInvited`・`ObserverJoined`・`ParticipationRecovered`）と必ず一緒に起きる」ことを、統合テストで確認します。
@@ -788,6 +789,8 @@ end
 | 008 | 共通 | **B5 Step 5.5**（`V008__participation_attempts.sql`）: 参加・復帰の失敗の窓 `participation_attempts`（主キー `pk_participation_attempts`、`CHECK`、索引 `ix_participation_attempts_window`） |
 | 101 | PostgreSQL | **B5 Step 5.5 で付け替え**（`V101__idempotency_create_unique_index.sql`。B1 で 102 として作った）。部分一意索引 `uq_idempotency_create`（`WHERE scope = 'create'`）、`jsonb` の列に依存する検査 |
 | 009 | 共通 | **B17 Step 4**（`V009__game_overview_experience.sql`。2026-12-06 にユーザーが承認）: `game_overview` の `ck_game_overview_settings_kind` を `KIT`・`CUSTOM`・`SCENARIO` に広げ、`auto_roles`（JSON。NULL 可。既存行は NULL）を足す。拡張だけで、既存のゲームの投影は変わらない |
+| 010 | 共通 | **B21**（`V010__decision_notes.sql`。2026-12-07 にユーザーが承認）: 周辺ストア `decision_notes`（上の「周辺ストア」）と、`game_overview.story_cues`（boolean。NULL 可。物語の手がかりを切ったゲームだけ `false`。既存行と体験でないゲームは NULL）。拡張だけ |
+| 104 | PostgreSQL | **B21**（`V104__decision_notes_roles.sql`。2026-12-07 にユーザーが承認）: `decision_notes` の GRANT。書き込みロールに SELECT・INSERT・UPDATE・DELETE、読み取りロールに SELECT。**観察者と削除のロールには与えない**（削除は `game_roots` の連鎖で消える）。`RolePrivilegesSpec` が確かめる |
 | 102 | PostgreSQL | **B5 Step 5.5 で付け替え**（`V102__database_roles.sql`。B2 で 101 として作った）。DB ロールと GRANT（書き込み・読み取り・観察者・削除。所有者はマイグレーションの接続のユーザー）、`events` の追記専用、`TRUNCATE` の拒否、観察者向けの権限。**`participation_attempts` の GRANT（書き込みロールだけ）を含む**。共通の表（001〜008）がすべて揃った後に適用される番号 |
 | 201 | H2 | **作らない**（B1 の Step 7 で、共通の V001〜V005 が H2 にそのまま適用できたため）。省略した制約は、ローカルでは守られない |
 

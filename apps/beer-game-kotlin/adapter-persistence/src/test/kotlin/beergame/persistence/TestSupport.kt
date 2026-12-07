@@ -27,6 +27,7 @@ val COMMON_MIGRATIONS =
         "V007__lobby_participants_replaced_at.sql",
         "V008__participation_attempts.sql",
         "V009__game_overview_experience.sql",
+        "V010__decision_notes.sql",
     )
 
 /**
@@ -40,6 +41,7 @@ val POSTGRES_MIGRATIONS =
             "V101__idempotency_create_unique_index.sql",
             "V102__database_roles.sql",
             "V103__retention_roles.sql",
+            "V104__decision_notes_roles.sql",
         )
 
 /** 試験用の鍵（32 バイト。試験の外では使わない）。 */

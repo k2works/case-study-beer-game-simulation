@@ -74,7 +74,8 @@ suspend fun Ports.review(
         ensure(verified.gameId == gameId) { AppFailure.Unauthorized }
         ensure(verified.actor !is Actor.Anonymous) { AppFailure.Unauthorized }
         val game = ensureNotNull(reader.read(gameId).bind()) { AppFailure.Unauthorized }
-        Disclosure.forReview(game).mapLeft(AppFailure::Domain).bind()
+        val review = Disclosure.forReview(game).mapLeft(AppFailure::Domain).bind()
+        withNotes(review).bind()
     }
 
 /**

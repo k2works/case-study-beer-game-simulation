@@ -95,6 +95,8 @@ internal fun Snapshot.toSessionStateJson(): JsonObject =
                 current.waitingRoles?.let { roles ->
                     put("waitingRoles", JsonArray(roles.map { JsonPrimitive(it.name) }))
                 }
+                // 体験のゲームだけ: 自分の立場の当週の手がかり。識別子だけで、文は画面の定数（AC7.3.1・7.3.2）
+                current.storyCue?.let { cue -> put("storyCue", buildJsonObject { put("id", cue.name) }) }
             }
 
             is SnapshotView.Facilitator -> {

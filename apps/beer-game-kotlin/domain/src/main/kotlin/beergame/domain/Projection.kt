@@ -61,6 +61,10 @@ sealed interface Value {
         val raw: String,
     ) : Value
 
+    data class Bool(
+        val value: Boolean,
+    ) : Value
+
     data object Null : Value
 }
 
@@ -146,7 +150,7 @@ object Projections {
                             "settings_changes" to settingsChangesJson(p.settings),
                             "retention_days" to num(p.retentionDays.value),
                             "created_at" to Value.At(e.occurredAt),
-                        ).let { it.copy(values = it.values + scenarioAutoRoles(p.settings)) },
+                        ).let { it.copy(values = it.values + scenarioColumns(p.settings)) },
                     )
                 }
 

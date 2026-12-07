@@ -8,8 +8,8 @@ const WAIT_MS = 10_000;
 Given('体験者が、体験の入口の画面を開いている', async function () {
     const page = this.console.page;
     await page.goto('/');
-    await page.getByRole('link', { name: '物語の立場で体験する' }).click({ timeout: WAIT_MS });
-    await page.getByRole('heading', { name: '物語の立場で体験する' }).waitFor({ timeout: WAIT_MS });
+    await page.getByRole('link', { name: 'チュートリアル' }).click({ timeout: WAIT_MS });
+    await page.getByRole('heading', { name: 'チュートリアル' }).waitFor({ timeout: WAIT_MS });
 });
 
 When('体験者が、立場「{}」を選んで「一人ではじめる」を押す', async function (label) {

@@ -8,6 +8,7 @@ import beergame.domain.ObserverId
 import beergame.domain.ParticipantId
 import beergame.domain.Role
 import beergame.domain.ScenarioId
+import beergame.domain.StoryCueId
 import java.time.Instant
 
 /*
@@ -110,6 +111,8 @@ data class SettingsSummary(
     val commitMode: String = "MANUAL",
     /** 自動プレイヤーが受け持つ役割と、方針の種別（`PASS_THROUGH`・`RESTORE_INVENTORY`。B17）。 */
     val autoRoles: Map<Role, String> = emptyMap(),
+    /** 物語の手がかりを示すか（B21）。作成時に切ったときだけ false。体験でないゲームでは使わない。 */
+    val storyCues: Boolean = true,
 ) {
     /**
      * 体験シナリオ。投影はシナリオの ID を持たないので、種別から導く（シナリオがラバーズ・ビールの 1 つだけの間の制約。
@@ -281,6 +284,8 @@ sealed interface SnapshotView {
          * 自動の役割は含めない。体験でないゲーム、進行中・一時停止中でないときは null（件数だけを示す従来の形）。
          */
         val waitingRoles: List<Role>? = null,
+        /** 自分の立場の当週の手がかり（AC7.3.1〜7.3.3。B21）。識別子だけで、数量を運ばない。無ければ null。 */
+        val storyCue: StoryCueId? = null,
     ) : SnapshotView
 
     /** 進行役: 全役割の状況と入力、参加コード、ロビー、確定した週の結果、観察用の招待と観察者（B9）。 */

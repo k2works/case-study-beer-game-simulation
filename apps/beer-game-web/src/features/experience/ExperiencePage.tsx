@@ -46,6 +46,9 @@ export function ExperiencePage() {
     const [perspective, setPerspective] = useState<Perspective>('RETAILER');
     const [policy, setPolicy] = useState<AutoPlayerPolicy>('RESTORE_INVENTORY');
     const [disclosure, setDisclosure] = useState<ExperienceDisclosure>('TEAM_TOTAL');
+    // 物語の手がかり（B21）。既定は表示する。切ったときだけ送る（作成後は変えられない）
+    const [storyCues, setStoryCues] = useState(true);
+    const cues = storyCues ? {} : { storyCues: false };
     const [busy, setBusy] = useState(false);
     const [failure, setFailure] = useState<unknown>(null);
 
@@ -54,7 +57,11 @@ export function ExperiencePage() {
         setBusy(true);
         setFailure(null);
         try {
-            const created = await api.createExperience({ perspective, autoPolicy: policy });
+            const created = await api.createExperience({
+                perspective,
+                autoPolicy: policy,
+                ...cues,
+            });
             await navigate(`/games/${created.gameId}/play`);
         } catch (error) {
             setFailure(error);
@@ -71,6 +78,7 @@ export function ExperiencePage() {
                 mode: 'TOGETHER',
                 autoPolicy: policy,
                 disclosure,
+                ...cues,
             });
             const room: RoomInvitation = { invitationCode: created.invitationCode ?? null };
             await navigate(`/games/${created.gameId}/lobby`, { state: room });
@@ -82,7 +90,7 @@ export function ExperiencePage() {
 
     return (
         <>
-            <PageHeading title="物語の立場で体験する" />
+            <PageHeading title="チュートリアル" />
             <p>シナリオ: ラバーズ・ビール（『学習する組織』第 3 章）</p>
             <p>
                 小さな醸造所のビールを、店から工場までの流れの中で扱います。発注してから届くまでに数週かかり、
@@ -127,6 +135,15 @@ export function ExperiencePage() {
                     <span id="autoPolicy-hint" className="muted">
                         一次卸は、いつも自動で受注と同じ数を発注します。
                     </span>
+                </div>
+                <div className="field">
+                    <input
+                        type="checkbox"
+                        id="storyCues"
+                        checked={storyCues}
+                        onChange={(event) => setStoryCues(event.target.checked)}
+                    />
+                    <label htmlFor="storyCues">その週の出来事（物語の手がかり）を表示する</label>
                 </div>
                 <button type="submit" disabled={busy}>
                     一人ではじめる

@@ -149,10 +149,12 @@ class GamePlayApi(
         perspective: String,
         policy: String?,
         disclosure: String? = null,
+        storyCues: Boolean? = null,
     ) = post(
         "/experiences",
         """{"perspective":"$perspective"${policy?.let { ",\"autoPolicy\":\"$it\"" } ?: ""}""" +
-            """${disclosure?.let { ",\"disclosure\":\"$it\"" } ?: ""}}""",
+            """${disclosure?.let { ",\"disclosure\":\"$it\"" } ?: ""}""" +
+            """${storyCues?.let { ",\"storyCues\":$it" } ?: ""}}""",
     )
 
     /** みんなで体験する部屋を作る（US7.2）。作成者は進行役のブラウザセッションを受け取る。 */
@@ -214,6 +216,15 @@ class GamePlayApi(
         quantityJson: String,
         participant: String?,
     ) = put("/sessions/$gameId/decisions", """{"week":$week,"quantity":$quantityJson}""", participant)
+
+    /** 判断メモ（[noteJson] は JSON の値。B21）を付けて保存する。 */
+    fun saveDecisionWithNote(
+        gameId: String,
+        week: Int,
+        quantity: Int,
+        noteJson: String,
+        participant: String?,
+    ) = put("/sessions/$gameId/decisions", """{"week":$week,"quantity":$quantity,"note":$noteJson}""", participant)
 
     fun commitBody(
         week: Int,

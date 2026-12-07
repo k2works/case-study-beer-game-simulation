@@ -114,7 +114,7 @@ private fun Route.sessionCommandRoutes(deps: HttpDeps) {
                     val snapshot = ports.snapshot(GameId(id), meta.credential).bind()
                     val role =
                         ensureNotNull((snapshot.view as? SnapshotView.Participant)?.role) { AppFailure.Unauthorized }
-                    val input = SaveDecisionInput(role, body.week, body.quantity, body.expectedVersion)
+                    val input = SaveDecisionInput(role, body.week, body.quantity, body.expectedVersion, body.note)
                     Reply(ports.saveDecision(GameId(id), input, meta).bind())
                 }
             }

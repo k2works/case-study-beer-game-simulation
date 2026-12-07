@@ -35,6 +35,27 @@ object ExperienceScenario {
                 .getOrNull(),
         ) { "シナリオの定数が設定の検証を通らない" }.copy(scenario = ScenarioId.LOVERS_BEER)
 
+    /** シナリオの物語の手がかり（AC7.3.1）。書籍の物語で、その立場が流行を知る週。 */
+    fun storyCues(id: ScenarioId): List<StoryCue> =
+        when (id) {
+            ScenarioId.LOVERS_BEER -> loversBeerCues
+        }
+
+    /** [role] の [week] の手がかり。無ければ null。 */
+    fun storyCue(
+        id: ScenarioId,
+        role: Role,
+        week: Week,
+    ): StoryCue? = storyCues(id).firstOrNull { it.role == role && it.week == week }
+
+    private val loversBeerCues: List<StoryCue> =
+        listOf(
+            StoryCue(StoryCueId.RETAILER_WEEK_4, Role.RETAILER, cueWeek(Week.of(n = 4))),
+            StoryCue(StoryCueId.WHOLESALER_WEEK_6, Role.WHOLESALER, cueWeek(Week.of(n = 6))),
+        )
+
+    private fun cueWeek(week: Either<ValidationError, Week>): Week = checkNotNull(week.getOrNull()) { "手がかりの週が範囲外" }
+
     /** シナリオの書籍の参考値（AC7.5.3）。立場ごとに週の昇順。 */
     fun bookReferences(id: ScenarioId): List<BookReference> =
         when (id) {
@@ -93,6 +114,8 @@ data class CreateExperience(
     val facilitatorCredentialExpiresAt: Instant,
     val participantCredentialExpiresAt: Instant,
     val scenario: ScenarioId = ScenarioId.LOVERS_BEER,
+    /** 物語の手がかりを示すか（AC7.3.3。B21）。 */
+    val storyCues: Boolean = true,
 ) : Command
 
 /** 判定順: 作成済み → 操作者（匿名だけ）→ 立場。ゲームのイベントを畳み込んだ状態から、開始と同じ形でセッションの開始を作る。 */
@@ -124,7 +147,7 @@ private fun experienceGameEvents(command: CreateExperience): List<GameEvent> {
         GameEvent.GameCreated(
             command.gameId,
             command.joinCode,
-            ExperienceScenario.settings(command.scenario),
+            ExperienceScenario.settings(command.scenario).copy(storyCues = command.storyCues),
             command.retentionDays,
             command.facilitatorCredentialExpiresAt,
         ),

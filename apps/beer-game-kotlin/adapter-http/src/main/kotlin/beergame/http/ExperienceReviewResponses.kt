@@ -1,6 +1,7 @@
 package beergame.http
 
 import beergame.application.Amplification
+import beergame.application.DecisionNoteEntry
 import beergame.application.ExperienceReview
 import beergame.application.WeekDemand
 import beergame.domain.BookReference
@@ -23,6 +24,15 @@ internal fun experienceReviewJson(experience: ExperienceReview): JsonObject =
         put("demand", JsonArray(experience.demand.map(::weekDemandJson)))
         put("amplification", JsonArray(experience.amplification.map(::amplificationJson)))
         put("bookReferences", JsonArray(experience.bookReferences.map(::bookReferenceJson)))
+        put("notes", JsonArray(experience.notes.map(::decisionNoteJson)))
+    }
+
+/** 判断メモ（AC7.5.4。B21）。記入者は出さない。 */
+private fun decisionNoteJson(entry: DecisionNoteEntry): JsonObject =
+    buildJsonObject {
+        put("role", entry.role.name)
+        put("week", entry.week)
+        put("note", entry.note)
     }
 
 private fun weekDemandJson(demand: WeekDemand): JsonObject =

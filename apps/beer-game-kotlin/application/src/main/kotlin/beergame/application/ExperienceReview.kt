@@ -31,6 +31,8 @@ data class ExperienceReview(
     val demand: List<WeekDemand>,
     val amplification: List<Amplification>,
     val bookReferences: List<BookReference>,
+    /** 判断メモ（AC7.5.4。B21）。週の順、同じ週は小売店から工場の順。周辺ストアから、振り返りの要求時に付ける。 */
+    val notes: List<DecisionNoteEntry> = emptyList(),
 )
 
 /** 振り返りで立場を並べる順（小売店から工場へ。S15）。ドメインの役割の順（工場から）の逆。 */

@@ -122,15 +122,38 @@ private fun FunSpec.cascadeCompletenessContract(fixture: () -> Fixture) {
         val other = fx.playedGame()
         val id = UUID.randomUUID()
         store.begin(target.gameId, id, started(1, DELETE_AFTER)).orFail()
+        // 判断メモ（V010。B21）も消える（AC7.3.5）
+        fx.execute(
+            "INSERT INTO decision_notes (game_id, role, week, participant_id, note, written_at) " +
+                "VALUES (?, 'RETAILER', 1, ?, 'メモ', ?)",
+            target.gameId.value,
+            UUID.randomUUID(),
+            DELETE_AFTER.atOffset(java.time.ZoneOffset.UTC),
+        )
         fx.rowCounts(target.gameId).filterValues { it > 0 }.keys shouldContainAll
-            listOf("events", "game_overview", "retention_policies", "week_role_results", "deletion_runs")
+            listOf(
+                "events",
+                "game_overview",
+                "retention_policies",
+                "week_role_results",
+                "deletion_runs",
+                "decision_notes",
+            )
         val otherBefore = fx.rowCounts(other.gameId)
 
         store.delete(target.gameId, receipt(id, DELETE_AFTER)).orFail()
 
         // 検査の対象の表が、期待する表を含む（空の一覧を「残らない」と誤って判定しない）
         fx.tablesWithGameId() shouldContainAll
-            listOf("events", "game_overview", "retention_policies", "week_role_results", "deletion_runs", "credentials")
+            listOf(
+                "events",
+                "game_overview",
+                "retention_policies",
+                "week_role_results",
+                "deletion_runs",
+                "credentials",
+                "decision_notes",
+            )
         fx.rowCounts(target.gameId).filterValues { it != 0 } shouldBe emptyMap()
         fx.rowCounts(other.gameId) shouldBe otherBefore
         fx.count("deletion_attempts WHERE deletion_id = ?", id) shouldBe 0

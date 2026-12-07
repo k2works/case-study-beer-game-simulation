@@ -189,7 +189,7 @@ describe('S08 振り返り（役割別）', () => {
 });
 
 /** 体験シナリオのゲームの振り返り（B20）。需要は第 1 週 4、第 2・3 週 8。 */
-function experienceReview(): Review {
+function experienceReview(notes: NonNullable<Review['experience']>['notes'] = []): Review {
     return review({
         settingsKind: 'SCENARIO',
         commitMode: 'AUTO',
@@ -211,6 +211,7 @@ function experienceReview(): Review {
                 { role: 'RETAILER', week: 2, inventory: 8 },
                 { role: 'FACTORY', week: 3, inventory: 135 },
             ],
+            notes,
         },
     } as Partial<Review>);
 }
@@ -244,6 +245,43 @@ describe('S15 体験の振り返り（US7.5。B20）', () => {
         ).toHaveLength(3);
         // 既存の役割別の推移（需要 + 4 役割）も、その下に残る
         expect(screen.getByRole('table', { name: '週次推移の表' })).toBeVisible();
+    });
+
+    it('[AC7.5.4] 判断メモは、立場を選ぶと週の順に並ぶ。最初はメモのある最初の立場を示す', async () => {
+        const user = userEvent.setup();
+        const notes = [
+            { role: 'RETAILER' as const, week: 1, note: '最初は様子見' },
+            { role: 'FACTORY' as const, week: 2, note: '生産を増やす' },
+            { role: 'RETAILER' as const, week: 3, note: '在庫が減ってきた' },
+        ];
+        renderApp(fakeApi({ getReview: () => Promise.resolve(experienceReview(notes)) }), PATH);
+
+        const list = await screen.findByRole('list', { name: '判断メモ' });
+        expect(
+            within(list)
+                .getAllByRole('listitem')
+                .map((item) => item.textContent),
+        ).toEqual(['第 1 週: 最初は様子見', '第 3 週: 在庫が減ってきた']);
+        const select = screen.getByLabelText('判断メモの立場');
+        expect(
+            within(select)
+                .getAllByRole('option')
+                .map((option) => option.textContent),
+        ).toEqual(['小売業者', 'ビール工場']);
+        await user.selectOptions(select, 'FACTORY');
+        expect(
+            within(screen.getByRole('list', { name: '判断メモ' }))
+                .getAllByRole('listitem')
+                .map((item) => item.textContent),
+        ).toEqual(['第 2 週: 生産を増やす']);
+    });
+
+    it('[AC7.5.4] 判断メモが 1 件も無ければ、その旨を示す', async () => {
+        renderApp(fakeApi({ getReview: () => Promise.resolve(experienceReview()) }), PATH);
+
+        await screen.findByRole('region', { name: '体験の振り返り' });
+        expect(screen.getByText('判断メモはありません。')).toBeInTheDocument();
+        expect(screen.queryByRole('list', { name: '判断メモ' })).toBeNull();
     });
 
     it('体験でないゲームには、体験の振り返りを出さない', async () => {

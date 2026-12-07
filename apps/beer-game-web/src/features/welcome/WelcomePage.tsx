@@ -16,7 +16,7 @@ export function WelcomePage() {
                     </li>
                     <li>
                         <Link to="/experience" className="button">
-                            物語の立場で体験する
+                            チュートリアル
                         </Link>
                     </li>
                     <li>

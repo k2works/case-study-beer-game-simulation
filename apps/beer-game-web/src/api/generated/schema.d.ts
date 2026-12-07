@@ -952,6 +952,8 @@ export interface components {
             autoPolicy: components['schemas']['AutoPlayerPolicy'];
             /** @description `TOGETHER` だけ（`SOLO` で送ると 422）。観戦の公開範囲（B19）。省略時は `TEAM_TOTAL`。作成後は変えられない。 */
             disclosure?: components['schemas']['ExperienceDisclosure'];
+            /** @description 物語の手がかり（US7.3。B21）を示すか。省略時は示す。作成後は変えられない。 */
+            storyCues?: boolean;
         };
         /**
          * @description みんなで体験の部屋の観戦の公開範囲（B19）。`TEAM_TOTAL` はチーム合計のみ（観察と同じ）、`ALL_ROLES_LIVE` は全立場を見せる
@@ -998,6 +1000,12 @@ export interface components {
             /** @description 保存する週（`requestedWeek` と同様の扱いか未決。設計書は SaveDecision の本文を定めていない）。 */
             week: number;
             quantity: number;
+            /**
+             * @description 判断メモ（AC7.3.4。B21）。体験のゲームだけ（それ以外で空でない文を送ると 422、項目は `note`）。
+             *     前後の空白を除いて 140 文字（コードポイント）以内。省略・null はメモを変えず、空の文はメモを消す。
+             *     終了までは本人にも返さず、終了後の振り返り（`ExperienceReview.notes`）でだけ見せる。イベントには入れない。
+             */
+            note?: string | null;
         };
         CommitWeekRequest: {
             requestedWeek: number;
@@ -1174,7 +1182,20 @@ export interface components {
             amplification: components['schemas']['Amplification'][];
             /** @description 書籍の参考値（AC7.5.3）。立場ごとに週の昇順。一次卸（物語に無い）は含まない。 */
             bookReferences: components['schemas']['BookReference'][];
+            /** @description 判断メモ（AC7.5.4。B21）。週の順、同じ週は小売店・二次卸・一次卸・工場の順。記入者は含めない。無ければ空。 */
+            notes: components['schemas']['DecisionNote'][];
         };
+        DecisionNote: {
+            role: components['schemas']['Role'];
+            week: number;
+            /** @description 前後の空白を除いた、140 文字（コードポイント）以内の文。 */
+            note: string;
+        };
+        /**
+         * @description 物語の手がかりの識別子（B21）。小売店の第 4 週と、二次卸の第 6 週。
+         * @enum {string}
+         */
+        StoryCueId: 'RETAILER_WEEK_4' | 'WHOLESALER_WEEK_6';
         WeekDemand: {
             week: number;
             quantity: number;
@@ -1359,6 +1380,13 @@ export interface components {
              *     立場の名前だけで、値は含めない。
              */
             waitingRoles?: components['schemas']['Role'][];
+            /**
+             * @description 参加者だけ、体験のゲームだけ（AC7.3.1〜7.3.3。B21）。自分の立場の当週の物語の手がかり。無い週・作成時に切ったゲーム・終了後は付けない。
+             *     識別子だけで、文は画面の定数が持つ（数量を含まない）。
+             */
+            storyCue?: {
+                id: components['schemas']['StoryCueId'];
+            };
             /** @description 参加者だけ（B6 の提案）。同じ役割の共同担当（自分を含む。入れ替えで外れた旧担当者は含めない）。他の役割の担当者は含めない。 */
             coHolders?: components['schemas']['CoHolder'][];
             /** @description 進行役だけ。役割ごとの状況。 */

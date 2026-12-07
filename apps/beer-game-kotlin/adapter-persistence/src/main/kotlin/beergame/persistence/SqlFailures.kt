@@ -26,7 +26,7 @@ private fun SQLException.uniqueViolation(operation: String): AppFailure {
     return if (constraint != null && constraint in ConstraintNames.retryable) {
         AppFailure.ConcurrencyConflict
     } else {
-        AppFailure.Persistence(PersistenceFailure(operation, "SQLSTATE=$sqlState constraint=$constraint"))
+        AppFailure.Persistence(PersistenceFailure(operation, "SQLSTATE=$sqlState constraint=$constraint", causeCode()))
     }
 }
 
@@ -51,6 +51,9 @@ internal fun SQLException.toAppFailure(operation: String): AppFailure =
         else -> {
             // 行の値を含みうるメッセージは載せない。PostgreSQL のサーバーの主メッセージ（詳細を除く）だけを載せる。
             val primary = (this as? PSQLException)?.serverErrorMessage?.message?.take(MESSAGE_LIMIT)
-            AppFailure.Persistence(PersistenceFailure(operation, "SQLSTATE=$sqlState $primary"))
+            AppFailure.Persistence(PersistenceFailure(operation, "SQLSTATE=$sqlState $primary", causeCode()))
         }
     }
+
+/** 原因の手がかり。SQLSTATE、無ければ例外のクラス名（接続の待ちの上限などは SQLSTATE を持たない）。メッセージは使わない。 */
+private fun SQLException.causeCode(): String = sqlState ?: this::class.java.name

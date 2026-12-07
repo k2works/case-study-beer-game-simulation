@@ -95,6 +95,7 @@ private fun accessRecord(
         gameVersion = versions?.game?.value,
         sessionVersion = versions?.session?.value,
         src = call.attributes.getOrNull(SourceKey),
+        message = call.attributes.getOrNull(ProblemKey)?.diagnostic,
     )
 }
 

@@ -221,6 +221,7 @@ class ValueObjectsSpec :
                     Triple(w(7) to w(7), w(8), "Week(value=7)"),
                     Triple(m(7) to m(7), m(8), "Money(minor=7)"),
                     Triple(name("たろう") to name("たろう"), name("じろう"), "DisplayName(value=たろう)"),
+                    Triple(note("様子を見る") to note(" 様子を見る "), note("急ぐ"), "DecisionNote(value=様子を見る)"),
                     Triple(
                         JoinCode.of("K7M2Q9XW").valid("a") to JoinCode.of("K7M2Q9XW").valid("b"),
                         JoinCode.of("ABCDEFGH").valid("c"),
@@ -260,3 +261,5 @@ class ValueObjectsSpec :
             }
         }
     })
+
+private fun note(raw: String): DecisionNote = checkNotNull(DecisionNote.of(raw).getOrNull()) { "メモ: $raw" }

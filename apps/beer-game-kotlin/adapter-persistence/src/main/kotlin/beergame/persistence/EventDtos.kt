@@ -46,6 +46,9 @@ internal data class SettingsDto(
     /** みんなで体験の、人のいない立場の自動プレイヤーの方針（B18）。無ければ書かない（過去のイベントはそのまま読める）。 */
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     val autoPolicy: AutoPlayerPolicyDto? = null,
+    /** 物語の手がかり（B21）。切ったときだけ false を書く。無ければ示す（過去のイベントはそのまま読める）。 */
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val storyCues: Boolean? = null,
 )
 
 /** 自動プレイヤーの方針（B17）。`kind` は PASS_THROUGH か RESTORE_INVENTORY（`target`・`adjustPercent` を持つ）。 */

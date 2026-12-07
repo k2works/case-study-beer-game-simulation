@@ -1439,6 +1439,9 @@ components:
         disclosure:
           description: "`TOGETHER` だけ（`SOLO` で送ると 422）。観戦の公開範囲（B19）。省略時は `TEAM_TOTAL`。作成後は変えられない。"
           $ref: "#/components/schemas/ExperienceDisclosure"
+        storyCues:
+          type: boolean
+          description: 物語の手がかり（US7.3。B21）を示すか。省略時は示す。作成後は変えられない。
     ExperienceDisclosure:
       type: string
       enum: [TEAM_TOTAL, ALL_ROLES_LIVE]
@@ -1496,6 +1499,14 @@ components:
           type: integer
           minimum: 0
           maximum: 1000
+        note:
+          type:
+            - string
+            - "null"
+          description: |
+            判断メモ（AC7.3.4。B21）。体験のゲームだけ（それ以外で空でない文を送ると 422、項目は `note`）。
+            前後の空白を除いて 140 文字（コードポイント）以内。省略・null はメモを変えず、空の文はメモを消す。
+            終了までは本人にも返さず、終了後の振り返り（`ExperienceReview.notes`）でだけ見せる。イベントには入れない。
     CommitWeekRequest:
       type: object
       required: [requestedWeek, basis]
@@ -1718,7 +1729,7 @@ components:
       description: |
         体験の振り返り（US7.5。B20）。体験シナリオのゲームの振り返りにだけ付く（キット準拠・カスタムには付かない）。
         需要は小売店の受けた注文と同じ値。書籍の参考値は計算に使わず、並べるだけ（単位は書籍のまま。ASM-07）。
-      required: [scenario, demand, amplification, bookReferences]
+      required: [scenario, demand, amplification, bookReferences, notes]
       properties:
         scenario: { $ref: "#/components/schemas/ScenarioId" }
         demand:
@@ -1733,6 +1744,21 @@ components:
           type: array
           description: 書籍の参考値（AC7.5.3）。立場ごとに週の昇順。一次卸（物語に無い）は含まない。
           items: { $ref: "#/components/schemas/BookReference" }
+        notes:
+          type: array
+          description: 判断メモ（AC7.5.4。B21）。週の順、同じ週は小売店・二次卸・一次卸・工場の順。記入者は含めない。無ければ空。
+          items: { $ref: "#/components/schemas/DecisionNote" }
+    DecisionNote:
+      type: object
+      required: [role, week, note]
+      properties:
+        role: { $ref: "#/components/schemas/Role" }
+        week: { type: integer, minimum: 1 }
+        note: { type: string, minLength: 1, description: 前後の空白を除いた、140 文字（コードポイント）以内の文。 }
+    StoryCueId:
+      type: string
+      enum: [RETAILER_WEEK_4, WHOLESALER_WEEK_6]
+      description: 物語の手がかりの識別子（B21）。小売店の第 4 週と、二次卸の第 6 週。
     WeekDemand:
       type: object
       required: [week, quantity]
@@ -1930,6 +1956,14 @@ components:
             参加者だけ、体験のゲームだけ（AC7.2.3。B18）。当週の入力を待っている人の立場（自動の役割は含めない）。終了後は付けない。
             立場の名前だけで、値は含めない。
           items: { $ref: "#/components/schemas/Role" }
+        storyCue:
+          type: object
+          description: |
+            参加者だけ、体験のゲームだけ（AC7.3.1〜7.3.3。B21）。自分の立場の当週の物語の手がかり。無い週・作成時に切ったゲーム・終了後は付けない。
+            識別子だけで、文は画面の定数が持つ（数量を含まない）。
+          required: [id]
+          properties:
+            id: { $ref: "#/components/schemas/StoryCueId" }
         coHolders:
           type: array
           description: 参加者だけ（B6 の提案）。同じ役割の共同担当（自分を含む。入れ替えで外れた旧担当者は含めない）。他の役割の担当者は含めない。
