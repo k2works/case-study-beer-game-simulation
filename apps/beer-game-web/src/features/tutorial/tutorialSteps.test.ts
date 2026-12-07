@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { STORY_CUE_TEXTS } from '../play/storyCues';
-import { INTRO_STEPS, SUMMARY_STEPS, WEEK_GUIDES } from './tutorialSteps';
+import {
+    BOOK_ESTIMATED_WEEKS,
+    BOOK_RETAILER_ORDERS,
+    INTRO_STEPS,
+    SUMMARY_STEPS,
+    WEEK_GUIDES,
+} from './tutorialSteps';
 
 const allTexts = [...INTRO_STEPS, ...Object.values(WEEK_GUIDES), ...SUMMARY_STEPS].flatMap(
     (step) => [step.title, ...step.paragraphs],
@@ -31,5 +37,24 @@ describe('チュートリアルの文（US7.6。B22）', () => {
             '上流で起きていたこと',
             '教訓をふり返る',
         ]);
+    });
+});
+
+describe('おまかせ入力の書籍の値（AC7.6.6）', () => {
+    it('小売業者の発注は第 1〜8 週だけを持ち、第 9 週からは持たない', () => {
+        expect(BOOK_RETAILER_ORDERS).toEqual({
+            1: 4,
+            2: 8,
+            3: 12,
+            4: 16,
+            5: 16,
+            6: 16,
+            7: 16,
+            8: 24,
+        });
+    });
+
+    it('書籍に数字が無く推定した週は第 6 週だけ', () => {
+        expect(BOOK_ESTIMATED_WEEKS).toEqual([6]);
     });
 });

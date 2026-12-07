@@ -1,5 +1,10 @@
 import { Link } from 'react-router';
-import { SUMMARY_STEPS, WEEK_GUIDES } from './tutorialSteps';
+import {
+    BOOK_ESTIMATED_WEEKS,
+    BOOK_RETAILER_ORDERS,
+    SUMMARY_STEPS,
+    WEEK_GUIDES,
+} from './tutorialSteps';
 
 /**
  * S13 の「案内」（AC7.6.3。B22）。チュートリアルのゲームの、案内のある週だけに示す。
@@ -43,5 +48,34 @@ export function TutorialSummary() {
                 </ul>
             </nav>
         </section>
+    );
+}
+
+/**
+ * S13 の「おまかせ入力」（AC7.6.6）。チュートリアルのゲームで、書籍の小売業者の発注を発注数に入れる。
+ * 入れるだけで保存はしない（保存は「発注を保存」）。書籍の値が無い第 9 週からはボタンを出さない。
+ */
+export function BookOrderFill({
+    week,
+    disabled,
+    onFill,
+}: {
+    week: number;
+    disabled: boolean;
+    onFill: (quantity: number) => void;
+}) {
+    const quantity = BOOK_RETAILER_ORDERS[week];
+    if (quantity === undefined) {
+        return <p>書籍の値は第 8 週までです。ここからはご自身で決めてください。</p>;
+    }
+    return (
+        <div className="field">
+            <button type="button" disabled={disabled} onClick={() => onFill(quantity)}>
+                おまかせ入力（書籍の値）
+            </button>
+            {BOOK_ESTIMATED_WEEKS.includes(week) ? (
+                <p>{`第 ${week} 週は書籍に数字が無いため、前後の週からの推定（${quantity}）です。`}</p>
+            ) : null}
+        </div>
     );
 }
