@@ -49,7 +49,7 @@ verified:
 | 2 | axum | 最新は **0.8.9** | **0.8.9**。0.x のため、マイナーの更新で破壊的変更が起きうる。SSE の機能は**未確認** |
 | 3 | tokio | 最新は **1.54.1** | **1.54.1** |
 | 4 | sqlx | 最新は **0.9.1** | **0.9.1**。PostgreSQL、マイグレーション、アドバイザリロックの機能は**未確認**（B1 で確認） |
-| 5 | serde / serde_json | **1.0.229** / **1.0.154** | 採用 |
+| 5 | serde / serde_json | **1.0.229** / **1.0.157** | 採用 |
 | 6 | thiserror | **2.0.21** | 採用（型付きのエラー） |
 | 7 | tracing / tracing-subscriber | **0.1.44** / **0.3.23** | 採用（構造化ログ。JSON を標準出力へ） |
 | 8 | tower / tower-http | **0.5.3** / **0.7.1** | 採用（CORS、ヘッダー、タイムアウトなどの部品）。使うプラグインの名前は**未確認** |
@@ -77,7 +77,7 @@ verified:
 | ミドルウェア | tower、tower-http | **0.5.3**、**0.7.1** | Ktor の各プラグイン | CORS、ヘッダー、タイムアウト、リクエスト ID | - |
 | 関数型 | 標準の `Result` / `Option` / イテレータ + 自前の誤りの集約 | 標準 | Arrow 2.3.0 | `?` による早期の失敗。複数の誤りを集める関数は自前（[ドメインモデル](./domain-model.md)） | - |
 | エラー | thiserror | **2.0.21** | sealed interface のエラー | 型付きのエラーの列挙型 | - |
-| シリアライズ | serde、serde_json | **1.0.229**、**1.0.154** | kotlinx.serialization | API の JSON と、イベントの `payload`（`event_type` を判別子にした列挙型）。変換は `EventCodec`、アップキャストは永続化の層 | - |
+| シリアライズ | serde、serde_json | **1.0.229**、**1.0.157** | kotlinx.serialization | API の JSON と、イベントの `payload`（`event_type` を判別子にした列挙型）。変換は `EventCodec`、アップキャストは永続化の層 | - |
 | DB ドライバ | sqlx（PostgreSQL） | **0.9.1** | JDBC + HikariCP | 接続、接続プール、トランザクション、直接の SQL | - |
 | マイグレーション | sqlx の migrate | sqlx に含む（**未確認**） | Flyway 13.12.2 | 番号つきの SQL マイグレーションと履歴 | - |
 | ログ | tracing、tracing-subscriber | **0.1.44**、**0.3.23** | SLF4J + Logback | 構造化ログ（JSON）。ログの型に表示名・資格の項目を**持たせない** | - |
