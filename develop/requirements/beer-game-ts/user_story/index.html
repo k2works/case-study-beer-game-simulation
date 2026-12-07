@@ -1551,6 +1551,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#us76-3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        US7.6 第 3 章をたどるチュートリアルで、手順に沿って体験する（新）
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -16277,7 +16288,7 @@
 <ul>
 <li>v1 の受入条件ごとに、<strong>v1 の状態</strong>（実装の状況）を記録しています。✓ は引き継ぎ、△ と ✗ は v2 で満たすべき不足です。</li>
 <li>v2 の範囲（共同担当、カスタム条件、観察者、自動確定）と、運用・観測性のストーリーを追加しました（新規は「v1: 新規」）。</li>
-<li>『学習する組織』第 3 章の物語を立場別に体験する<strong>体験シミュレーション</strong>のストーリー（Epic 7。US7.1〜US7.5）を追加しました。</li>
+<li>『学習する組織』第 3 章の物語を立場別に体験する<strong>体験シミュレーション</strong>のストーリー（Epic 7。US7.1〜US7.5）を追加しました。2026-12-07 に、第 3 章を手順に沿ってたどるチュートリアル（US7.6）を追加しました。</li>
 </ul>
 <h3 id="v1">凡例（v1 の状態）<a class="headerlink" href="#v1" title="Permanent link">&para;</a></h3>
 <table>
@@ -16545,6 +16556,15 @@
 <td style="text-align: left;">体験者・観戦者</td>
 <td style="text-align: center;">Must</td>
 <td style="text-align: left;">UC-20</td>
+<td style="text-align: left;">U7</td>
+<td style="text-align: center;">新</td>
+</tr>
+<tr>
+<td style="text-align: left;">US7.6</td>
+<td style="text-align: left;">第 3 章をたどるチュートリアルで、手順に沿って体験する</td>
+<td style="text-align: left;">体験者</td>
+<td style="text-align: center;">Should</td>
+<td style="text-align: left;">UC-18、UC-20</td>
 <td style="text-align: left;">U7</td>
 <td style="text-align: center;">新</td>
 </tr>
@@ -17444,6 +17464,51 @@
 </tbody>
 </table>
 <p><strong>INVEST</strong>: 役割別の振り返り（US4.2）を拡張する。</p>
+<h3 id="us76-3">US7.6 第 3 章をたどるチュートリアルで、手順に沿って体験する（新）<a class="headerlink" href="#us76-3" title="Permanent link">&para;</a></h3>
+<p><strong>として</strong> 初めての体験者、<strong>したい</strong> 『学習する組織』第 3 章「システムの呪縛か、私たち自身の考え方の呪縛か？」の流れ（導入、小売業者の物語、上流の物語、教訓）に沿って、手順の案内を受けながら体験したい、<strong>なぜなら</strong> 何を見て何を考えればよいかが分かり、一人でも章の教訓にたどり着けるからだ。</p>
+<ul>
+<li><strong>優先度</strong>: Should</li>
+<li><strong>依存</strong>: US7.1、US7.3、US7.5</li>
+<li><strong>ユースケース</strong>: UC-18、UC-20（要件: FR-19、FR-23、SRC-11）</li>
+</ul>
+<p><strong>受入条件</strong>:</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">ID</th>
+<th style="text-align: left;">Given / When / Then</th>
+<th style="text-align: center;">v1 の状態</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">AC7.6.1</td>
+<td style="text-align: left;">はじめの画面で「チュートリアル」を選ぶと、第 3 章の問い・ビール・ゲームの説明・小売業者の前提・画面の見方が、順に 1 枚ずつ示され、戻ることもできる</td>
+<td style="text-align: center;">新</td>
+</tr>
+<tr>
+<td style="text-align: left;">AC7.6.2</td>
+<td style="text-align: left;">導入の最後で始めると、小売業者として一人で体験するゲームが作られ（ほかの立場は自動）、手がかりが有効になる</td>
+<td style="text-align: center;">新</td>
+</tr>
+<tr>
+<td style="text-align: left;">AC7.6.3</td>
+<td style="text-align: left;">プレイ中、決められた週に、その週に見るところの案内が示される。案内は発注の数を指示しない。チュートリアルでない体験には示されない</td>
+<td style="text-align: center;">新</td>
+</tr>
+<tr>
+<td style="text-align: left;">AC7.6.4</td>
+<td style="text-align: left;">終了後の振り返りの先頭に、実際の需要・上流で起きていたこと・教訓 1〜3 の問いが、順に示される。書籍の本文は引用しない</td>
+<td style="text-align: center;">新</td>
+</tr>
+<tr>
+<td style="text-align: left;">AC7.6.5</td>
+<td style="text-align: left;">まとめの最後から、立場を選んで体験する入口とみんなで体験する入口へ進める</td>
+<td style="text-align: center;">新</td>
+</tr>
+</tbody>
+</table>
+<p><strong>INVEST</strong>: US7.1・7.3・7.5 の画面を、案内つきの 1 本の流れにつなぐ。API とプレイの計算は変えない。</p>
 <h2 id="_4">横断の受入条件<a class="headerlink" href="#_4" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -17611,6 +17676,12 @@
 <td style="text-align: left;">UC-20</td>
 <td style="text-align: left;">BUC-03</td>
 <td style="text-align: left;">FR-13、FR-23、SRC-11</td>
+</tr>
+<tr>
+<td style="text-align: left;">US7.6</td>
+<td style="text-align: left;">UC-18、UC-20</td>
+<td style="text-align: left;">BUC-03</td>
+<td style="text-align: left;">FR-19、FR-23、SRC-11</td>
 </tr>
 </tbody>
 </table>
