@@ -32,7 +32,7 @@ describe('S12 体験の入口', () => {
         renderApp(fakeApi(), '/experience');
 
         expect(
-            await screen.findByRole('heading', { name: '物語の立場で体験する' }),
+            await screen.findByRole('heading', { name: 'チュートリアル' }),
         ).toBeInTheDocument();
         const group = screen.getByRole('radiogroup', { name: '立場を選ぶ' });
         const radios = within(group).getAllByRole('radio');
@@ -100,12 +100,12 @@ describe('S12 体験の入口', () => {
                 screen.getByText('操作が混み合っています。もう一度お試しください。'),
             ).toBeInTheDocument(),
         );
-        expect(screen.getByRole('heading', { name: '物語の立場で体験する' })).toBeInTheDocument();
+        expect(screen.getByRole('heading', { name: 'チュートリアル' })).toBeInTheDocument();
     });
 
     it('構造上のアクセシビリティの違反が無い', async () => {
         const { container } = renderApp(fakeApi(), '/experience');
-        await screen.findByRole('heading', { name: '物語の立場で体験する' });
+        await screen.findByRole('heading', { name: 'チュートリアル' });
         expectNoStructuralA11yViolations(container);
     });
 });

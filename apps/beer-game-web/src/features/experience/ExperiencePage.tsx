@@ -90,7 +90,7 @@ export function ExperiencePage() {
 
     return (
         <>
-            <PageHeading title="物語の立場で体験する" />
+            <PageHeading title="チュートリアル" />
             <p>シナリオ: ラバーズ・ビール（『学習する組織』第 3 章）</p>
             <p>
                 小さな醸造所のビールを、店から工場までの流れの中で扱います。発注してから届くまでに数週かかり、

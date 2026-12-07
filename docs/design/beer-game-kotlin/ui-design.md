@@ -534,7 +534,7 @@ state "S14 観戦" as Spectate
 state "S15 体験の振り返り" as ExpReview
 
 [*] --> Welcome
-Welcome --> ExpEntry : 「物語の立場で体験する」
+Welcome --> ExpEntry : 「チュートリアル」
 ExpEntry --> ExpPlay : 一人で: 立場を選んで「はじめる」
 ExpEntry --> Lobby : みんなで: 「体験の部屋を作る」
 Welcome --> Join : 「参加・復帰」（参加コード）
@@ -563,7 +563,7 @@ ExpReview --> [*]
 ```plantuml
 @startsalt
 {+
-  <b>物語の立場で体験する
+  <b>チュートリアル
   シナリオ: ラバーズ・ビール（『学習する組織』第 3 章）
   毎週 4 ケースずつ売れていた小さな醸造所のビール。ある週から、売れ行きが変わります。
   発注から入荷まで、約 4 週かかります。相手とは話せず、注文の数字しか伝わりません。
