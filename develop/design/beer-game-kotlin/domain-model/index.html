@@ -2887,6 +2887,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#b21" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        B21 での実装（提案との違い）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#_16" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -17902,7 +17913,7 @@
 </table>
 <p>観察用の <code>WeekTeamTotals</code> は、確定の時点で役割別の値と別の行にしておきます。観察者向けの問い合わせが、役割別の行に<strong>到達できない</strong>ようにするためです（最小権限。<a href="../data-model/">データモデル</a>）。<strong>観察者が読める投影は、<code>GameOverview</code>（参加コードなし）・<code>SessionOverview</code>・<code>WeekTeamTotals</code> の 3 表だけ</strong>です（M1。<code>GameJoinCodes</code> は読めません）。<code>SessionOverview</code> の <code>submitted_role_count</code> は、観察画面の「完了状況」（AC4.1.1）に使います。どの役割が入力済みかまで見せるかは、BR-17 との兼ね合いで未決事項です。</p>
 <h2 id="_15">体験シミュレーション（追加の設計。提案）<a class="headerlink" href="#_15" title="Permanent link">&para;</a></h2>
-<p>『学習する組織』第 3 章の物語を、小売業者・卸売業者・ビール工場の立場で体験する機能のドメインの設計です（要件: <a href="../../../requirements/beer-game-ts/requirements_definition/">要件定義</a> の FR-19〜FR-23、BR-18〜BR-23。ストーリー: <a href="../../../requirements/beer-game-ts/user_story/">US7.1〜US7.5</a>。画面: <a href="../ui-design/">UI 設計</a> の「体験シミュレーションの画面」）。<strong>本節は設計の提案です。B17（一人で体験。2026-12-06）と B18（みんなで体験。2026-12-07）、B19（観戦。2026-12-07）、B20（体験の振り返り。2026-12-07）で一部を実装しました（下の「B17 での実装」「B18 での実装」「B19 での実装」「B20 での実装」）。それ以外は未実装です。</strong> 用語は実装時に <code>@Term</code> を付け、生成の用語集へ載せます。</p>
+<p>『学習する組織』第 3 章の物語を、小売業者・卸売業者・ビール工場の立場で体験する機能のドメインの設計です（要件: <a href="../../../requirements/beer-game-ts/requirements_definition/">要件定義</a> の FR-19〜FR-23、BR-18〜BR-23。ストーリー: <a href="../../../requirements/beer-game-ts/user_story/">US7.1〜US7.5</a>。画面: <a href="../ui-design/">UI 設計</a> の「体験シミュレーションの画面」）。<strong>本節は設計の提案です。B17（一人で体験。2026-12-06）と B18（みんなで体験。2026-12-07）、B19（観戦。2026-12-07）、B20（体験の振り返り。2026-12-07）、B21（手がかりと判断メモ。2026-12-07）で一部を実装しました（下の「B17 での実装」〜「B21 での実装」）。それ以外は未実装です。</strong> 用語は実装時に <code>@Term</code> を付け、生成の用語集へ載せます。</p>
 <h3 id="b17">B17 での実装（提案との違い）<a class="headerlink" href="#b17" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -18087,6 +18098,55 @@
 </tr>
 </tbody>
 </table>
+<h3 id="b21">B21 での実装（提案との違い）<a class="headerlink" href="#b21" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">項目</th>
+<th style="text-align: left;">提案</th>
+<th style="text-align: left;">実装（B21）</th>
+<th style="text-align: left;">理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">手がかりの形</td>
+<td style="text-align: left;"><code>StoryCue(perspective, week, messageKey)</code></td>
+<td style="text-align: left;"><code>StoryCue(id: StoryCueId, role, week)</code>。対象は AC にある 2 件（小売業者の第 4 週 <code>RETAILER_WEEK_4</code>、二次卸の第 6 週 <code>WHOLESALER_WEEK_6</code>）。<strong>文の正本は画面の定数</strong>（<code>storyCues.ts</code>。数字を含まないことを単体テストで固定）で、API は識別子だけを運ぶ</td>
+<td style="text-align: left;">立場は D12 で役割に対応づけ済み。文は表示の関心で、数量を運ばない形にすると需要が漏れない</td>
+</tr>
+<tr>
+<td style="text-align: left;">手がかりの経路</td>
+<td style="text-align: left;"><code>GET /games/{id}/experience</code></td>
+<td style="text-align: left;"><strong>既存の <code>GET /sessions/{id}/state</code>（参加者）に任意の <code>storyCue {id}</code> を足した。</strong> 自分の立場の当週・進行中・手がかりを切っていないときだけ</td>
+<td style="text-align: left;">待っている立場（B18）と同じ読み取りに属する。新しい操作は要らなかった</td>
+</tr>
+<tr>
+<td style="text-align: left;">手がかりの有無</td>
+<td style="text-align: left;"><code>settings.experience</code></td>
+<td style="text-align: left;"><code>GameSettings.storyCues</code>（既定 true）。イベントの DTO は <code>false</code> のときだけ書く（既存のゴールデンを変えない）。投影は <code>game_overview.story_cues</code>（V010）</td>
+<td style="text-align: left;">既存のイベントの形を変えずに足せる</td>
+</tr>
+<tr>
+<td style="text-align: left;">判断メモの保存</td>
+<td style="text-align: left;">周辺ストア</td>
+<td style="text-align: left;"><code>PUT /sessions/{id}/decisions</code> の任意の <code>note</code>。発注の追記と<strong>同じトランザクション</strong>で <code>decision_notes</code> に置き換えで書く（<code>PeripheralWrite.SaveDecisionNote</code>）。省略はメモを変えず、空はメモを消す。体験でないゲームは 422（項目 <code>note</code>。<code>ValidationError.DecisionNoteNotAllowed</code>。判定はゲームのストリームの設定から）</td>
+<td style="text-align: left;">D7 のとおりイベントに入れない。発注とメモが食い違わない</td>
+</tr>
+<tr>
+<td style="text-align: left;">判断メモの読み出し</td>
+<td style="text-align: left;">振り返りの応答</td>
+<td style="text-align: left;"><code>ExperienceReview.notes</code>（役割・週・本文。週の順、同じ週は小売店から工場の順。記入者は出さない）。終了前は誰にも返さない（本人を含む）</td>
+<td style="text-align: left;">振り返りの認可と 409 を既存のまま使える</td>
+</tr>
+<tr>
+<td style="text-align: left;">保持期限後の削除</td>
+<td style="text-align: left;">削除の対象に加える</td>
+<td style="text-align: left;"><code>game_roots</code> の外部キー（<code>ON DELETE CASCADE</code>）で連鎖して消える。保持の契約テストの表の一覧に足した</td>
+<td style="text-align: left;">削除の網羅の仕組み（ADR-007）をそのまま使える</td>
+</tr>
+</tbody>
+</table>
 <p><strong>方針: 中核（<code>simulateWeek</code> と 4 役割の <code>RoleMap</code>）を変えない。</strong> 体験は、既存の Game・Session 集約の上に、(1) シナリオという設定の種別、(2) 人のいない役割を埋める自動プレイヤー、(3) 読み取り側の物語の付加情報（手がかり、書籍の参考値）を足して実現します。3 段のチェーンにしない理由は D12 を参照してください。</p>
 <h3 id="_16">用語（体験）<a class="headerlink" href="#_16" title="Permanent link">&para;</a></h3>
 <table>
@@ -18241,7 +18301,7 @@
 <td style="text-align: left;">（変更）EV-G01</td>
 <td style="text-align: left;"><code>GameCreated</code></td>
 <td style="text-align: left;"><code>CreateExperience</code> でも出す</td>
-<td style="text-align: left;"><code>settings.kind</code> に <code>Scenario(id)</code>、<code>settings.experience</code>（手がかりの有無、公開範囲）</td>
+<td style="text-align: left;"><code>settings.kind</code> に <code>Scenario(id)</code>、<code>settings.experience</code>（手がかりの有無、公開範囲）。<strong>B21 の実装: 手がかりの有無は <code>settings.storyCues</code>（切ったときだけ書く）</strong></td>
 </tr>
 <tr>
 <td style="text-align: left;">（変更）EV-S08</td>
@@ -18268,7 +18328,7 @@
 </tr>
 <tr>
 <td style="text-align: left;"><code>GET /api/v1/games/{id}/experience</code></td>
-<td style="text-align: left;">シナリオの説明、自分の立場、今週の手がかり（自分の立場の分だけ）。<strong>待っている立場の名前は、B18 で <code>GET /sessions/{id}/state</code> の <code>waitingRoles</code> に実装した。本経路は B21（手がかり）で作る</strong></td>
+<td style="text-align: left;">シナリオの説明、自分の立場、今週の手がかり（自分の立場の分だけ）。<strong>作らなかった。</strong> 待っている立場は B18 で、今週の手がかりは B21 で、<code>GET /sessions/{id}/state</code> の <code>waitingRoles</code>・<code>storyCue</code> に実装した</td>
 <td style="text-align: left;">US7.3</td>
 </tr>
 <tr>
@@ -18278,7 +18338,7 @@
 </tr>
 <tr>
 <td style="text-align: left;"><code>PUT /api/v1/sessions/{sessionId}/decisions</code>（既存）</td>
-<td style="text-align: left;">既存の保存の本文に、任意の <code>note</code>（判断メモ）を足す</td>
+<td style="text-align: left;">既存の保存の本文に、任意の <code>note</code>（判断メモ）を足す。<strong>B21 で実装した</strong></td>
 <td style="text-align: left;">US7.3</td>
 </tr>
 <tr>
@@ -18293,7 +18353,7 @@
 </tr>
 <tr>
 <td style="text-align: left;"><code>GET /api/v1/games/{gameId}/review</code>（既存を B20 で広げた）</td>
-<td style="text-align: left;">体験シナリオのゲームのときだけ、需要の開示、増幅の倍率、書籍の参考値を <code>experience</code> に足す（終了後だけ）。判断メモは B21、問いは画面の定数。別の <code>GET /games/{id}/experience/review</code> は作らなかった</td>
+<td style="text-align: left;">体験シナリオのゲームのときだけ、需要の開示、増幅の倍率、書籍の参考値、<strong>判断メモ（<code>notes</code>。B21）</strong>を <code>experience</code> に足す（終了後だけ）。問いは画面の定数。別の <code>GET /games/{id}/experience/review</code> は作らなかった</td>
 <td style="text-align: left;">US7.5</td>
 </tr>
 </tbody>
@@ -18305,7 +18365,7 @@
 <li>例: 一人で小売業者、ほかは <code>RestoreInventory</code>、人が毎週「受注と同じ数」を発注 → 上流ほど注文の最大値が大きい（増幅が起きる）ことを golden で固定する。</li>
 <li>例: <code>PassThrough</code> だけのチェーン → 注文の最大値は需要の最大値（8）を超えない。</li>
 <li>権限: 参加者は観戦の盤面と他の役割の値を取得できない。<code>ALL_ROLES_LIVE</code> でも需要系列は返らない。</li>
-<li>手がかり: 他の立場の <code>GET /experience</code> に、手がかりが含まれない。</li>
+<li>手がかり: 他の立場の参加者・観察者・進行役の状態（<code>GET /sessions/{id}/state</code>）に、手がかりが含まれない（B21 の受け入れ AC7.3.2 で確かめる）。</li>
 </ul>
 <h2 id="_20">設計判断<a class="headerlink" href="#_20" title="Permanent link">&para;</a></h2>
 <h3 id="d1-1-game-session-2">D1: ストリームの単位は、1 ゲームにつき <code>game</code> と <code>session</code> の 2 本<a class="headerlink" href="#d1-1-game-session-2" title="Permanent link">&para;</a></h3>

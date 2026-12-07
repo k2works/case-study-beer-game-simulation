@@ -15797,7 +15797,7 @@
 
 <h1 id="_1">用語集（生成）<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h1>
 <p>この文書は、コードの注釈とソースから生成した。手で編集しない（試験 <code>LivingDocumentationSpec</code> が、コードとの不一致で失敗する）。再生成: <code>./gradlew :domain:generateLivingDocs</code>。</p>
-<p>注釈 <code>@Term</code> を付けた型の 19 項目。これから書くコードと、B5 で足した概念から付け始める（既存コードへの一括適用はしない）。
+<p>注釈 <code>@Term</code> を付けた型の 21 項目。これから書くコードと、B5 で足した概念から付け始める（既存コードへの一括適用はしない）。
 全体のユビキタス言語は<a href="../../domain-model/">ドメインモデル設計</a>の「ユビキタス言語」を参照する。</p>
 <table>
 <thead>
@@ -15840,6 +15840,12 @@
 <td style="text-align: left;">FR-19、BR-20</td>
 </tr>
 <tr>
+<td style="text-align: left;">判断メモ</td>
+<td style="text-align: left;"><code>DecisionNote</code></td>
+<td style="text-align: left;">体験者が発注に付ける任意の文（140 文字以内）。終了後の振り返りでだけ見せ、保持期限後に消える。イベントに入れない</td>
+<td style="text-align: left;">AC7.3.4、AC7.3.5、AC7.5.4</td>
+</tr>
+<tr>
 <td style="text-align: left;">在庫を戻す</td>
 <td style="text-align: left;"><code>AutoPlayerPolicy.RestoreInventory</code></td>
 <td style="text-align: left;">目標在庫との差の一定割合を、受注に上乗せして発注する自動プレイヤーの進め方</td>
@@ -15874,6 +15880,12 @@
 <td style="text-align: left;"><code>BookReference</code></td>
 <td style="text-align: left;">書籍の物語の図から読み取った、立場ごとの在庫（マイナスは受注残）。振り返りで自分たちの結果と並べるだけで、計算に使わない</td>
 <td style="text-align: left;">FR-23、ASM-07</td>
+</tr>
+<tr>
+<td style="text-align: left;">物語の手がかり</td>
+<td style="text-align: left;"><code>StoryCue</code></td>
+<td style="text-align: left;">体験シナリオの、その立場のその週にだけ示す出来事。数量を含まず、需要の値を明かさない。作成時に切れる</td>
+<td style="text-align: left;">BR-21、AC7.3.1〜7.3.3</td>
 </tr>
 <tr>
 <td style="text-align: left;">発注量</td>

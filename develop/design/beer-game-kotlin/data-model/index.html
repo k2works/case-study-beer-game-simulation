@@ -17125,6 +17125,12 @@ append:  INSERT INTO events (...stream_version = expected + 1 .. expected + n ..
 <td style="text-align: left;"><code>kind</code> は <code>FACILITATOR</code>・<code>PARTICIPANT_RECOVERY</code>・<code>OBSERVER_INVITATION</code>。鍵付き HMAC のダイジェストと<strong>鍵の版</strong>だけを保存（ADR-009）。<code>expires_at</code>、<code>revoked_at</code> を持つ。<strong>生の値は保存しない</strong>。<strong>B5 Step 4 の実装: ブラウザセッションとは別の値・別のダイジェスト</strong>（復帰（<code>RecoverParticipation</code>）の認証だけに使う）</td>
 </tr>
 <tr>
+<td style="text-align: left;"><code>decision_notes</code></td>
+<td style="text-align: left;"><code>(game_id, role, week)</code></td>
+<td style="text-align: left;">体験の判断メモ（B21。AC7.3.4）。記入者（<code>participant_id</code>）・本文・記入時刻</td>
+<td style="text-align: left;"><code>role</code> と <code>week</code>（1〜50）に <code>CHECK</code>。本文の長さ（140 文字）はアプリケーションが検査する（H2 と PostgreSQL で数え方が違うため DB では制約しない）。保存し直すと置き換え、空のメモは行を消す。<strong>終了後の振り返りでだけ読む</strong>（観察者のロールには GRANT しない。V104）。<code>game_roots</code> の連鎖削除の対象（AC7.3.5）</td>
+</tr>
+<tr>
 <td style="text-align: left;"><code>browser_sessions</code></td>
 <td style="text-align: left;"><code>credential_digest</code></td>
 <td style="text-align: left;">ブラウザセッション（24 時間。設定値 <code>SESSION_TTL_HOURS</code>）</td>
@@ -17385,6 +17391,16 @@ append:  INSERT INTO events (...stream_version = expected + 1 .. expected + n ..
 <td style="text-align: left;">009</td>
 <td style="text-align: left;">共通</td>
 <td style="text-align: left;"><strong>B17 Step 4</strong>（<code>V009__game_overview_experience.sql</code>。2026-12-06 にユーザーが承認）: <code>game_overview</code> の <code>ck_game_overview_settings_kind</code> を <code>KIT</code>・<code>CUSTOM</code>・<code>SCENARIO</code> に広げ、<code>auto_roles</code>（JSON。NULL 可。既存行は NULL）を足す。拡張だけで、既存のゲームの投影は変わらない</td>
+</tr>
+<tr>
+<td style="text-align: left;">010</td>
+<td style="text-align: left;">共通</td>
+<td style="text-align: left;"><strong>B21</strong>（<code>V010__decision_notes.sql</code>。2026-12-07 にユーザーが承認）: 周辺ストア <code>decision_notes</code>（上の「周辺ストア」）と、<code>game_overview.story_cues</code>（boolean。NULL 可。物語の手がかりを切ったゲームだけ <code>false</code>。既存行と体験でないゲームは NULL）。拡張だけ</td>
+</tr>
+<tr>
+<td style="text-align: left;">104</td>
+<td style="text-align: left;">PostgreSQL</td>
+<td style="text-align: left;"><strong>B21</strong>（<code>V104__decision_notes_roles.sql</code>。2026-12-07 にユーザーが承認）: <code>decision_notes</code> の GRANT。書き込みロールに SELECT・INSERT・UPDATE・DELETE、読み取りロールに SELECT。<strong>観察者と削除のロールには与えない</strong>（削除は <code>game_roots</code> の連鎖で消える）。<code>RolePrivilegesSpec</code> が確かめる</td>
 </tr>
 <tr>
 <td style="text-align: left;">102</td>
