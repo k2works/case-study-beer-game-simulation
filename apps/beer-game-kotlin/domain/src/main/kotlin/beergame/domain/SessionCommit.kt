@@ -64,3 +64,17 @@ internal fun SessionState.withAutoCommit(events: List<SessionEvent>): List<Sessi
         events + weekCommitEvents(data, decisions, CommitKind.AUTO)
     }
 }
+
+/** 体験の人の立場を、その週から自動に切り替える（AC7.2.6）。残りの人の入力がそろっていれば、呼び出し側が同じ追記で確定する。 */
+internal fun Raise<SessionError>.switchRoleToAutoEvents(
+    data: SessionData,
+    command: SessionCommand.SwitchRoleToAuto,
+): List<SessionEvent> {
+    ensure(command.actor.isFacilitatorOf(data.gameId)) { SessionError.Forbidden("自動への切り替えは進行役だけができる") }
+    ensure(data.settings.scenario != null) { SessionError.Forbidden("自動への切り替えは体験のゲームだけができる") }
+    ensure(command.role !in data.autoRoles) { SessionError.RoleIsAuto(command.role) }
+    ensure(Role.entries.any { it != command.role && it !in data.autoRoles }) { SessionError.LastHumanRole }
+    val policy = data.settings.autoPolicy ?: AutoPlayerPolicy.RestoreInventory.DEFAULT
+    val autoRoles = data.autoRoles + (command.role to policy)
+    return listOf(SessionEvent.RoleSwitchedToAuto(command.role, policy, data.week, autoRoles))
+}

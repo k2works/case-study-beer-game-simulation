@@ -12,6 +12,8 @@ object OperationIds:
   private val table: Map[String, String] = Map(
     "POST /api/v1/games" -> "createGame",
     "POST /api/v1/experiences" -> "createExperience",
+    "PUT /api/v1/games/{id}/my-role" -> "chooseRole",
+    "POST /api/v1/sessions/{id}/roles/{id}/auto" -> "switchRoleToAuto",
     "GET /api/v1/games/{id}/lobby" -> "getLobby",
     "GET /api/v1/games/{id}/observation" -> "getObservation",
     "POST /api/v1/games/{id}/observer-invitations" -> "inviteObserver",
@@ -43,4 +45,5 @@ object OperationIds:
       .replaceAll(UuidPattern, "{id}")
       .replaceAll("/weeks/[0-9]+/", "/weeks/{id}/")
       .replaceAll("/proxy-decisions/[A-Z]+$", "/proxy-decisions/{id}")
+      .replaceAll("/roles/[A-Z]+/auto$", "/roles/{id}/auto")
     table.getOrElse(s"$method $normalized", "unknown")

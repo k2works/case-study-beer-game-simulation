@@ -70,4 +70,28 @@ class ExperienceProjectionSpec :
         test("自動の役割が無い SessionStarted は、ゲームの概要を変えない（これまでのゲームの行は同じ）") {
             overviewOf(sessionStartedWith(emptyMap()), StreamType.SESSION).shouldBeEmpty()
         }
+
+        test("[US7.2/AC7.2.1] シナリオの GameCreated は、作成の時点で一次卸だけを自動（中継）として投影する") {
+            val overview = overviewOf(gameCreated(scenario), StreamType.GAME).single()
+            overview.values[Column("auto_roles")] shouldBe Value.Json("{\"DISTRIBUTOR\":\"PASS_THROUGH\"}")
+        }
+
+        test("シナリオでない GameCreated は、自動の役割を書かない") {
+            overviewOf(gameCreated(), StreamType.GAME).single().values.containsKey(Column("auto_roles")) shouldBe false
+        }
+
+        test("[US7.2/AC7.2.6] RoleSwitchedToAuto は、切り替え後の自動の役割のすべてを投影する") {
+            val switched =
+                SessionEvent.RoleSwitchedToAuto(
+                    Role.WHOLESALER,
+                    AutoPlayerPolicy.PassThrough,
+                    w(3),
+                    mapOf(
+                        Role.DISTRIBUTOR to AutoPlayerPolicy.PassThrough,
+                        Role.WHOLESALER to AutoPlayerPolicy.PassThrough,
+                    ),
+                )
+            overviewOf(switched, StreamType.SESSION).single().values[Column("auto_roles")] shouldBe
+                Value.Json("{\"DISTRIBUTOR\":\"PASS_THROUGH\",\"WHOLESALER\":\"PASS_THROUGH\"}")
+        }
     })

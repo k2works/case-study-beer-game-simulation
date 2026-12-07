@@ -38,3 +38,14 @@ private fun policyName(policy: AutoPlayerPolicy): String =
         is AutoPlayerPolicy.PassThrough -> "PASS_THROUGH"
         is AutoPlayerPolicy.RestoreInventory -> "RESTORE_INVENTORY"
     }
+
+/**
+ * 体験のゲームの作成時の自動の役割（B18）。体験では一次卸が常に中継（BR-18）なので、作成の時点で一次卸だけを書く。
+ * 準備中の部屋でも、自動の役割を読めるようにするため（開始・切り替えで、全体を書き直す）。体験でなければ書かない。
+ */
+internal fun scenarioAutoRoles(settings: GameSettings): Map<Column, Value> =
+    if (settings.scenario == null) {
+        emptyMap()
+    } else {
+        mapOf(Column("auto_roles") to autoRolesJson(mapOf(RELAY_ROLE to AutoPlayerPolicy.PassThrough)))
+    }

@@ -151,11 +151,16 @@ internal fun encodeSessionEvent(event: SessionEvent): EventCodec.Encoded =
         }
 
         is SessionEvent.RoleHolderReplaced -> {
-            val removed = event.removed.map { it.value.toString() }.sorted()
-            val dto = RoleHolderReplacedDto(event.role.name, removed, event.added.value.toString())
-            enc(RoleHolderReplacedDto.serializer(), dto)
+            enc(RoleHolderReplacedDto.serializer(), event.toDto())
+        }
+
+        is SessionEvent.RoleSwitchedToAuto -> {
+            enc(RoleSwitchedToAutoDto.serializer(), event.toDto())
         }
     }
+
+private fun SessionEvent.RoleHolderReplaced.toDto() =
+    RoleHolderReplacedDto(role.name, removed.map { it.value.toString() }.sorted(), added.value.toString())
 
 private fun SessionEvent.WeekCommitted.toDto() =
     WeekCommittedDto(

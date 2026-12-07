@@ -14,10 +14,12 @@ import beergame.domain.Role
 import beergame.domain.RoleMap
 import beergame.domain.ScenarioId
 import beergame.domain.SessionEvent
+import beergame.domain.Week
 import io.kotest.assertions.fail
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.string.shouldNotContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 import java.time.Instant
 import java.util.UUID
@@ -77,6 +79,37 @@ class ExperienceEventCodecSpec :
             val event = GameEvent.AutoPlayerAssigned(Role.DISTRIBUTOR, AutoPlayerPolicy.PassThrough)
             EventCodec.encode(event).payloadJson shouldBe """{"role":"DISTRIBUTOR","policy":{"kind":"PASS_THROUGH"}}"""
             roundTrip(event) shouldBe Either.Right(event)
+        }
+
+        test("[B18] 部屋の GameCreated は、設定に autoPolicy を書き、変換して戻すと元と等しい（一人で体験は書かない）") {
+            val room = gameCreated().copy(settings = SCENARIO.copy(autoPolicy = AutoPlayerPolicy.PassThrough))
+            EventCodec.encode(room).payloadJson shouldContain """"autoPolicy":{"kind":"PASS_THROUGH"}"""
+            EventCodec.encode(gameCreated()).payloadJson shouldNotContain "autoPolicy"
+            roundTrip(room) shouldBe Either.Right(room)
+        }
+
+        test("[B18] RoleSwitchedToAuto を変換して戻すと、元と等しい。切り替えた後の自動の役割の全体を書く") {
+            val event =
+                SessionEvent.RoleSwitchedToAuto(
+                    Role.WHOLESALER,
+                    AutoPlayerPolicy.RestoreInventory.DEFAULT,
+                    Week.of(3).getOrNull() ?: fail("週"),
+                    mapOf(
+                        Role.DISTRIBUTOR to AutoPlayerPolicy.PassThrough,
+                        Role.WHOLESALER to AutoPlayerPolicy.RestoreInventory.DEFAULT,
+                    ),
+                )
+            EventCodec.encode(event).payloadJson shouldBe
+                """{"role":"WHOLESALER","policy":$RESTORE_JSON,"fromWeek":3,""" +
+                """"autoRoles":[{"role":"DISTRIBUTOR","policy":{"kind":"PASS_THROUGH"}},""" +
+                """{"role":"WHOLESALER","policy":$RESTORE_JSON}]}"""
+            roundTrip(event) shouldBe Either.Right(event)
+            EventCodec
+                .decode(
+                    "RoleSwitchedToAuto",
+                    1,
+                    """{"role":"WHOLESALER","policy":$RESTORE_JSON,"fromWeek":0,"autoRoles":[]}""",
+                ).shouldBeInstanceOf<Either.Left<String>>()
         }
 
         test("[B17] 方針の種別・値・役割・シナリオが不正なら、復号できず Left") {

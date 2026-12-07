@@ -86,6 +86,7 @@ object Disclosure {
                         role,
                         role?.let { game.statusOf(it) { editor -> editor.isParticipant(participantId) } },
                         game.coHoldersOf(role, participantId),
+                        game.waitingRoles(),
                     ),
             ).right()
         }
@@ -181,3 +182,12 @@ object Disclosure {
             cumulativeCostMinor,
         )
 }
+
+/**
+ * 体験のゲームの、当週の入力を待っている人の立場（AC7.2.3）。当週の入力の行（`current_decisions`）の有無だけを見て、値は読まない。
+ * 体験でないゲームと、進行中・一時停止中でないときは null。
+ */
+private fun ProjectedGame.waitingRoles(): List<Role>? =
+    session
+        ?.takeIf { settings.scenario != null && it.status != SessionStatus.ENDED }
+        ?.let { Role.entries.filter { role -> role !in settings.autoRoles && role !in decisions } }

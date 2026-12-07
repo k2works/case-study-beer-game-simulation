@@ -5,6 +5,7 @@ import arrow.core.raise.either
 import arrow.core.raise.ensure
 import arrow.core.raise.ensureNotNull
 import beergame.domain.Actor
+import beergame.domain.AutoSwitch
 import beergame.domain.ExportDocument
 import beergame.domain.ExportFormat
 import beergame.domain.ExportPackage
@@ -12,6 +13,8 @@ import beergame.domain.ExportRow
 import beergame.domain.ExportSettings
 import beergame.domain.GameError
 import beergame.domain.GameId
+import beergame.domain.SessionEvent
+import beergame.domain.StreamType
 import beergame.domain.buildExport
 
 /**
@@ -34,7 +37,8 @@ suspend fun Ports.export(
         ensure(verified.actor is Actor.Facilitator) { AppFailure.Unauthorized }
         val game = ensureNotNull(reader.read(gameId).bind()) { AppFailure.Unauthorized }
         ensure(game.status == GameStatus.ENDED) { AppFailure.Domain(GameError.NotEnded) }
-        val export = game.toExport()
+        val switches = if (game.settings.scenario == null) emptyList() else autoSwitchesOf(gameId).bind()
+        val export = game.toExport(switches)
         ensure(export.complete) {
             AppFailure.Persistence(
                 PersistenceFailure("export.incomplete", "出力の記録がそろっていない: ${export.rows.size} 件（最終週 ${game.finalWeek}）"),
@@ -44,9 +48,17 @@ suspend fun Ports.export(
     }
 
 /** 投影の行から、出力の元データを作る（表示名・参加コード・資格は、元の型に無い）。 */
-private fun ProjectedGame.toExport(): ExportPackage =
+private fun ProjectedGame.toExport(switches: List<AutoSwitch>): ExportPackage =
     buildExport(
-        ExportSettings(gameId, finalWeek, settings.kind, settings.changes, settings.commitMode, settings.scenario),
+        ExportSettings(
+            gameId,
+            finalWeek,
+            settings.kind,
+            settings.changes,
+            settings.commitMode,
+            settings.scenario,
+            switches,
+        ),
         results.map {
             ExportRow(
                 it.week,
@@ -61,3 +73,17 @@ private fun ProjectedGame.toExport(): ExportPackage =
             )
         },
     )
+
+/**
+ * 体験で、途中から自動に切り替えた立場と週（AC7.2.6）。投影は切り替えの週を持たないため、session ストリームの事実
+ * （`RoleSwitchedToAuto`）から作る。切り替えは 1 ゲームに高々 3 件で、出力は終了後に一度だけ求められるので、読み直しの費用は小さい。
+ */
+private suspend fun Ports.autoSwitchesOf(gameId: GameId): Either<AppFailure, List<AutoSwitch>> =
+    events
+        .transaction { tx -> events.read(tx, gameId, StreamType.SESSION) }
+        .map { read ->
+            read.events
+                .map { it.payload }
+                .filterIsInstance<SessionEvent.RoleSwitchedToAuto>()
+                .map { AutoSwitch(it.role, it.fromWeek.value) }
+        }

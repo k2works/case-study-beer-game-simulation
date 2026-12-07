@@ -184,6 +184,10 @@ internal fun peripheralWrites(
             issuance.rows(gameId, gameId.value, now, command.facilitatorCredentialExpiresAt, sessionTtl)
         }
 
+        command is GameCommand.CreateExperienceRoom -> {
+            issuance.rows(gameId, gameId.value, now, command.facilitatorCredentialExpiresAt, sessionTtl)
+        }
+
         command is GameCommand.JoinGame -> {
             listOf<PeripheralWrite>(
                 PeripheralWrite.SaveDisplayName(gameId, command.participantId, command.displayName, now),

@@ -37,6 +37,8 @@ data class GameSettings(
     val disclosure: DisclosurePolicy = DisclosurePolicy.TEAM_TOTAL,
     /** 体験シナリオから作った設定なら、その識別子（US7.1）。旧いイベントには無く、null として読む。 */
     val scenario: ScenarioId? = null,
+    /** みんなで体験の、人のいない立場の自動プレイヤーの方針（US7.2。開始時に使う）。旧いイベントには無く、null として読む。 */
+    val autoPolicy: AutoPlayerPolicy? = null,
 ) {
     fun simulation(): SimulationSettings = SimulationSettings(finalWeek, demand, costPolicy)
 
@@ -222,6 +224,30 @@ sealed interface GameCommand : Command {
         val expiresAt: Instant,
     ) : GameCommand
 
+    /**
+     * みんなで体験する部屋を作る（US7.2）。シナリオの設定で準備中のゲームを作り、一次卸を中継にし、観戦用の招待を同時に出す。
+     * 作成者は進行役。人のいない立場は、開始時に [autoPolicy] の自動プレイヤーになる。招待コードの値は境界が作る。
+     */
+    data class CreateExperienceRoom(
+        override val actor: Actor,
+        override val at: Instant,
+        val gameId: GameId,
+        val joinCode: JoinCode,
+        val autoPolicy: AutoPlayerPolicy,
+        val retentionDays: RetentionDays,
+        val facilitatorCredentialExpiresAt: Instant,
+        val invitationId: InvitationId,
+        val invitationExpiresAt: Instant,
+        val scenario: ScenarioId = ScenarioId.LOVERS_BEER,
+    ) : GameCommand
+
+    /** 体験のゲームの参加者が、準備中に自分の立場（役割）を選ぶ（AC7.2.1）。体験でないゲームは、進行役が割り当てる。 */
+    data class ChooseRole(
+        override val actor: Actor,
+        override val at: Instant,
+        val role: Role,
+    ) : GameCommand
+
     /** 有効な復帰資格の持ち主（[actor] は [subject] 自身）が復帰する。復帰資格の期限を [credentialExpiresAt] へ更新する。 */
     @Term("復帰", "切断や再起動のあとに、有効な復帰資格で、同じゲーム・同じ役割へ戻ること。新しいブラウザセッションを発行し、復帰資格の期限を新しくする", "AC3.2.1、AC3.2.4")
     data class RecoverParticipation(
@@ -385,6 +411,12 @@ sealed interface GameError : DomainError {
         override val category: ErrorCategory = ErrorCategory.RuleViolation
     }
 
+    /** みんなで体験の部屋を、人の立場が 1 つも無いまま開始しようとした（AC7.2.2）。 */
+    data object NoHumanRoleInExperience : GameError {
+        override val code: String = "game.no_human_role_in_experience"
+        override val category: ErrorCategory = ErrorCategory.RuleViolation
+    }
+
     /** すでに失効した資格を、もう一度失効させようとした。 */
     data object CredentialAlreadyRevoked : GameError {
         override val code: String = "game.credential_already_revoked"
@@ -412,26 +444,12 @@ private fun decideAssign(
     either {
         val data = state.preparingData().bind()
         ensure(command.actor.isFacilitatorOf(data.gameId)) { GameError.Forbidden("割り当ては進行役だけができる") }
+        ensurePlayable(data, command.role)
         val previous =
             ensureNotNull(data.participants[command.participantId]) {
                 GameError.ParticipantNotFound(command.participantId)
             }.role
-        when (previous) {
-            command.role -> {
-                emptyList()
-            }
-
-            null -> {
-                listOf(GameEvent.RoleAssigned(command.participantId, command.role))
-            }
-
-            else -> {
-                listOf(
-                    GameEvent.RoleUnassigned(command.participantId, previous),
-                    GameEvent.RoleAssigned(command.participantId, command.role),
-                )
-            }
-        }
+        reassignEvents(command.participantId, previous, command.role)
     }
 
 /** 作成・参加・役割の割り当ての規則は、すべてここに集まる（evolve は事実を採用するだけで、規則を持たない）。 */
@@ -462,6 +480,14 @@ fun decideGame(
 
             is GameCommand.AssignRole -> {
                 decideAssign(state, command).bind()
+            }
+
+            is GameCommand.CreateExperienceRoom -> {
+                decideCreateRoom(state, command).bind()
+            }
+
+            is GameCommand.ChooseRole -> {
+                decideChooseRole(state, command).bind()
             }
 
             is GameCommand.InviteObserver -> {

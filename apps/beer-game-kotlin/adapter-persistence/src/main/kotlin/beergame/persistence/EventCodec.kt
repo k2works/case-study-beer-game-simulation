@@ -201,6 +201,10 @@ object EventCodec {
                 json.decodeFromString(RoleHolderReplacedDto.serializer(), payloadJson).toRoleHolderReplaced()
             }
 
+            "RoleSwitchedToAuto" -> {
+                json.decodeFromString(RoleSwitchedToAutoDto.serializer(), payloadJson).toRoleSwitchedToAuto()
+            }
+
             else -> {
                 null
             }

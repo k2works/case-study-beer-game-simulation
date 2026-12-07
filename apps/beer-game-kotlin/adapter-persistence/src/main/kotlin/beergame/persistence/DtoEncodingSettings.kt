@@ -18,6 +18,7 @@ internal fun GameSettings.toDto() =
         commitMode.name,
         conditionsDto(),
         scenario?.name,
+        autoPolicy?.toDto(),
     )
 
 internal fun AutoPlayerPolicy.toDto(): AutoPlayerPolicyDto =

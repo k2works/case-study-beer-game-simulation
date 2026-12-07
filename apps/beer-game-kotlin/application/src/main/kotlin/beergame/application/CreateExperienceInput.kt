@@ -59,7 +59,7 @@ suspend fun Ports.createExperience(
                 issued = { player.session.credential },
                 recovery = { _, _ -> player.recovery.credential },
             )
-        runCommand(request, facilitator.credential) { tx, ctx ->
+        runCommand(request, { facilitator.credential }) { tx, ctx ->
             val command =
                 CreateExperience(
                     ctx.actor,

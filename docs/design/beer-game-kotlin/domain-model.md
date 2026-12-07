@@ -762,7 +762,7 @@ sealed interface RetentionEvent  { /* DeletionStarted, DeletionFailed, DeletionC
 | EV-G10 | `ParticipationRecovered` | `RecoverParticipation`。有効な復帰資格 | `subject`（FACILITATOR / PARTICIPANT）、`credentialExpiresAt`（復帰資格を更新した新しい期限） |
 | EV-G11 | `GameStarted` | `StartGame`。進行役、準備中、各役割に 1 人以上 | `gameId` |
 | EV-G12 | `ParticipantReplaced`（**提案。ゲート 3.5 で人が確認する**） | `AssignRole`（開始後の入れ替え）。進行役、開始後、旧担当者ごとに 1 件。`CredentialRevoked`（同じ参加者）と同じ追記 | `participantId`（外れた旧担当者）、`role`（外れた役割）、`replacedBy`（引き継いだ新担当者の `participantId`） |
-| EV-G13 | `AutoPlayerAssigned` | `CreateExperience`（体験。B17）。人の立場以外の役割ごとに 1 件。一次卸は常に `PassThrough` | `role`、`policy`（`PassThrough`、または `RestoreInventory` の `target`・`adjustPercent`） |
+| EV-G13 | `AutoPlayerAssigned` | `CreateExperience`（体験。B17）。人の立場以外の役割ごとに 1 件。一次卸は常に `PassThrough`。みんなで体験（B18）では、`CreateExperienceRoom` で一次卸の 1 件、`StartGame` で人のいない立場ごとに 1 件 | `role`、`policy`（`PassThrough`、または `RestoreInventory` の `target`・`adjustPercent`） |
 
 ### session ストリーム
 
@@ -779,6 +779,7 @@ sealed interface RetentionEvent  { /* DeletionStarted, DeletionFailed, DeletionC
 
 | EV-S09 | `RoleHolderReplaced`（**提案。ゲート 3.5 で人が確認する**） | `AssignRole`（開始後の入れ替え。`game` の `ParticipantReplaced` などと同一トランザクション）。進行中または一時停止中 | `role`、`removed`（外れた旧担当者の `Set<ParticipantId>`）、`added`（新担当者の `ParticipantId`）。`SessionData.assignments[role]` を更新する |
 | EV-S10 | `CommitModeChanged`（**B8 の提案。人の確認待ち**） | `SetCommitMode`（進行役。進行中または一時停止中） | `commitMode`（`MANUAL`／`AUTO`）。`SessionData.commitMode` を更新する。有効にしたとき、進行中で 4 役割がそろっていれば、同じ追記で `WeekCommitted`（`AUTO`）を足す |
+| EV-S11 | `RoleSwitchedToAuto` | `SwitchRoleToAuto`（体験。B18）。進行役、体験のゲーム、進行中または一時停止中、人の立場で最後の 1 つではない。残りの人の入力がそろっていれば、同じ追記で `WeekCommitted`（`AUTO`）を足す | `role`、`policy`（設定の `autoPolicy`）、`fromWeek`（その週の確定から自動の発注を使う。切り替えの履歴の正本） |
 
 `RoleWeekResult` は、受注（需要）、出荷、発注、週末在庫、週末受注残、週次費用、累積費用を持ちます。`WeekCommitted` は 1 件で、1 週の事実のすべてを含みます。
 
@@ -842,7 +843,7 @@ fun Projection.replay(events: List<EventEnvelope<DomainEvent>>): List<RowChange>
 
 ## 体験シミュレーション（追加の設計。提案）
 
-『学習する組織』第 3 章の物語を、小売業者・卸売業者・ビール工場の立場で体験する機能のドメインの設計です（要件: [要件定義](../../requirements/beer-game-ts/requirements_definition.md) の FR-19〜FR-23、BR-18〜BR-23。ストーリー: [US7.1〜US7.5](../../requirements/beer-game-ts/user_story.md)。画面: [UI 設計](./ui-design.md) の「体験シミュレーションの画面」）。**本節は設計の提案です。B17（一人で体験。2026-12-06）で一部を実装しました（下の「B17 での実装」）。それ以外は未実装です。** 用語は実装時に `@Term` を付け、生成の用語集へ載せます。
+『学習する組織』第 3 章の物語を、小売業者・卸売業者・ビール工場の立場で体験する機能のドメインの設計です（要件: [要件定義](../../requirements/beer-game-ts/requirements_definition.md) の FR-19〜FR-23、BR-18〜BR-23。ストーリー: [US7.1〜US7.5](../../requirements/beer-game-ts/user_story.md)。画面: [UI 設計](./ui-design.md) の「体験シミュレーションの画面」）。**本節は設計の提案です。B17（一人で体験。2026-12-06）と B18（みんなで体験。2026-12-07）で一部を実装しました（下の「B17 での実装」「B18 での実装」）。それ以外は未実装です。** 用語は実装時に `@Term` を付け、生成の用語集へ載せます。
 
 ### B17 での実装（提案との違い）
 
@@ -854,6 +855,17 @@ fun Projection.replay(events: List<EventEnvelope<DomainEvent>>): List<RowChange>
 | 自動の発注 | 確定のときに計算 | 提案どおり。`completeDecisions()` で自動の役割を埋める。週ごとのイベントは出さない。`WeekCommitted.decisionSources` は**未実装**（B20 で検討） | — |
 | シナリオの ID | `GameCreated.settings` に持つ | 提案どおり（`GameSettings.scenario`）。**投影は ID を持たず、`SCENARIO` から導く**（[データモデル](./data-model.md) の V009） | シナリオが 1 つだけの間は、列を足す利点が無い |
 | 資格 | — | 体験者に参加者のブラウザセッションと復帰資格、進行役に**復帰資格だけ**（応答の本文で一度だけ）。進行役の操作は、復帰で得たセッションで行う | 一人の体験の画面は参加者として動く（判断項目 7） |
+
+### B18 での実装（提案との違い）
+
+| 項目 | 提案 | 実装（B18） | 理由 |
+| :--- | :--- | :--- | :--- |
+| 部屋の作成 | `POST /experiences` で一人・みんなを作る | 提案どおり（`mode: TOGETHER`）。`GameCommand.CreateExperienceRoom` が `GameCreated`（設定に `autoPolicy`）・一次卸の `AutoPlayerAssigned`・観戦用の `ObserverInvited` を 1 回で出す。作成者は進行役 | 観戦の招待（B9）と自動の割り当て（B17）の既存のイベントで足りた |
+| 立場の選択 | — | 参加者本人の `GameCommand.ChooseRole`（`PUT /games/{id}/my-role`）。一次卸は選べない（`ensurePlayable`）。体験でないゲームの割り当ては、従来どおり進行役 | 体験では進行役を待たずに選べるようにする（AC7.2.1）。付け替えの規則は D9 と共有（`reassignEvents`） |
+| 開始時の自動 | `Seat` を `Auto` に | `StartGame` で、人のいない立場ごとに `AutoPlayerAssigned` を足してから `GameStarted`。人の立場が 1 つも無ければ `game.no_human_role_in_experience` | 開始の判定（4 役割がそろう）を変えずに済む |
+| 途中の切り替え | 提案-S1 `RoleSwitchedToAuto` | EV-S11 として実装。**ペイロードに切り替え後の `autoRoles` の全体を持つ**。最後の人の立場は切り替えない（`session.last_human_role`）。切り替えた立場への保存は `session.role_is_auto` | 投影は他の行を読まない純粋関数なので、`auto_roles` を 1 件のイベントから書けるようにした。全員が自動になると誰も進められない |
+| 待っている立場 | `GET /experience` で返す | **`GET /sessions/{id}/state`（参加者）の `waitingRoles`**。`GET /experience` は手がかり（B21）と一緒に作る | 待っている立場は、週の入力の状況と同じ読み取りに属する |
+| 一人で体験の `autoPolicy` | 一人の体験も記録する | **記録しない（`null`）** | 一人の体験は開始時に方針を使い切り、記録する読み手がいない。既存のイベントの形を変えないため |
 
 **方針: 中核（`simulateWeek` と 4 役割の `RoleMap`）を変えない。** 体験は、既存の Game・Session 集約の上に、(1) シナリオという設定の種別、(2) 人のいない役割を埋める自動プレイヤー、(3) 読み取り側の物語の付加情報（手がかり、書籍の参考値）を足して実現します。3 段のチェーンにしない理由は D12 を参照してください。
 
@@ -924,7 +936,7 @@ fun autoOrder(policy: AutoPlayerPolicy, view: RoleView): Quantity = TODO()
 | 仮 ID | イベント | 発生条件（コマンド） | ペイロード |
 | :--- | :--- | :--- | :--- |
 | 提案-G1（B17 で EV-G13 として実装） | `AutoPlayerAssigned` | `CreateExperience`、または みんなで体験の `StartGame`（人のいない役割ごと） | `role`、`policy` |
-| 提案-S1 | `RoleSwitchedToAuto` | `SwitchRoleToAuto`。作成者、進行中または一時停止中、`Humans` の役割 | `role`、`policy`、`fromWeek` |
+| 提案-S1（B18 で EV-S11 として実装） | `RoleSwitchedToAuto` | `SwitchRoleToAuto`。作成者、進行中または一時停止中、`Humans` の役割 | `role`、`policy`、`fromWeek` |
 | （変更）EV-G01 | `GameCreated` | `CreateExperience` でも出す | `settings.kind` に `Scenario(id)`、`settings.experience`（手がかりの有無、公開範囲） |
 | （変更）EV-S08 | `WeekCommitted` | 体験では、`Humans` の役割がそろったとき | `decisionSources` を追加 |
 
@@ -933,7 +945,8 @@ fun autoOrder(policy: AutoPlayerPolicy, view: RoleView): Quantity = TODO()
 | メソッドとパス | 用途 | 対応 |
 | :--- | :--- | :--- |
 | `POST /api/v1/experiences` | 体験を作る（一人で・みんなで）。一人なら開始済みで返す | US7.1、US7.2 |
-| `GET /api/v1/games/{id}/experience` | シナリオの説明、自分の立場、今週の手がかり（自分の立場の分だけ）、待っている立場の名前 | US7.2、US7.3 |
+| `GET /api/v1/games/{id}/experience` | シナリオの説明、自分の立場、今週の手がかり（自分の立場の分だけ）。**待っている立場の名前は、B18 で `GET /sessions/{id}/state` の `waitingRoles` に実装した。本経路は B21（手がかり）で作る** | US7.3 |
+| `PUT /api/v1/games/{id}/my-role`（B18 で追加） | 参加者が自分の立場を選ぶ（`chooseRole`） | US7.2 |
 | `PUT /api/v1/sessions/{sessionId}/decisions`（既存） | 既存の保存の本文に、任意の `note`（判断メモ）を足す | US7.3 |
 | `POST /api/v1/sessions/{sessionId}/roles/{role}/auto` | 役割を自動に切り替える（作成者） | US7.2 |
 | `GET /api/v1/games/{id}/spectate` | 観戦の盤面（公開範囲に応じて、役割別の値か、チーム合計）。既存の `GET /games/{gameId}/observation` を広げる案もある（実装時に選ぶ） | US7.4 |

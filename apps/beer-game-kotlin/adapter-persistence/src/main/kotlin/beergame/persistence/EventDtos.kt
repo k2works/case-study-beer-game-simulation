@@ -43,6 +43,9 @@ internal data class SettingsDto(
     /** 体験シナリオ（B17）。シナリオでなければ書かない（過去のイベントはそのまま読める）。 */
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     val scenario: String? = null,
+    /** みんなで体験の、人のいない立場の自動プレイヤーの方針（B18）。無ければ書かない（過去のイベントはそのまま読める）。 */
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val autoPolicy: AutoPlayerPolicyDto? = null,
 )
 
 /** 自動プレイヤーの方針（B17）。`kind` は PASS_THROUGH か RESTORE_INVENTORY（`target`・`adjustPercent` を持つ）。 */
@@ -224,6 +227,15 @@ internal data class RoleHolderReplacedDto(
     val role: String,
     val removed: List<String>,
     val added: String,
+)
+
+@Serializable
+@SerialName("RoleSwitchedToAuto")
+internal data class RoleSwitchedToAutoDto(
+    val role: String,
+    val policy: AutoPlayerPolicyDto,
+    val fromWeek: Int,
+    val autoRoles: List<AutoRoleDto>,
 )
 
 @Serializable

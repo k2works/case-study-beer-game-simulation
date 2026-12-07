@@ -17,6 +17,7 @@ import io.kotest.matchers.string.shouldContain
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.server.testing.ApplicationTestBuilder
+import kotlinx.serialization.json.jsonPrimitive
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.atomic.AtomicBoolean
@@ -271,6 +272,27 @@ private suspend fun ContractClient.experiencePhase() {
     expect(200, get("/sessions/$gameId/state", player))
     val facilitator = expect(200, recover(gameId, code = body.str("facilitatorRecoveryCode"))).credential()
     expect(200, get("/sessions/$gameId/state", facilitator))
+    togetherPhase()
+}
+
+/** B18 のみんなで体験: 部屋の作成、立場の選択（一次卸は選べない）、開始、自動への切り替え（最後の人の立場は切り替えられない）。 */
+private suspend fun ContractClient.togetherPhase() {
+    expect(422, post("/experiences", """{"mode":"ALONE","autoPolicy":"PASS_THROUGH"}"""))
+    val waiting = room(chooseRoles = false)
+    val retailer = waiting.players.getValue("RETAILER")
+    expect(422, put("/games/${waiting.id}/my-role", """{"role":"DISTRIBUTOR"}""", retailer))
+    expect(403, put("/games/${waiting.id}/my-role", """{"role":"RETAILER"}""", waiting.facilitator))
+    expect(200, put("/games/${waiting.id}/my-role", """{"role":"RETAILER"}""", retailer))
+    val created = expect(201, post("/experiences", TOGETHER_EXPERIENCE)).body()
+    created.str("invitationCode").isNotBlank() shouldBe true
+    val running = room(start = true)
+    val auto = "/sessions/${running.id}/roles"
+    expect(403, post("$auto/WHOLESALER/auto", cookie = running.players.getValue("RETAILER")))
+    expect(422, post("$auto/DISTRIBUTOR/auto", cookie = running.facilitator))
+    expect(200, post("$auto/WHOLESALER/auto", cookie = running.facilitator))
+    expect(422, post("$auto/RETAILER/auto", cookie = running.facilitator))
+    val state = expect(200, get("/sessions/${running.id}/state", running.players.getValue("RETAILER"))).body()
+    state.array("waitingRoles").map { it.jsonPrimitive.content } shouldBe listOf("RETAILER")
 }
 
 private const val FINAL_WEEK = 3
@@ -462,6 +484,9 @@ class ApiContractSpec :
                         val subject = subjectBody(game.players.getValue("RETAILER").participantId)
                         c.expect(200, post("/games/${game.id}/credentials/revoke", subject, game.facilitator))
                     }
+                // 体験の部屋: 立場を選んでいない参加者の選択と、開始済みの部屋の自動への切り替え
+                val waitingRoom = c.room(chooseRoles = false)
+                val runningRoom = c.room(start = true)
                 broken.set(true)
                 val needsState =
                     setOf(
@@ -472,7 +497,14 @@ class ApiContractSpec :
                         "setCommitMode",
                         "submitProxyDecision",
                         "reissueCredential",
+                        "chooseRole",
+                        "switchRoleToAuto",
                     )
+                val roomRequests =
+                    roomRequests(waitingRoom.id, waitingRoom.facilitator, waitingRoom.players.getValue("RETAILER"))
+                        .filter { it.operationId == "chooseRole" } +
+                        roomRequests(runningRoom.id, runningRoom.facilitator, runningRoom.players.getValue("RETAILER"))
+                            .filter { it.operationId == "switchRoleToAuto" }
                 val requests =
                     operationRequests(prepared).filter { it.operationId !in needsState } +
                         operationRequests(started).filter {
@@ -481,7 +513,8 @@ class ApiContractSpec :
                         } +
                         operationRequests(decided).filter { it.operationId == "commitWeek" } +
                         operationRequests(paused).filter { it.operationId == "resumeSession" } +
-                        operationRequests(revoked).filter { it.operationId == "reissueCredential" }
+                        operationRequests(revoked).filter { it.operationId == "reissueCredential" } +
+                        roomRequests
 
                 c.violationsOf(requests.filter { it.method != HttpMethod.Get }, 503).shouldBeEmpty()
             }

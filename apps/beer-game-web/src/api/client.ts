@@ -51,6 +51,10 @@ export interface ApiClient {
     /** 観察用の招待コードで、観察者として参加する。ブラウザセッションは Set-Cookie で発行される（復帰資格は無い）。 */
     joinAsObserver(request: JoinObserverRequest): Promise<JoinObserverResponse>;
     assignRole(gameId: string, participantId: string, role: Role): Promise<CommandResponse>;
+    /** 体験のゲームの参加者が、準備中に自分の立場を選ぶ（みんなで体験。B18）。一次卸は選べない。 */
+    chooseRole(gameId: string, role: Role): Promise<CommandResponse>;
+    /** 進行役（部屋の作成者）。人の立場を、その週から自動プレイヤーに切り替える（B18。取り消さない）。 */
+    switchRoleToAuto(sessionId: string, role: Role): Promise<CommandResponse>;
     joinGame(request: JoinGameRequest): Promise<JoinResponse>;
     /**
      * 開発用。応答の Cookie を受け取らずに参加する（credentials: omit）。進行役のブラウザで参加者を作っても、
@@ -262,6 +266,14 @@ export function createHttpApiClient(options: HttpApiClientOptions = {}): ApiClie
                 await command('PUT', `/games/${gameId}/participants/${participantId}/role`, {
                     role,
                 }),
+            );
+        },
+        async chooseRole(gameId, role) {
+            return commandResponse(await command('PUT', `/games/${gameId}/my-role`, { role }));
+        },
+        async switchRoleToAuto(sessionId, role) {
+            return commandResponse(
+                await command('POST', `/sessions/${sessionId}/roles/${role}/auto`, undefined),
             );
         },
         async joinGame(request) {

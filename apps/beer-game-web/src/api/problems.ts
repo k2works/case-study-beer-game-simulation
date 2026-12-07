@@ -32,6 +32,10 @@ const TEXTS: Record<ErrorCode, string | null> = {
     'game.role_not_playable_in_scenario': '一次卸は自動で進むため、立場として選べません。',
     'session.role_is_auto': 'この立場は自動で進むため、代わりに入力できません。',
     'session.scenario_requires_auto_commit': '体験のゲームは、自動確定のまま進みます。',
+    // みんなで体験（B18）
+    'game.no_human_role_in_experience':
+        '人の立場が 1 つもありません。参加者が立場を選んでから開始してください。',
+    'session.last_human_role': '最後の人の立場は、自動に切り替えられません。',
     'session.incomplete_decisions': null,
     'game.invitation_invalid': null, // 送った資格の種類から選ぶので、下で組み立てる
     // 設計書に文言が無い。受付の終了という理由（Gherkin AC1.2.2）を示す仮置き

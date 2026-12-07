@@ -280,5 +280,5 @@ suspend fun Ports.commitWeek(
 
 private const val SCOPE_JOIN = "join"
 private const val SCOPE_START = "start"
-private const val STATUS_OK = 200
+internal const val STATUS_OK = 200
 internal const val STATUS_CREATED = 201

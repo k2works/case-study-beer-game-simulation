@@ -91,6 +91,10 @@ internal fun Snapshot.toSessionStateJson(): JsonObject =
                 current.status?.let { put("roleStatus", roleStatusJson(it)) }
                 // 同じ役割の共同担当（自分を含む）。役割が無い参加者には付けない
                 if (current.role != null) put("coHolders", JsonArray(current.coHolders.map(::coHolderJson)))
+                // 体験のゲームだけ: 入力を待っている人の立場の名前（値は含めない。AC7.2.3）
+                current.waitingRoles?.let { roles ->
+                    put("waitingRoles", JsonArray(roles.map { JsonPrimitive(it.name) }))
+                }
             }
 
             is SnapshotView.Facilitator -> {

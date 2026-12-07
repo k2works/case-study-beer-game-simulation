@@ -8,4 +8,7 @@
 export const PENDING_OPERATIONS: ReadonlySet<string> = new Set([
   // B17（Kotlin 版）の一人で体験。TS 版は未実装（CI の e2e は @US7.1 を除外している。消すときは .github/workflows/beer-game-ts.yml の除外も消す）
   'createExperience',
+  // B18（Kotlin 版）のみんなで体験。TS 版は未実装（CI の e2e は @US7.2 も除外している）
+  'chooseRole',
+  'switchRoleToAuto',
 ]);

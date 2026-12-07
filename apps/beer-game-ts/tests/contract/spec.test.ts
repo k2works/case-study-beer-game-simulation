@@ -13,9 +13,9 @@ describe('共有する API の契約の読み込み', () => {
     expect(BASE_PATH).toBe('/api/v1');
   });
 
-  it('契約の操作は 26 件で、operationId は重複しない', () => {
+  it('契約の操作は 28 件で、operationId は重複しない', () => {
     const ids = operations().map((o) => o.operationId);
-    expect(ids).toHaveLength(26);
+    expect(ids).toHaveLength(28);
     expect(new Set(ids).size).toBe(ids.length);
   });
 

@@ -196,5 +196,4 @@ private suspend fun Ports.runRecovery(
         }
     }
 
-private const val STATUS_OK = 200
 private const val SCOPE_RECOVER = "recover"

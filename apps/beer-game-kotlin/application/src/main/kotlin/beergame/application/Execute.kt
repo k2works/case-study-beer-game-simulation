@@ -122,8 +122,8 @@ internal tailrec suspend fun <A> withAppendRetry(
 )
 internal suspend fun Ports.runCommand(
     request: CommandRequest,
-    /** 進行役の復帰資格（一人で体験の作成だけ。US7.1）。応答と冪等記録に含める。 */
-    facilitatorRecovery: IssuedCredential? = null,
+    /** 応答で一度だけ示す追加の資格（体験の作成だけ。[CommandOutcome.extra]）。コマンドの時刻を受け取る。応答と冪等記録に含める。 */
+    extra: (Instant) -> IssuedCredential? = { null },
     handle: suspend (Tx, Ctx) -> Either<AppFailure, Versions>,
 ): Either<AppFailure, CommandOutcome> {
     val gameId = request.operation.gameId
@@ -151,7 +151,7 @@ internal suspend fun Ports.runCommand(
                             versions,
                             request.issued(actor),
                             request.recovery(actor, at),
-                            facilitatorRecovery,
+                            extra(at),
                         )
                     val response =
                         StoredResponse(

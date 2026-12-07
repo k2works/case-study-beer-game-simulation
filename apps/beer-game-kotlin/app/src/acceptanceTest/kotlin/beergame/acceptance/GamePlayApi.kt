@@ -153,6 +153,23 @@ class GamePlayApi(
         """{"perspective":"$perspective"${policy?.let { ",\"autoPolicy\":\"$it\"" } ?: ""}}""",
     )
 
+    /** みんなで体験する部屋を作る（US7.2）。作成者は進行役のブラウザセッションを受け取る。 */
+    fun createRoom(policy: String) = post("/experiences", """{"mode":"TOGETHER","autoPolicy":"$policy"}""")
+
+    /** 参加者が、体験のゲームで自分の立場（役割）を選ぶ（US7.2）。 */
+    fun chooseRole(
+        gameId: String,
+        role: String,
+        cookie: String?,
+    ) = put("/games/$gameId/my-role", """{"role":"$role"}""", cookie)
+
+    /** 作成者（進行役）が、役割を自動プレイヤーに切り替える（AC7.2.6）。 */
+    fun switchRoleToAuto(
+        gameId: String,
+        role: Role,
+        cookie: String?,
+    ) = post("/sessions/$gameId/roles/${role.apiName}/auto", cookie = cookie)
+
     fun gameState(
         gameId: String,
         cookie: String?,

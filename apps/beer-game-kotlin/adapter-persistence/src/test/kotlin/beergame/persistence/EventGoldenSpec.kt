@@ -186,6 +186,17 @@ internal val GOLDEN: List<Triple<String, DomainEvent, String>> =
                 """"wholesaler":$OTHER_NEXT_JSON,"retailer":$RETAILER_NEXT_JSON},"contributors":4}""",
         ),
         Triple("SessionEnded", SessionEvent.SessionEnded(EndReason.FINAL_WEEK), """{"reason":"FINAL_WEEK"}"""),
+        Triple(
+            "RoleSwitchedToAuto",
+            SessionEvent.RoleSwitchedToAuto(
+                Role.WHOLESALER,
+                AutoPlayerPolicy.PassThrough,
+                Week.FIRST,
+                mapOf(Role.WHOLESALER to AutoPlayerPolicy.PassThrough),
+            ),
+            """{"role":"WHOLESALER","policy":{"kind":"PASS_THROUGH"},"fromWeek":1,""" +
+                """"autoRoles":[{"role":"WHOLESALER","policy":{"kind":"PASS_THROUGH"}}]}""",
+        ),
     )
 
 /**
