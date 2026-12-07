@@ -43,6 +43,9 @@ export type AutoPlayerPolicy = Schemas['AutoPlayerPolicy'];
 
 export type CreateExperienceRequest = Schemas['CreateExperienceRequest'];
 
+/** みんなで体験の部屋の観戦の公開範囲（B19）。チーム合計のみ（既定）か、全立場を見せる。 */
+export type ExperienceDisclosure = Schemas['ExperienceDisclosure'];
+
 /** 一人で体験の作成の応答。ゲームの ID と、進行役の復帰コード（一度だけ）を返す。体験者の資格は Set-Cookie。 */
 export type CreateExperienceResponse = Schemas['CreateExperienceResponse'];
 

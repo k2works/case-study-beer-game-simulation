@@ -8,9 +8,13 @@ import beergame.application.ObserverView
 import beergame.application.Review
 import beergame.application.Snapshot
 import beergame.application.SnapshotView
+import beergame.application.Spectate
+import beergame.application.SpectateOrder
+import beergame.application.SpectateRole
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -110,4 +114,31 @@ internal fun Observation.toObservationJson(): JsonObject =
             },
         )
         put("versions", versions.toJson())
+        spectate?.let { putSpectate(it) }
+    }
+
+/**
+ * 観戦（B19。公開範囲が全立場を見せるときだけ）。役割別の在庫・受注残・自分が出した発注、発注の推移、入力済みの立場の名前。
+ * 受けた注文と入荷は、型（[Spectate]）に無いので出せない。
+ */
+private fun JsonObjectBuilder.putSpectate(spectate: Spectate) {
+    put("roles", JsonArray(spectate.roles.map(::spectateRoleJson)))
+    put("history", JsonArray(spectate.history.map(::spectateOrderJson)))
+    put("submittedRoles", JsonArray(spectate.submittedRoles.map { JsonPrimitive(it.name) }))
+}
+
+private fun spectateRoleJson(role: SpectateRole): JsonObject =
+    buildJsonObject {
+        put("role", role.role.name)
+        put("auto", role.auto)
+        put("inventory", role.inventory)
+        put("backlog", role.backlog)
+        role.lastOrder?.let { put("lastOrder", it) }
+    }
+
+private fun spectateOrderJson(order: SpectateOrder): JsonObject =
+    buildJsonObject {
+        put("week", order.week)
+        put("role", order.role.name)
+        put("order", order.order)
     }

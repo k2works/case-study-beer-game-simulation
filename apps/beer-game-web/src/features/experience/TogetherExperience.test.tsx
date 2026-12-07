@@ -63,12 +63,43 @@ describe('S12 体験の入口: みんなで体験する部屋を作る', () => {
         expect(createExperience).toHaveBeenCalledWith({
             mode: 'TOGETHER',
             autoPolicy: 'PASS_THROUGH',
+            disclosure: 'TEAM_TOTAL',
         });
         expect(
             await screen.findByRole('heading', { name: 'みんなで体験するロビー' }),
         ).toBeInTheDocument();
         expect(screen.getByText('ABCDEFGH2345')).toBeInTheDocument();
         expect(screen.getByText('INVITE-1234')).toBeInTheDocument();
+    });
+
+    it('観戦の公開範囲（既定はチーム合計のみ）を選べ、「全立場を見せる」を選ぶとその値で部屋を作る（B19）', async () => {
+        const createExperience = vi.fn(() =>
+            Promise.resolve({
+                gameId: GAME_ID,
+                facilitatorRecoveryCode: 'RC-1',
+                invitationCode: 'INVITE-1234',
+                versions: versions(null, 3),
+            }),
+        );
+        renderApp(
+            fakeApi({
+                createExperience,
+                getLobby: () =>
+                    Promise.resolve(lobby({ settingsKind: 'SCENARIO', commitMode: 'AUTO' })),
+            }),
+            '/experience',
+        );
+
+        const group = await screen.findByRole('radiogroup', { name: '観戦の公開範囲' });
+        expect(within(group).getByRole('radio', { name: /チーム合計のみ/ })).toBeChecked();
+        await userEvent.click(within(group).getByRole('radio', { name: /全立場を見せる/ }));
+        await userEvent.click(screen.getByRole('button', { name: 'みんなで体験する部屋を作る' }));
+
+        expect(createExperience).toHaveBeenCalledWith({
+            mode: 'TOGETHER',
+            autoPolicy: 'RESTORE_INVENTORY',
+            disclosure: 'ALL_ROLES_LIVE',
+        });
     });
 });
 

@@ -148,13 +148,21 @@ class GamePlayApi(
     fun createExperience(
         perspective: String,
         policy: String?,
+        disclosure: String? = null,
     ) = post(
         "/experiences",
-        """{"perspective":"$perspective"${policy?.let { ",\"autoPolicy\":\"$it\"" } ?: ""}}""",
+        """{"perspective":"$perspective"${policy?.let { ",\"autoPolicy\":\"$it\"" } ?: ""}""" +
+            """${disclosure?.let { ",\"disclosure\":\"$it\"" } ?: ""}}""",
     )
 
     /** みんなで体験する部屋を作る（US7.2）。作成者は進行役のブラウザセッションを受け取る。 */
-    fun createRoom(policy: String) = post("/experiences", """{"mode":"TOGETHER","autoPolicy":"$policy"}""")
+    fun createRoom(
+        policy: String,
+        disclosure: String? = null,
+    ) = post(
+        "/experiences",
+        """{"mode":"TOGETHER","autoPolicy":"$policy"${disclosure?.let { ",\"disclosure\":\"$it\"" } ?: ""}}""",
+    )
 
     /** 参加者が、体験のゲームで自分の立場（役割）を選ぶ（US7.2）。 */
     fun chooseRole(

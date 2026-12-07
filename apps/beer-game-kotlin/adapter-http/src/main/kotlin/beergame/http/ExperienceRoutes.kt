@@ -13,6 +13,7 @@ import beergame.application.createExperience
 import beergame.application.createExperienceRoom
 import beergame.application.switchRoleToAuto
 import beergame.domain.AutoPlayerPolicy
+import beergame.domain.ExperienceDisclosure
 import beergame.domain.GameId
 import beergame.domain.Role
 import io.ktor.http.HttpStatusCode
@@ -112,9 +113,15 @@ internal fun parseCreateExperience(body: ByteArray): Either<Problem, ExperienceR
         collect {
             when (obj.mode().bind()) {
                 MODE_TOGETHER -> {
-                    ExperienceRequest.Together(
-                        CreateExperienceRoomInput(obj.autoPolicy().bind(), DEFAULT_RETENTION_DAYS),
-                    )
+                    zipOrAccumulate(
+                        ::combine,
+                        { obj.autoPolicy().bind() },
+                        { obj.disclosure().bind() },
+                    ) { policy, disclosure ->
+                        ExperienceRequest.Together(
+                            CreateExperienceRoomInput(policy, DEFAULT_RETENTION_DAYS, disclosure),
+                        )
+                    }
                 }
 
                 else -> {
@@ -122,7 +129,8 @@ internal fun parseCreateExperience(body: ByteArray): Either<Problem, ExperienceR
                         ::combine,
                         { obj.perspective().bind() },
                         { obj.autoPolicy().bind() },
-                    ) { perspective, policy ->
+                        { obj.noDisclosure().bind() },
+                    ) { perspective, policy, _ ->
                         ExperienceRequest.Solo(CreateExperienceInput(perspective, policy, DEFAULT_RETENTION_DAYS))
                     }
                 }
@@ -150,6 +158,27 @@ private fun JsonObject.perspective(): Either<FieldErrors, Role> =
                 "立場は、小売業者（RETAILER）・卸売業者（WHOLESALER）・ビール工場（FACTORY）から選んでください。",
             ).left()
     }
+
+/** 観戦の公開範囲（B19。みんなで体験だけ）。省略時はチーム合計のみ。契約の `ExperienceDisclosure`。 */
+private fun JsonObject.disclosure(): Either<FieldErrors, ExperienceDisclosure> =
+    optionalString(DISCLOSURE).flatMap { text ->
+        if (text == null) {
+            ExperienceDisclosure.TEAM_TOTAL.right()
+        } else {
+            ExperienceDisclosure.entries.firstOrNull { it.name == text }?.right()
+                ?: single(DISCLOSURE, "観戦の公開範囲は、チーム合計のみ（TEAM_TOTAL）か全立場を見せる（ALL_ROLES_LIVE）にしてください。").left()
+        }
+    }
+
+/** 一人で体験には観戦が無いので、公開範囲を受け付けない（AC7.4.5）。 */
+private fun JsonObject.noDisclosure(): Either<FieldErrors, Unit> =
+    if (containsKey(DISCLOSURE)) {
+        single(DISCLOSURE, "観戦の公開範囲は、みんなで体験（TOGETHER）のときだけ指定できます。").left()
+    } else {
+        Unit.right()
+    }
+
+private const val DISCLOSURE = "disclosure"
 
 private fun JsonObject.autoPolicy(): Either<FieldErrors, AutoPlayerPolicy> =
     string("autoPolicy").flatMap { text ->

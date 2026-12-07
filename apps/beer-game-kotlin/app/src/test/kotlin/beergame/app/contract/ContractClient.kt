@@ -209,10 +209,12 @@ internal class ContractClient(
     suspend fun room(
         chooseRoles: Boolean = true,
         start: Boolean = false,
+        body: String = TOGETHER_EXPERIENCE,
     ): Room {
-        val created = send(HttpMethod.Post, "/experiences", TOGETHER_EXPERIENCE)
+        val created = send(HttpMethod.Post, "/experiences", body)
         val facilitator = checkNotNull(created.credential()) { "作成者の資格が発行されていない: ${created.status}" }
-        val id = created.body().str("gameId")
+        val createdBody = created.body()
+        val id = createdBody.str("gameId")
         val joinCode = send(HttpMethod.Get, "/games/$id/state", cookie = facilitator).body().str("joinCode")
         val players =
             listOf("RETAILER", "WHOLESALER").associateWith { role ->
@@ -227,7 +229,7 @@ internal class ContractClient(
                 cookie
             }
         if (start) send(HttpMethod.Post, "/games/$id/start", cookie = facilitator)
-        return Room(id, facilitator, players)
+        return Room(id, facilitator, players, createdBody.str("invitationCode"))
     }
 
     suspend fun started(): PlayedGame =
@@ -257,9 +259,18 @@ internal const val IDEMPOTENCY_KEY = "Idempotency-Key"
 /** みんなで体験の部屋の作成の本文（B18。ほかの立場は在庫を戻す）。 */
 internal const val TOGETHER_EXPERIENCE = """{"mode":"TOGETHER","autoPolicy":"RESTORE_INVENTORY"}"""
 
-/** みんなで体験の部屋（B18）。[players] は、立場（役割）ごとの参加者の資格。 */
+/** 観戦の公開範囲「全立場を見せる」の部屋の作成の本文（B19）。 */
+internal const val LIVE_EXPERIENCE =
+    """{"mode":"TOGETHER","autoPolicy":"RESTORE_INVENTORY","disclosure":"ALL_ROLES_LIVE"}"""
+
+/** 一人で体験に観戦の公開範囲を付けた本文（B19。みんなで体験の部屋だけが選べるので 422）。 */
+internal const val SOLO_WITH_DISCLOSURE =
+    """{"perspective":"RETAILER","autoPolicy":"PASS_THROUGH","disclosure":"TEAM_TOTAL"}"""
+
+/** みんなで体験の部屋（B18）。[players] は、立場（役割）ごとの参加者の資格。[invitationCode] は観戦用の招待コード。 */
 internal class Room(
     val id: String,
     val facilitator: String,
     val players: Map<String, String>,
+    val invitationCode: String,
 )

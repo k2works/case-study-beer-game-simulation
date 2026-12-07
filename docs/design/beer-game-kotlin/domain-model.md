@@ -843,7 +843,7 @@ fun Projection.replay(events: List<EventEnvelope<DomainEvent>>): List<RowChange>
 
 ## 体験シミュレーション（追加の設計。提案）
 
-『学習する組織』第 3 章の物語を、小売業者・卸売業者・ビール工場の立場で体験する機能のドメインの設計です（要件: [要件定義](../../requirements/beer-game-ts/requirements_definition.md) の FR-19〜FR-23、BR-18〜BR-23。ストーリー: [US7.1〜US7.5](../../requirements/beer-game-ts/user_story.md)。画面: [UI 設計](./ui-design.md) の「体験シミュレーションの画面」）。**本節は設計の提案です。B17（一人で体験。2026-12-06）と B18（みんなで体験。2026-12-07）で一部を実装しました（下の「B17 での実装」「B18 での実装」）。それ以外は未実装です。** 用語は実装時に `@Term` を付け、生成の用語集へ載せます。
+『学習する組織』第 3 章の物語を、小売業者・卸売業者・ビール工場の立場で体験する機能のドメインの設計です（要件: [要件定義](../../requirements/beer-game-ts/requirements_definition.md) の FR-19〜FR-23、BR-18〜BR-23。ストーリー: [US7.1〜US7.5](../../requirements/beer-game-ts/user_story.md)。画面: [UI 設計](./ui-design.md) の「体験シミュレーションの画面」）。**本節は設計の提案です。B17（一人で体験。2026-12-06）と B18（みんなで体験。2026-12-07）、B19（観戦。2026-12-07）で一部を実装しました（下の「B17 での実装」「B18 での実装」「B19 での実装」）。それ以外は未実装です。** 用語は実装時に `@Term` を付け、生成の用語集へ載せます。
 
 ### B17 での実装（提案との違い）
 
@@ -866,6 +866,16 @@ fun Projection.replay(events: List<EventEnvelope<DomainEvent>>): List<RowChange>
 | 途中の切り替え | 提案-S1 `RoleSwitchedToAuto` | EV-S11 として実装。**ペイロードに切り替え後の `autoRoles` の全体を持つ**。最後の人の立場は切り替えない（`session.last_human_role`）。切り替えた立場への保存は `session.role_is_auto` | 投影は他の行を読まない純粋関数なので、`auto_roles` を 1 件のイベントから書けるようにした。全員が自動になると誰も進められない |
 | 待っている立場 | `GET /experience` で返す | **`GET /sessions/{id}/state`（参加者）の `waitingRoles`**。`GET /experience` は手がかり（B21）と一緒に作る | 待っている立場は、週の入力の状況と同じ読み取りに属する |
 | 一人で体験の `autoPolicy` | 一人の体験も記録する | **記録しない（`null`）** | 一人の体験は開始時に方針を使い切り、記録する読み手がいない。既存のイベントの形を変えないため |
+
+### B19 での実装（提案との違い）
+
+| 項目 | 提案 | 実装（B19） | 理由 |
+| :--- | :--- | :--- | :--- |
+| 公開範囲の検証 | `ValidationError.DisclosureRequiresScenario` | **型で表した。** みんなで体験の部屋の作成は `ExperienceDisclosure`（`TEAM_TOTAL` / `ALL_ROLES_LIVE`）だけを受け、カスタム条件は `ALL_ROLES_LIVE` を含まない一覧で検証する（既存の `DisclosureUnknown`）。新しいエラーは足していない | 選べる場所が部屋の作成だけなので、作れない組み合わせを値として持たせない方が単純 |
+| 開始後の変更（AC7.4.5） | 変えられない | 変える操作を作っていない。公開範囲は `GameCreated` の設定だけが決める | 操作が無ければ規則も要らない |
+| 観戦の盤面 | `GET /games/{id}/spectate` | **既存の `GET /games/{id}/observation` を広げた。** `ALL_ROLES_LIVE` のときだけ `roles`（在庫・受注残・直近の注文・自動か）、`history`（確定した週・立場ごとの自分の注文）、`submittedRoles`（入力済みの人の立場の名前）を足す | 権限（観察者と進行役）・版・定期的な取得を観察と共有できる。新しい操作・投影・スキーマの変更は要らなかった |
+| 需要を見せない（AC7.4.4） | 需要系列を返さない | 役割別の値に**受けた注文を含めない**（小売業者の受けた注文は需要そのもののため）。開示の関数が受けた注文に依存しないことを性質テストで固定した | 過去の週でも需要が分かってしまう |
+| 読み取りの元 | 役割別の週結果の読み取りモデル | ゲームの読み取りモデル（`ProjectedGame`）の週結果と役割の状態から、開示の純粋関数（`Disclosure.forObservation`）が組み立てる。観察者用の接続（3 表に限った権限）は変えていない | 権限（GRANT）の変更を避けた |
 
 **方針: 中核（`simulateWeek` と 4 役割の `RoleMap`）を変えない。** 体験は、既存の Game・Session 集約の上に、(1) シナリオという設定の種別、(2) 人のいない役割を埋める自動プレイヤー、(3) 読み取り側の物語の付加情報（手がかり、書籍の参考値）を足して実現します。3 段のチェーンにしない理由は D12 を参照してください。
 
@@ -916,7 +926,7 @@ fun autoOrder(policy: AutoPlayerPolicy, view: RoleView): Quantity = TODO()
 - **確定の条件（BR-22）**: 体験のゲームでは「4 役割がそろう」を「`Humans` の役割の意思決定がそろう」と読み替える。体験でないゲームは、全役割が `Humans` なので、従来の条件と同じになる。
 - **自動確定は常に有効**: シナリオのゲームは `CommitMode.AUTO` で作り、`SetCommitMode(MANUAL)` を拒否する（`DomainError.ScenarioRequiresAutoCommit`）。
 - **立場の切り替え**: 作成者は、`Humans` の役割を `Auto` に切り替えられる（AC7.2.6）。逆（自動から人へ）は、当面扱わない（未決事項）。
-- **公開範囲の検証**: `ALL_ROLES_LIVE` は `SettingsKind.Scenario` のときだけ有効（`ValidationError.DisclosureRequiresScenario`）。開始後は変えられない（AC7.4.5）。
+- **公開範囲の検証**: `ALL_ROLES_LIVE` は `SettingsKind.Scenario` のときだけ有効（`ValidationError.DisclosureRequiresScenario`）。開始後は変えられない（AC7.4.5）。**B19 では型（`ExperienceDisclosure`）で表した**（上の「B19 での実装」）。
 
 ### 集約への影響
 
@@ -949,7 +959,7 @@ fun autoOrder(policy: AutoPlayerPolicy, view: RoleView): Quantity = TODO()
 | `PUT /api/v1/games/{id}/my-role`（B18 で追加） | 参加者が自分の立場を選ぶ（`chooseRole`） | US7.2 |
 | `PUT /api/v1/sessions/{sessionId}/decisions`（既存） | 既存の保存の本文に、任意の `note`（判断メモ）を足す | US7.3 |
 | `POST /api/v1/sessions/{sessionId}/roles/{role}/auto` | 役割を自動に切り替える（作成者） | US7.2 |
-| `GET /api/v1/games/{id}/spectate` | 観戦の盤面（公開範囲に応じて、役割別の値か、チーム合計）。既存の `GET /games/{gameId}/observation` を広げる案もある（実装時に選ぶ） | US7.4 |
+| `GET /api/v1/games/{gameId}/observation`（既存を B19 で広げた） | 観戦の盤面。公開範囲が `ALL_ROLES_LIVE` のときだけ役割別の値・推移・入力済みの立場を足す。それ以外はチーム合計（従来どおり）。別の `GET /games/{id}/spectate` は作らなかった | US7.4 |
 | `GET /api/v1/games/{id}/experience/review` | 需要の開示、増幅の倍率、書籍の参考値、判断メモ、問い（終了後だけ）。役割別の推移は既存の `GET /games/{gameId}/review` を使う | US7.5 |
 
 更新は、共有の画面の既存の観察・プレイと同じく、定期的な取得と版の比較で行います（新しい通知の仕組みは足しません）。観戦の画面も同じ方式です。

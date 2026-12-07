@@ -75,6 +75,27 @@ class ExperienceRoomSpec :
                 decideGame(GameState.NotCreated, createRoomCommand(facilitatorActor)) shouldBe
                     GameError.Forbidden("作成は匿名の操作者だけができる").left()
             }
+            test("[B19/AC7.4.5] 観戦の公開範囲を省くと、チーム合計のみ（既定）") {
+                gameDataOf(gameOf(*roomCreatedEvents.toTypedArray())).settings.disclosure shouldBe
+                    DisclosurePolicy.TEAM_TOTAL
+            }
+            test("[B19/AC7.4.5] 観戦の公開範囲「全立場を見せる」は、作成時の設定に残り、開始後も変わらない") {
+                val events =
+                    decideGame(
+                        GameState.NotCreated,
+                        createRoomCommand().copy(disclosure = ExperienceDisclosure.ALL_ROLES_LIVE),
+                    ).valid("全立場を見せる部屋の作成")
+                val roomEvents = events + participantJoined(1) + roleAssigned(1, Role.RETAILER)
+                val room = gameOf(*roomEvents.toTypedArray())
+                gameDataOf(room).settings.disclosure shouldBe DisclosurePolicy.ALL_ROLES_LIVE
+                val started = gameOf(*(roomEvents + startRoom(room).game).toTypedArray())
+                started.shouldBeInstanceOf<GameState.Started>()
+                gameDataOf(started).settings.disclosure shouldBe DisclosurePolicy.ALL_ROLES_LIVE
+            }
+            test("[B19] 体験の公開範囲は、チーム合計のみと全立場を見せるの 2 つだけ（「なし」は選べない）") {
+                ExperienceDisclosure.entries.map { it.policy } shouldBe
+                    listOf(DisclosurePolicy.TEAM_TOTAL, DisclosurePolicy.ALL_ROLES_LIVE)
+            }
         }
 
         context("[US7.2/AC7.2.1] 参加者が自分で立場を選ぶ") {

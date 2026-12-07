@@ -31,7 +31,10 @@ internal fun decideCreateRoom(
     either {
         ensure(state is GameState.NotCreated) { GameError.AlreadyCreated }
         ensure(command.actor is Actor.Anonymous) { GameError.Forbidden("作成は匿名の操作者だけができる") }
-        val settings = ExperienceScenario.settings(command.scenario).copy(autoPolicy = command.autoPolicy)
+        val settings =
+            ExperienceScenario
+                .settings(command.scenario)
+                .copy(autoPolicy = command.autoPolicy, disclosure = command.disclosure.policy)
         listOf(
             GameEvent.GameCreated(
                 command.gameId,

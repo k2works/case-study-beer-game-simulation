@@ -7,10 +7,14 @@ import { ErrorNotice } from '../../components/ErrorNotice';
 import { PageHeading } from '../../components/PageHeading';
 import { useLoad } from '../../components/useLoad';
 import { SESSION_STATUS_LABELS } from '../../labels';
+import { SpectateView } from './SpectateView';
 import { TeamTotalChart } from './TeamTotalChart';
 
 /** プレイ中の観察を取り直す間隔（ミリ秒）。終了後は取り直さない。 */
 export const OBSERVATION_POLL_MS = 3000;
+
+/** 観戦（全立場を見せる。B19）を取り直す間隔（ミリ秒）。週の確定から 2 秒以内に反映するため（AC7.4.2）、観察より短くする。 */
+export const SPECTATE_POLL_MS = 1000;
 
 const ROLE_COUNT = 4;
 
@@ -34,6 +38,10 @@ export function ObservationPage() {
 
     // プレイ中は、確定や入力の進みを反映するため、一定の間隔で取り直す。失敗は黙って次の回へ回す（表示中の内容を消さない）
     const polling = state.status === 'ready' && state.data.status !== 'ENDED';
+    const interval =
+        state.status === 'ready' && state.data.roles !== undefined
+            ? SPECTATE_POLL_MS
+            : OBSERVATION_POLL_MS;
     useEffect(() => {
         if (!polling) return undefined;
         let cancelled = false;
@@ -44,12 +52,12 @@ export function ObservationPage() {
                 },
                 () => undefined,
             );
-        }, OBSERVATION_POLL_MS);
+        }, interval);
         return () => {
             cancelled = true;
             clearInterval(timer);
         };
-    }, [api, gameId, polling, setData]);
+    }, [api, gameId, polling, interval, setData]);
 
     if (state.status === 'loading') return <p role="status">観察を読み込み中…</p>;
     if (state.status === 'error') {
@@ -61,6 +69,10 @@ export function ObservationPage() {
                 {unauthorized ? <Link to="/observe">観察者として参加する</Link> : null}
             </>
         );
+    }
+    // 全立場を見せる部屋（B19）では、API が役割別の値を返すので、観戦の表示に切り替える（チーム合計のみでは従来の観察。AC7.4.3）
+    if (state.data.roles !== undefined) {
+        return <SpectateView observation={state.data} gameId={gameId} />;
     }
     return <ObservationView observation={state.data} gameId={gameId} />;
 }

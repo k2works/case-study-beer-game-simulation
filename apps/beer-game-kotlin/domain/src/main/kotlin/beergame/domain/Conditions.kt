@@ -34,6 +34,23 @@ data class InitialConditions(
 enum class DisclosurePolicy {
     TEAM_TOTAL,
     NONE,
+
+    /**
+     * 全立場を見せる（観戦。US7.4。B19）。観察者と進行役に、役割別の在庫・受注残・自分が出した発注を、確定した週ごとに見せる。
+     * みんなで体験の部屋の作成時にだけ選べる（[ExperienceDisclosure]）。カスタム条件では選べない（[CUSTOM_DISCLOSURES]）。
+     */
+    ALL_ROLES_LIVE,
+}
+
+/** カスタム条件で選べる公開範囲（B7）。全立場を見せるは体験の部屋だけの値なので含めない。 */
+private val CUSTOM_DISCLOSURES = listOf(DisclosurePolicy.TEAM_TOTAL, DisclosurePolicy.NONE)
+
+/** みんなで体験の部屋で選べる観戦の公開範囲（AC7.4.5）。「なし」は選べない（観戦用の招待を出す部屋のため）。 */
+enum class ExperienceDisclosure(
+    val policy: DisclosurePolicy,
+) {
+    TEAM_TOTAL(DisclosurePolicy.TEAM_TOTAL),
+    ALL_ROLES_LIVE(DisclosurePolicy.ALL_ROLES_LIVE),
 }
 
 /** 設定のうち、キットの値から変えられる項目。最終週と需要系列は含めない（ASM-01 が確定するまで）。 */
@@ -108,7 +125,7 @@ private fun ConditionInputs.errors(): List<ValidationError> =
             range("backlogCostMinor", backlogCostMinor, 0, COST_MAX),
             disclosurePolicy
                 ?.takeIf { raw ->
-                    DisclosurePolicy.entries.none { it.name == raw }
+                    CUSTOM_DISCLOSURES.none { it.name == raw }
                 }?.let { ValidationError.DisclosureUnknown(it) },
         )
 

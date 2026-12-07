@@ -1424,6 +1424,9 @@ components:
       else:
         required: [perspective]
         properties: { perspective: { $ref: "#/components/schemas/Perspective" } }
+        not:
+          required: [disclosure]
+          properties: { disclosure: { $ref: "#/components/schemas/ExperienceDisclosure" } }
       properties:
         mode:
           type: string
@@ -1433,6 +1436,15 @@ components:
         autoPolicy:
           description: 一次卸以外の自動の役割の方針。一次卸は、この値にかかわらず `PASS_THROUGH`。
           $ref: "#/components/schemas/AutoPlayerPolicy"
+        disclosure:
+          description: "`TOGETHER` だけ（`SOLO` で送ると 422）。観戦の公開範囲（B19）。省略時は `TEAM_TOTAL`。作成後は変えられない。"
+          $ref: "#/components/schemas/ExperienceDisclosure"
+    ExperienceDisclosure:
+      type: string
+      enum: [TEAM_TOTAL, ALL_ROLES_LIVE]
+      description: |
+        みんなで体験の部屋の観戦の公開範囲（B19）。`TEAM_TOTAL` はチーム合計のみ（観察と同じ）、`ALL_ROLES_LIVE` は全立場を見せる
+        （観察者と進行役に、役割別の在庫・受注残・自分が出した発注と、その推移を見せる）。カスタム条件の `disclosurePolicy` では選べない。
     CreateExperienceResponse:
       description: 体験の作成の応答。`versions` に加え、ゲームの ID と、進行役の復帰コードを一度だけ示す。
       allOf:
@@ -1621,8 +1633,8 @@ components:
       properties:
         policy:
           type: string
-          enum: [TEAM_TOTAL, NONE]
-          description: 公開範囲（ゲームの作成時に決める）。
+          enum: [TEAM_TOTAL, NONE, ALL_ROLES_LIVE]
+          description: 公開範囲（ゲームの作成時に決める）。`ALL_ROLES_LIVE` はみんなで体験の部屋だけ（B19）。
         hiddenReason:
           type: string
           enum: [DISCLOSURE_NONE]
@@ -1633,8 +1645,10 @@ components:
     Observation:
       type: object
       description: |
-        観察の内容（B9）。現在週・完了状況（入力済みの役割数）・チーム合計だけ。役割別の値・将来の需要・参加コード・入力者を含まない。
+        観察の内容（B9）。現在週・完了状況（入力済みの役割数）・チーム合計。将来の需要・参加コード・入力者を含まない。
         `sessionStatus`・`week`・`submittedRoleCount` は、ゲームの開始後だけ付く。
+        公開範囲が `ALL_ROLES_LIVE`（観戦。B19）のときだけ、`roles`・`history`・`submittedRoles` が付く。役割別の値は、在庫・受注残・
+        自分が出した発注だけで、受けた注文（小売店では消費者の需要そのもの）と入荷は、どの公開範囲でも含まない。
       required: [gameId, status, finalWeek, totals, versions]
       properties:
         gameId: { type: string, format: uuid }
@@ -1649,6 +1663,39 @@ components:
         submittedRoleCount: { type: integer, minimum: 0, maximum: 4 }
         totals: { $ref: "#/components/schemas/ObservationTotals" }
         versions: { $ref: "#/components/schemas/StreamVersions" }
+        roles:
+          type: array
+          description: "`ALL_ROLES_LIVE` だけ。役割ごとの現在の値（小売店・二次卸・一次卸・工場の順）。"
+          items: { $ref: "#/components/schemas/SpectateRole" }
+        history:
+          type: array
+          description: "`ALL_ROLES_LIVE` だけ。確定した週ごと・役割ごとの、自分が出した発注の推移（週の順、週の中は小売店から工場の順）。"
+          items: { $ref: "#/components/schemas/SpectateOrder" }
+        submittedRoles:
+          type: array
+          description: "`ALL_ROLES_LIVE` だけ。当週に入力済みの人の立場の名前（自動の役割を含まない。入力の値は含まない）。"
+          items: { $ref: "#/components/schemas/Role" }
+    SpectateRole:
+      type: object
+      description: 観戦の 1 役割の値（B19）。受けた注文と入荷は含まない。
+      required: [role, auto, inventory, backlog]
+      properties:
+        role: { $ref: "#/components/schemas/Role" }
+        auto: { type: boolean, description: 自動プレイヤーが受け持つ役割か。 }
+        inventory: { type: integer, minimum: 0, description: 現在の在庫。 }
+        backlog: { type: integer, minimum: 0, description: 現在の受注残。 }
+        lastOrder:
+          type: integer
+          minimum: 0
+          description: 最後に確定した週に、この役割が出した発注。確定した週がまだ無ければ付かない。
+    SpectateOrder:
+      type: object
+      description: 観戦の発注の推移の 1 点（B19）。
+      required: [week, role, order]
+      properties:
+        week: { type: integer, minimum: 1 }
+        role: { $ref: "#/components/schemas/Role" }
+        order: { type: integer, minimum: 0, description: この役割が、この週に出した発注。 }
     Review:
       type: object
       description: 終了後の振り返り（B4）。全役割の全週の結果を、週・役割の順に並べる。需要は、小売店の `orders` と同じ値。

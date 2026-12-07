@@ -4,6 +4,7 @@ import arrow.core.Either
 import arrow.core.raise.either
 import beergame.domain.Actor
 import beergame.domain.AutoPlayerPolicy
+import beergame.domain.ExperienceDisclosure
 import beergame.domain.GameCommand
 import beergame.domain.GameId
 import beergame.domain.InvitationId
@@ -19,10 +20,14 @@ import java.time.Instant
  * 業務ルール（一次卸を選べない、開始時の自動の割り当て、最後の人の立場は切り替えない）は domain の ExperienceRoom・SessionCommit にある。
  */
 
-/** みんなで体験の部屋の作成の入力。[autoPolicy] は、開始時に人のいない立場（一次卸を除く）の進め方。 */
+/**
+ * みんなで体験の部屋の作成の入力。[autoPolicy] は、開始時に人のいない立場（一次卸を除く）の進め方。
+ * [disclosure] は観戦の公開範囲（B19。AC7.4.5）。作成時にだけ決まる。
+ */
 data class CreateExperienceRoomInput(
     val autoPolicy: AutoPlayerPolicy,
     val retentionDays: Int,
+    val disclosure: ExperienceDisclosure = ExperienceDisclosure.TEAM_TOTAL,
 )
 
 /**
@@ -45,7 +50,7 @@ suspend fun Ports.createExperienceRoom(
         val facilitator = issuance(CredentialKind.FACILITATOR, Actor.Facilitator(gameId).toRef())
         val invitationId = InvitationId(newId())
         val invitation = settings.credentialKeys.mint(newJoinCode())
-        val body = "experience-room|${input.autoPolicy}|${input.retentionDays}"
+        val body = "experience-room|${input.autoPolicy}|${input.retentionDays}|${input.disclosure}"
         val request =
             CommandRequest(
                 Operation(gameId, IdempotencyKey.CREATE_SCOPE, body),
@@ -71,6 +76,7 @@ suspend fun Ports.createExperienceRoom(
                     facilitatorCredentialExpiresAt = ctx.at.plus(Duration.ofDays(retention.value.toLong())),
                     invitationId = invitationId,
                     invitationExpiresAt = invitationExpiresAt,
+                    disclosure = input.disclosure,
                 )
             applySingle(tx, ctx, gameStream, command) {
                 peripheralWrites(gameId, command, facilitator, settings.sessionTtl, ctx.at) +

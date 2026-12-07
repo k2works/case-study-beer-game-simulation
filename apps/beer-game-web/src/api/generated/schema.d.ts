@@ -950,7 +950,15 @@ export interface components {
             perspective?: components['schemas']['Perspective'];
             /** @description 一次卸以外の自動の役割の方針。一次卸は、この値にかかわらず `PASS_THROUGH`。 */
             autoPolicy: components['schemas']['AutoPlayerPolicy'];
+            /** @description `TOGETHER` だけ（`SOLO` で送ると 422）。観戦の公開範囲（B19）。省略時は `TEAM_TOTAL`。作成後は変えられない。 */
+            disclosure?: components['schemas']['ExperienceDisclosure'];
         };
+        /**
+         * @description みんなで体験の部屋の観戦の公開範囲（B19）。`TEAM_TOTAL` はチーム合計のみ（観察と同じ）、`ALL_ROLES_LIVE` は全立場を見せる
+         *     （観察者と進行役に、役割別の在庫・受注残・自分が出した発注と、その推移を見せる）。カスタム条件の `disclosurePolicy` では選べない。
+         * @enum {string}
+         */
+        ExperienceDisclosure: 'TEAM_TOTAL' | 'ALL_ROLES_LIVE';
         /** @description 体験の作成の応答。`versions` に加え、ゲームの ID と、進行役の復帰コードを一度だけ示す。 */
         CreateExperienceResponse: components['schemas']['CommandResponse'] & {
             /** Format: uuid */
@@ -1087,10 +1095,10 @@ export interface components {
         };
         ObservationTotals: {
             /**
-             * @description 公開範囲（ゲームの作成時に決める）。
+             * @description 公開範囲（ゲームの作成時に決める）。`ALL_ROLES_LIVE` はみんなで体験の部屋だけ（B19）。
              * @enum {string}
              */
-            policy: 'TEAM_TOTAL' | 'NONE';
+            policy: 'TEAM_TOTAL' | 'NONE' | 'ALL_ROLES_LIVE';
             /**
              * @description 合計を出さない理由。公開範囲が `NONE` のときだけ付く（`weeks` は空）。
              * @enum {string}
@@ -1099,8 +1107,10 @@ export interface components {
             weeks: components['schemas']['ObservationWeek'][];
         };
         /**
-         * @description 観察の内容（B9）。現在週・完了状況（入力済みの役割数）・チーム合計だけ。役割別の値・将来の需要・参加コード・入力者を含まない。
+         * @description 観察の内容（B9）。現在週・完了状況（入力済みの役割数）・チーム合計。将来の需要・参加コード・入力者を含まない。
          *     `sessionStatus`・`week`・`submittedRoleCount` は、ゲームの開始後だけ付く。
+         *     公開範囲が `ALL_ROLES_LIVE`（観戦。B19）のときだけ、`roles`・`history`・`submittedRoles` が付く。役割別の値は、在庫・受注残・
+         *     自分が出した発注だけで、受けた注文（小売店では消費者の需要そのもの）と入荷は、どの公開範囲でも含まない。
          */
         Observation: {
             /** Format: uuid */
@@ -1114,6 +1124,31 @@ export interface components {
             submittedRoleCount?: number;
             totals: components['schemas']['ObservationTotals'];
             versions: components['schemas']['StreamVersions'];
+            /** @description `ALL_ROLES_LIVE` だけ。役割ごとの現在の値（小売店・二次卸・一次卸・工場の順）。 */
+            roles?: components['schemas']['SpectateRole'][];
+            /** @description `ALL_ROLES_LIVE` だけ。確定した週ごと・役割ごとの、自分が出した発注の推移（週の順、週の中は小売店から工場の順）。 */
+            history?: components['schemas']['SpectateOrder'][];
+            /** @description `ALL_ROLES_LIVE` だけ。当週に入力済みの人の立場の名前（自動の役割を含まない。入力の値は含まない）。 */
+            submittedRoles?: components['schemas']['Role'][];
+        };
+        /** @description 観戦の 1 役割の値（B19）。受けた注文と入荷は含まない。 */
+        SpectateRole: {
+            role: components['schemas']['Role'];
+            /** @description 自動プレイヤーが受け持つ役割か。 */
+            auto: boolean;
+            /** @description 現在の在庫。 */
+            inventory: number;
+            /** @description 現在の受注残。 */
+            backlog: number;
+            /** @description 最後に確定した週に、この役割が出した発注。確定した週がまだ無ければ付かない。 */
+            lastOrder?: number;
+        };
+        /** @description 観戦の発注の推移の 1 点（B19）。 */
+        SpectateOrder: {
+            week: number;
+            role: components['schemas']['Role'];
+            /** @description この役割が、この週に出した発注。 */
+            order: number;
         };
         /** @description 終了後の振り返り（B4）。全役割の全週の結果を、週・役割の順に並べる。需要は、小売店の `orders` と同じ値。 */
         Review: {

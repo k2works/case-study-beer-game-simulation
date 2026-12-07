@@ -293,6 +293,28 @@ private suspend fun ContractClient.togetherPhase() {
     expect(422, post("$auto/RETAILER/auto", cookie = running.facilitator))
     val state = expect(200, get("/sessions/${running.id}/state", running.players.getValue("RETAILER"))).body()
     state.array("waitingRoles").map { it.jsonPrimitive.content } shouldBe listOf("RETAILER")
+    spectatePhase()
+}
+
+/** B19 の観戦: 全立場を見せる部屋の観察に、役割別の値・推移・入力済みの立場が付き、仕様に適合する。参加者は開けない。 */
+private suspend fun ContractClient.spectatePhase() {
+    expect(422, post("/experiences", SOLO_WITH_DISCLOSURE))
+    val live = room(start = true, body = LIVE_EXPERIENCE)
+    val observation = "/games/${live.id}/observation"
+    val observe = """{"invitationCode":"${live.invitationCode}","displayName":"観戦"}"""
+    val joined = expect(200, post("/participations/observe", observe))
+    val spectator = checkNotNull(joined.credential()) { "観戦者の資格が発行されていない" }
+    val retailer = live.players.getValue("RETAILER")
+    val wholesaler = live.players.getValue("WHOLESALER")
+    expect(200, put("/sessions/${live.id}/decisions", """{"week":1,"quantity":6}""", retailer))
+    expect(200, get(observation, spectator)).body().array("submittedRoles").size shouldBe 1
+    expect(200, put("/sessions/${live.id}/decisions", """{"week":1,"quantity":7}""", wholesaler))
+    val shown = expect(200, get(observation, spectator)).body()
+    shown.array("roles").size shouldBe ROLES.size
+    shown.array("history").size shouldBe ROLES.size
+    expect(200, get(observation, live.facilitator))
+    expect(403, get(observation, retailer))
+    expect(403, put("/sessions/${live.id}/decisions", """{"week":2,"quantity":5}""", spectator))
 }
 
 private const val FINAL_WEEK = 3

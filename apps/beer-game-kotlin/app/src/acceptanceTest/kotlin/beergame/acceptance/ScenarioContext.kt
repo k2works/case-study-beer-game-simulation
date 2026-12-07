@@ -113,8 +113,11 @@ class ScenarioContext : AutoCloseable {
     var invitationCode: String? = null
 
     /** みんなで体験する部屋を作る（US7.2）。成功したら、作成者（進行役）の資格と参加コードを控えて [games] に足す。 */
-    fun createRoom(policy: String): ApiResponse {
-        val response = api.createRoom(policy)
+    fun createRoom(
+        policy: String,
+        disclosure: String? = null,
+    ): ApiResponse {
+        val response = api.createRoom(policy, disclosure)
         if (response.status == HTTP_CREATED) {
             val body = response.json
             val facilitator = checkNotNull(response.credential()) { "作成者の資格が発行されていない" }
