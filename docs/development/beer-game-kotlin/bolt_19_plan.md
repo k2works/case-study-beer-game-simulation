@@ -20,6 +20,7 @@ generated: { by: claude-code/claude-opus-5-5, at: 2026-12-07T01:50:00Z }
 | 設計 | [ドメインモデル](../../design/beer-game-kotlin/domain-model.md) の「体験シミュレーション」（`ALL_ROLES_LIVE`）、[UI 設計](../../design/beer-game-kotlin/ui-design.md) の S14 |
 | アプローチ | 既存のコードの改修。インサイドアウト。日本語 Gherkin（`@api`）→ ドメイン → アプリケーション（開示の規則）→ HTTP・契約 → 画面。TDD |
 | 仮説 | 既存の観察（B9）の経路と、役割別の週結果の投影（`week_role_results`）だけで観戦が成り立つ。**新しい投影・新しい操作・スキーマ（DDL）の変更は要らない**（`game_settings.disclosure_policy` は検査制約の無い文字列） |
+| 前提 | **develop の CI がすべて緑であること。** 着手前に確かめ、赤があれば観戦より先に根本から直す（外部要因でも「既存の問題」として残さない）。Maven Central の 429 は [PR #4](https://github.com/k2works/case-study-beer-game-simulation/pull/4) で解消した（依存はミラーだけから取る） |
 | 範囲外 | 体験の振り返り（B20。需要の開示はそこで）、手がかりと判断メモ（B21）、通知の仕組み（SSE など。既存どおり定期的な取得）、Rust・Scala・TS 版の実装 |
 
 ## 判断項目（承認待ち）
@@ -42,6 +43,7 @@ generated: { by: claude-code/claude-opus-5-5, at: 2026-12-07T01:50:00Z }
 
 各ステップの終わりに、テストの結果と差分を示し、次へ進みます（ゲート密度: 標準。開示の項目（判断項目 4〜6）だけ密）。
 
+0. **CI の確認**: develop の最新のコミットで、全ワークフローのジョブが緑であることを確かめる（赤なら直してから進む）
 1. **受け入れ（Red）**: `spectate-experience.feature` に AC7.4.1〜7.4.5 を日本語 Gherkin で書き、`@api` を Undefined → Failing にする
 2. **ドメイン**: `DisclosurePolicy.ALL_ROLES_LIVE` と、体験シナリオ以外での拒否。`CreateExperienceRoom` の公開範囲。カバレッジ 100%
 3. **アプリケーション（開示の規則）**: `forObservation` を広げ、`ALL_ROLES_LIVE` のときだけ役割別の値・推移・入力済みの役割を出す。受けた注文と需要を出さないことの単体テスト（性質テストを含む）。永続化は既存の列で足りることを確かめる（DDL の変更なし。変更が要ると分かったら、その時点で止めて確認する）
@@ -54,6 +56,7 @@ generated: { by: claude-code/claude-opus-5-5, at: 2026-12-07T01:50:00Z }
 - AC7.4.1〜7.4.5 の Gherkin が green（Undefined・Pending なし）
 - 既存の受け入れ・単体・契約・N-1 互換のテストがすべて green（キット・カスタム・体験の観察の内容は変わらない）
 - 静的解析の違反 0 件（ベースラインなし、`@Suppress` なし）、ドメインのカバレッジ 100%
+- PR の CI の全ジョブが緑（コンテナのスモークテストを含む。外部要因の赤も残さない）。マージ後の develop でも緑
 - デモ: 全立場を見せる部屋で、参加者 1 人と観戦者 1 人が別のブラウザで入り、参加者が週を進めるたびに、観戦の画面の 4 列の表とグラフが 2 秒以内に更新される。需要はどこにも出ない
 
 ## 更新履歴
@@ -61,3 +64,4 @@ generated: { by: claude-code/claude-opus-5-5, at: 2026-12-07T01:50:00Z }
 | 日付 | 内容 | 更新者 |
 | :--- | :--- | :--- |
 | 2026-12-07 | 初版作成（承認待ち）。ユーザーの「マージして次に進む」（PR #3 のマージ後）に基づく | claude-code/claude-opus-5-5 |
+| 2026-12-07 | ユーザーの差し戻し（「CI はグリーンにしないと意味がないのでグリーンにする」）を受け、前提・ステップ 0・完了条件に「CI がすべて緑」を足した。429 は PR #4 で解消 | claude-code/claude-opus-5-5 |
