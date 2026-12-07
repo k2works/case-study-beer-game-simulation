@@ -66,6 +66,25 @@ describe('S12 体験の入口', () => {
         expect(await screen.findByRole('heading', { name: 'プレイ' })).toBeInTheDocument();
     });
 
+    it('[AC7.3.3] 物語の手がかりの表示は既定でオン。外して始めると、手がかりを切って作成する', async () => {
+        const user = userEvent.setup();
+        const createExperience = vi.fn(() => Promise.resolve(created));
+        renderApp(fakeApi({ createExperience, ...playApi }), '/experience');
+
+        const cues = await screen.findByRole('checkbox', {
+            name: 'その週の出来事（物語の手がかり）を表示する',
+        });
+        expect(cues).toBeChecked();
+        await user.click(cues);
+        await user.click(screen.getByRole('button', { name: '一人ではじめる' }));
+
+        expect(createExperience).toHaveBeenCalledWith({
+            perspective: 'RETAILER',
+            autoPolicy: 'RESTORE_INVENTORY',
+            storyCues: false,
+        });
+    });
+
     it('作成に失敗すると、エラーを示し、この画面に留まる', async () => {
         const user = userEvent.setup();
         const api = fakeApi({

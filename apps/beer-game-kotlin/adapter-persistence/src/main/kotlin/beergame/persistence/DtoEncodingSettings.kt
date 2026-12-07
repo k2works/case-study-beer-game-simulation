@@ -19,6 +19,7 @@ internal fun GameSettings.toDto() =
         conditionsDto(),
         scenario?.name,
         autoPolicy?.toDto(),
+        storyCues.takeIf { !it },
     )
 
 internal fun AutoPlayerPolicy.toDto(): AutoPlayerPolicyDto =

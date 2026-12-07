@@ -33,6 +33,8 @@ import java.util.concurrent.atomic.AtomicBoolean
 private val PROBES = setOf("getHealth", "getReady")
 
 private const val EXPERIENCE_FINAL_WEEK = 24
+private const val CUE_WEEK = 4
+private const val NOTE_MAX_LENGTH = 140
 private const val ROLE_COUNT = 4
 private const val UNKNOWN_PARTICIPANT = "00000000-0000-0000-0000-000000000009"
 
@@ -279,19 +281,30 @@ private suspend fun ContractClient.experiencePhase() {
     togetherPhase()
 }
 
-/** B20 の体験の振り返り: 終了前は 409。最終週まで進めると、振り返りに体験の情報が付き、仕様に適合する。 */
+/**
+ * B20 の体験の振り返り: 終了前は 409。最終週まで進めると、振り返りに体験の情報が付き、仕様に適合する。
+ * B21: 長すぎる判断メモは 422（項目 `note`）。第 4 週の状態に小売店の手がかりが付き、第 1 週のメモが振り返りに出る。
+ */
 private suspend fun ContractClient.experienceReviewPhase(
     gameId: String,
     player: String?,
 ) {
     expect(409, get("/games/$gameId/review", player))
+    val tooLong = "考".repeat(NOTE_MAX_LENGTH + 1)
+    expect(422, put("/sessions/$gameId/decisions", """{"week":1,"quantity":8,"note":"$tooLong"}""", player))
     (1..EXPERIENCE_FINAL_WEEK).forEach { week ->
-        expect(200, put("/sessions/$gameId/decisions", """{"week":$week,"quantity":8}""", player))
+        if (week == CUE_WEEK) {
+            expect(200, get("/sessions/$gameId/state", player)).body().obj("storyCue").str("id") shouldBe
+                "RETAILER_WEEK_4"
+        }
+        val note = if (week == 1) ""","note":"最初の判断"""" else ""
+        expect(200, put("/sessions/$gameId/decisions", """{"week":$week,"quantity":8$note}""", player))
     }
     val review = expect(200, get("/games/$gameId/review", player)).body()
     val experience = review.obj("experience")
     experience.array("demand").size shouldBe EXPERIENCE_FINAL_WEEK
     experience.array("amplification").size shouldBe ROLE_COUNT
+    experience.array("notes").size shouldBe 1
 }
 
 /** B18 のみんなで体験: 部屋の作成、立場の選択（一次卸は選べない）、開始、自動への切り替え（最後の人の立場は切り替えられない）。 */

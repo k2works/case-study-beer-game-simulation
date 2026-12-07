@@ -5,13 +5,14 @@ import { Given, When, Then } from '@cucumber/cucumber';
 
 const WAIT_MS = 10_000;
 
-/** プレイの画面で、[week] 週の発注として [quantity] を保存する。週が表示されてから保存する。 */
-async function saveWeek(page, week, quantity) {
+/** プレイの画面で、[week] 週の発注として [quantity] を（[note] があれば判断メモを付けて）保存する。週が表示されてから保存する。 */
+async function saveWeek(page, week, quantity, note) {
     await page
         .getByText(new RegExp(`^第 ${week} 週`))
         .first()
         .waitFor({ timeout: WAIT_MS });
     await page.getByLabel('発注数').fill(String(quantity));
+    if (note !== undefined) await page.getByLabel('判断メモ（任意、140 文字）').fill(note);
     await page.getByRole('button', { name: '発注を保存' }).click({ timeout: WAIT_MS });
 }
 
@@ -70,6 +71,14 @@ When('体験者が、画面で第 {int} 週の発注として {int} を保存す
     await saveWeek(this.console.page, week, quantity);
 });
 
+// 判断メモ（B21）。物語の手がかりのシナリオ（story-cues-and-notes.feature の @ui）でも使う
+When(
+    '体験者が、画面で第 {int} 週の発注として {int} を、判断メモ「{}」を付けて保存する',
+    async function (week, quantity, note) {
+        await saveWeek(this.console.page, week, quantity, note);
+    },
+);
+
 Then(
     '振り返りの画面へ自動で進み、「実際の消費者需要」の要約と、4 つの立場の増幅の倍率が示される',
     async function () {
@@ -93,4 +102,13 @@ Then('書籍の参考値の表と、考えるための 3 つの問いが示さ�
     await page.getByRole('table', { name: '書籍の参考値の表' }).waitFor({ timeout: WAIT_MS });
     const questions = page.getByRole('list', { name: '考えるための問い' }).getByRole('listitem');
     assert.equal(await questions.count(), 3);
+});
+
+Then('判断メモに、{}の第 {int} 週「{}」が示される', async function (role, week, note) {
+    const page = this.console.page;
+    const select = page.getByLabel('判断メモの立場');
+    await select.waitFor({ timeout: WAIT_MS });
+    await select.selectOption({ label: role });
+    const items = page.getByRole('list', { name: '判断メモ' }).getByRole('listitem');
+    assert.deepEqual(await items.allTextContents(), [`第 ${week} 週: ${note}`]);
 });

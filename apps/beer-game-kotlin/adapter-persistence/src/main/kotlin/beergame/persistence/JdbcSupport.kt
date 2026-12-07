@@ -78,6 +78,7 @@ internal class Params(
                 is Value.Id -> ps.setObject(next++, value.value)
                 is Value.At -> ps.setObject(next++, value.value.atOffset(ZoneOffset.UTC))
                 is Value.Json -> ps.setString(next++, value.raw)
+                is Value.Bool -> ps.setBoolean(next++, value.value)
                 is Value.Null -> ps.setNull(next++, Types.NULL)
             }
         }

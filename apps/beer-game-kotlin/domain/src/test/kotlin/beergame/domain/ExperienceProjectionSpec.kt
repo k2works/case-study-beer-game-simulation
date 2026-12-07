@@ -76,6 +76,13 @@ class ExperienceProjectionSpec :
             overview.values[Column("auto_roles")] shouldBe Value.Json("{\"DISTRIBUTOR\":\"PASS_THROUGH\"}")
         }
 
+        test("[US7.3/AC7.3.3] 手がかりを切ったシナリオの GameCreated だけ、story_cues に false を書く（既定は書かない）") {
+            val off = overviewOf(gameCreated(scenario.copy(storyCues = false)), StreamType.GAME).single()
+            val on = overviewOf(gameCreated(scenario), StreamType.GAME).single()
+            off.values[Column("story_cues")] shouldBe Value.Bool(false)
+            on.values.containsKey(Column("story_cues")) shouldBe false
+        }
+
         test("シナリオでない GameCreated は、自動の役割を書かない") {
             overviewOf(gameCreated(), StreamType.GAME).single().values.containsKey(Column("auto_roles")) shouldBe false
         }

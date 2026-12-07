@@ -39,8 +39,13 @@ data class GameSettings(
     val scenario: ScenarioId? = null,
     /** みんなで体験の、人のいない立場の自動プレイヤーの方針（US7.2。開始時に使う）。旧いイベントには無く、null として読む。 */
     val autoPolicy: AutoPlayerPolicy? = null,
+    /** 体験の物語の手がかりを示すか（AC7.3.3。B21）。旧いイベントには無く、示すとして読む。 */
+    val storyCues: Boolean = true,
 ) {
     fun simulation(): SimulationSettings = SimulationSettings(finalWeek, demand, costPolicy)
+
+    /** 体験シナリオで、手がかりを切っていないときだけ示す。 */
+    fun showsStoryCues(): Boolean = scenario != null && storyCues
 
     /** 設定の種別。シナリオなら体験シナリオ、そうでなければキットの値と違う項目があればカスタム（値から導出する）。 */
     fun kind(): SettingsKind =
@@ -241,6 +246,8 @@ sealed interface GameCommand : Command {
         val scenario: ScenarioId = ScenarioId.LOVERS_BEER,
         /** 観戦の公開範囲（AC7.4.5。B19）。作成時にだけ決まり、開始後に変える操作は無い。 */
         val disclosure: ExperienceDisclosure = ExperienceDisclosure.TEAM_TOTAL,
+        /** 物語の手がかりを示すか（AC7.3.3。B21）。 */
+        val storyCues: Boolean = true,
     ) : GameCommand
 
     /** 体験のゲームの参加者が、準備中に自分の立場（役割）を選ぶ（AC7.2.1）。体験でないゲームは、進行役が割り当てる。 */

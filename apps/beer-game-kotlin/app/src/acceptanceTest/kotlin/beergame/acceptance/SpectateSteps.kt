@@ -23,10 +23,9 @@ private val SPECTATE_DISCLOSURES = mapOf("全立場を見せる" to ALL_ROLES_LI
  */
 class SpectateSteps {
     private val ctx get() = Scenario.current
-    private var spectatorCookie: String? = null
     private var previousVersions: JsonObject? = null
 
-    private fun spectator(): String = checkNotNull(spectatorCookie) { "観戦者が参加していない" }
+    private fun spectator(): String = checkNotNull(ctx.spectator) { "観戦者が参加していない" }
 
     private fun roomStarted(disclosure: String) {
         val created = ctx.createRoom(RESTORE_INVENTORY, disclosure)
@@ -60,7 +59,7 @@ class SpectateSteps {
     fun spectatorJoined() {
         val joined = ctx.api.observe(checkNotNull(ctx.invitationCode) { "観戦用の招待コードが無い" }, "観戦者")
         expect(joined.status == ScenarioContext.HTTP_OK) { "観戦者として参加できない: ${joined.status} ${joined.text}" }
-        spectatorCookie = checkNotNull(joined.credential()) { "観戦者の資格が発行されていない" }
+        ctx.spectator = checkNotNull(joined.credential()) { "観戦者の資格が発行されていない" }
     }
 
     // ---- 観戦の画面を開く ----

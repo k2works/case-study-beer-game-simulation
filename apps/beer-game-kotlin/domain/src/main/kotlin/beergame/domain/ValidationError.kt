@@ -29,6 +29,14 @@ sealed interface ValidationError {
         val length: Int,
     ) : ValidationError
 
+    /** 判断メモが、前後の空白を除いて 140 文字を超える（B21）。 */
+    data class DecisionNoteTooLong(
+        val length: Int,
+    ) : ValidationError
+
+    /** 体験シナリオでないゲームの発注に、判断メモを付けようとした（B21）。 */
+    data object DecisionNoteNotAllowed : ValidationError
+
     /** 参加コードが 8 桁に満たない（推測困難な乱数から作る）。 */
     data class JoinCodeInvalid(
         val length: Int,

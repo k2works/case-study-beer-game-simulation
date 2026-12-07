@@ -23,6 +23,8 @@ data class CreateExperienceInput(
     val perspective: Role,
     val autoPolicy: AutoPlayerPolicy,
     val retentionDays: Int,
+    /** 物語の手がかりを示すか（B21。既定は示す）。 */
+    val storyCues: Boolean = true,
 )
 
 /** 体験者の表示名（入力させない。ロビーや観察で、進行役の画面に出る名前）。 */
@@ -49,7 +51,9 @@ suspend fun Ports.createExperience(
         val participantId = ParticipantId(newId())
         val player = issuance(CredentialKind.PARTICIPANT_RECOVERY, Actor.Participant(participantId).toRef())
         val facilitator = issue(CredentialKind.FACILITATOR, Actor.Facilitator(gameId).toRef())
-        val body = "experience|${input.perspective.name}|${input.autoPolicy}|${input.retentionDays}"
+        val body =
+            "experience|${input.perspective.name}|${input.autoPolicy}|${input.retentionDays}" +
+                cuesBody(input.storyCues)
         val request =
             CommandRequest(
                 Operation(gameId, IdempotencyKey.CREATE_SCOPE, body),
@@ -72,6 +76,7 @@ suspend fun Ports.createExperience(
                     retention,
                     facilitatorCredentialExpiresAt = ctx.at.plus(Duration.ofDays(retention.value.toLong())),
                     participantCredentialExpiresAt = ctx.at.plus(settings.participantCredentialTtl),
+                    storyCues = input.storyCues,
                 )
             applyExperience(tx, ctx, command) {
                 experienceWrites(command, playerName, player, facilitator, settings.sessionTtl)

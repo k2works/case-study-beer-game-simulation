@@ -33,7 +33,14 @@ import java.util.UUID
  */
 internal class JdbcPeripheralStore {
     fun port(): PeripheralStore =
-        PeripheralStore(::write, ::authenticate, ::authenticateRecovery, ::findGameByJoinCode, ::findInvitation)
+        PeripheralStore(
+            ::write,
+            ::authenticate,
+            ::authenticateRecovery,
+            ::findGameByJoinCode,
+            ::findInvitation,
+            JdbcDecisionNotes::read,
+        )
 
     private fun write(
         tx: Tx,

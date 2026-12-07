@@ -7,6 +7,7 @@ import beergame.domain.Actor
 import beergame.domain.ActorRef
 import beergame.domain.CommitMode
 import beergame.domain.ConditionInputs
+import beergame.domain.DecisionNote
 import beergame.domain.DisplayName
 import beergame.domain.GameCommand
 import beergame.domain.GameError
@@ -48,6 +49,8 @@ data class SaveDecisionInput(
     val week: Int,
     val quantity: Int,
     val expectedDecisionVersion: Long,
+    /** 判断メモ（B21）。null（項目が無い）はメモを変えない。空はメモを消す。体験シナリオのゲームだけ。 */
+    val note: String? = null,
 )
 
 data class CommitWeekInput(
@@ -242,15 +245,28 @@ suspend fun Ports.saveDecision(
     meta: RequestMeta,
 ): Either<AppFailure, CommandOutcome> =
     either {
-        val (week, quantity, expected) = validateSave(input).mapLeft(AppFailure::Invalid).bind()
-        val body = "decision|${input.role.name}|${input.week}|${input.quantity}|${input.expectedDecisionVersion}"
+        val (fields, note) =
+            (
+                validateSave(
+                    input,
+                ) and DecisionNote.of(input.note).nel()
+            ).mapLeft(AppFailure::Invalid).bind()
+        val (week, quantity, expected) = fields
+        val body =
+            "decision|${input.role.name}|${input.week}|${input.quantity}|${input.expectedDecisionVersion}" +
+                noteBody(input.note)
         val operation = Operation(gameId, "decision:${input.role.name}", body)
         val request = CommandRequest(operation, Auth.REQUIRED, STATUS_OK, meta)
         var actor: Actor = Actor.Anonymous
         runCommand(request) { tx, ctx ->
             actor = ctx.actor
-            val command = SessionCommand.SaveDecision(ctx.actor, ctx.at, input.role, week, quantity, expected)
-            applySingle(tx, ctx, sessionStream, command)
+            either {
+                val writesNote = input.note != null && noteAllowed(tx, gameId, note).bind()
+                val command = SessionCommand.SaveDecision(ctx.actor, ctx.at, input.role, week, quantity, expected)
+                applySingle(tx, ctx, sessionStream, command) {
+                    if (writesNote) noteWrites(ctx, input.role, week, note) else emptyList()
+                }.bind()
+            }
         }.withConflictDetail(this@saveDecision, gameId, actor).bind()
     }
 

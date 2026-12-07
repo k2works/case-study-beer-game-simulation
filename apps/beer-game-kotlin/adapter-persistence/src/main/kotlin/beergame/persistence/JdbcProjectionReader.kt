@@ -94,6 +94,7 @@ internal class JdbcProjectionReader(
                             changesOf(rs.getString("settings_changes")),
                             rs.getString("commit_mode"),
                             autoRolesOf(rs.getString("auto_roles")),
+                            rs.getObject("story_cues") != false,
                         ),
                     )
                 }
@@ -263,7 +264,7 @@ internal class JdbcProjectionReader(
     private companion object {
         const val HEAD_SQL =
             "SELECT o.status, o.final_week, o.settings_kind, o.settings_changes, o.commit_mode, o.auto_roles, " +
-                "j.join_code FROM game_overview o " +
+                "o.story_cues, j.join_code FROM game_overview o " +
                 "JOIN game_join_codes j ON j.game_id = o.game_id WHERE o.game_id = ?"
         const val PARTICIPANTS_SQL =
             "SELECT l.participant_id, l.role, d.display_name, (l.replaced_at IS NOT NULL) AS replaced " +

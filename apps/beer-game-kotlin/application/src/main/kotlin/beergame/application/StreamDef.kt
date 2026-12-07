@@ -50,7 +50,7 @@ internal val gameStream: StreamDef<GameState, GameEvent, GameCommand> =
 internal val sessionStream: StreamDef<SessionState, SessionEvent, SessionCommand> =
     StreamDef(StreamType.SESSION, SessionState.NotStarted, ::evolveSession, ::decideSession) { it as? SessionEvent }
 
-private fun <S, E : DomainEvent, C : Command> StreamDef<S, E, C>.replay(read: StreamRead): Either<AppFailure, S> {
+internal fun <S, E : DomainEvent, C : Command> StreamDef<S, E, C>.replay(read: StreamRead): Either<AppFailure, S> {
     val typed = read.events.map { unwrap(it.payload) }
     return if (typed.any { it == null }) {
         AppFailure.Persistence(PersistenceFailure("events.replay", "ストリームに別の種類のイベントがある: $type")).left()

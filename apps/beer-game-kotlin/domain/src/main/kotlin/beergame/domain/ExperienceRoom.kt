@@ -34,7 +34,11 @@ internal fun decideCreateRoom(
         val settings =
             ExperienceScenario
                 .settings(command.scenario)
-                .copy(autoPolicy = command.autoPolicy, disclosure = command.disclosure.policy)
+                .copy(
+                    autoPolicy = command.autoPolicy,
+                    disclosure = command.disclosure.policy,
+                    storyCues = command.storyCues,
+                )
         listOf(
             GameEvent.GameCreated(
                 command.gameId,

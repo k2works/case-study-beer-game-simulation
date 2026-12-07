@@ -118,6 +118,10 @@ private fun seedPeripheralRows(gameId: UUID) {
         val invitation = UUID.randomUUID()
         c.exec("INSERT INTO lobby_observer_invitations VALUES ('$invitation', '$gameId', now(), NULL, now())")
         c.exec("INSERT INTO lobby_observers VALUES ('${UUID.randomUUID()}', '$gameId', '$invitation', now())")
+        // 判断メモ（V010。B21）。保持期限後の削除の対象（AC7.3.5）
+        c.exec(
+            "INSERT INTO decision_notes VALUES ('$gameId', 'RETAILER', 1, '${UUID.randomUUID()}', 'メモ', now()) ON CONFLICT DO NOTHING",
+        )
     }
 }
 
@@ -402,6 +406,29 @@ class RolePrivilegesSpec :
                     64,
                 )}', 'COMPLETED', now(), now() + interval '1 day')",
             )
+            asOwner { c -> c.exec("DELETE FROM game_roots WHERE game_id = '$id'") }
+        }
+
+        test("[B21/AC7.3.4] Given 判断メモの表 When ロールごとに操作する Then 書き込みは保存・上書き・削除、読み取りは SELECT だけ、観察者と削除のロールは読めない") {
+            val id = UUID.randomUUID()
+            asOwner { c -> c.exec("INSERT INTO game_roots (game_id, created_at) VALUES ('$id', now())") }
+            asRole(WRITER) { c ->
+                c.exec(
+                    "INSERT INTO decision_notes VALUES ('$id', 'RETAILER', 1, '${UUID.randomUUID()}', 'a', now())",
+                ) shouldBe
+                    1
+                c.exec("UPDATE decision_notes SET note = 'b' WHERE game_id = '$id'") shouldBe 1
+            }
+            asRole(READER) { c ->
+                c.queryList("SELECT note FROM decision_notes WHERE game_id = '$id'") { it.getString(1) } shouldBe
+                    listOf("b")
+            }
+            denied(READER, "UPDATE decision_notes SET note = 'c'")
+            denied(READER, "DELETE FROM decision_notes")
+            deniedQuery(OBSERVER, "decision_notes")
+            deniedQuery(DELETER, "decision_notes")
+            denied(WRITER, "TRUNCATE decision_notes")
+            asRole(WRITER) { c -> c.exec("DELETE FROM decision_notes WHERE game_id = '$id'") shouldBe 1 }
             asOwner { c -> c.exec("DELETE FROM game_roots WHERE game_id = '$id'") }
         }
 

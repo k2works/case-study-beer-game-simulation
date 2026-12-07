@@ -20,8 +20,10 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.post
 import io.ktor.server.routing.put
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 
 /*
  * 体験の作成（contracts/openapi.yaml の `createExperience`）。一人で体験（US7.1。B17）と、みんなで体験の部屋（US7.2。B18）。
@@ -117,9 +119,10 @@ internal fun parseCreateExperience(body: ByteArray): Either<Problem, ExperienceR
                         ::combine,
                         { obj.autoPolicy().bind() },
                         { obj.disclosure().bind() },
-                    ) { policy, disclosure ->
+                        { obj.storyCues().bind() },
+                    ) { policy, disclosure, cues ->
                         ExperienceRequest.Together(
-                            CreateExperienceRoomInput(policy, DEFAULT_RETENTION_DAYS, disclosure),
+                            CreateExperienceRoomInput(policy, DEFAULT_RETENTION_DAYS, disclosure, cues),
                         )
                     }
                 }
@@ -130,11 +133,25 @@ internal fun parseCreateExperience(body: ByteArray): Either<Problem, ExperienceR
                         { obj.perspective().bind() },
                         { obj.autoPolicy().bind() },
                         { obj.noDisclosure().bind() },
-                    ) { perspective, policy, _ ->
-                        ExperienceRequest.Solo(CreateExperienceInput(perspective, policy, DEFAULT_RETENTION_DAYS))
+                        { obj.storyCues().bind() },
+                    ) { perspective, policy, _, cues ->
+                        ExperienceRequest.Solo(CreateExperienceInput(perspective, policy, DEFAULT_RETENTION_DAYS, cues))
                     }
                 }
             }
+        }
+    }
+
+/** 物語の手がかりを示すか（B21）。省略・null は示す。真偽値以外は誤り。 */
+private fun JsonObject.storyCues(): Either<FieldErrors, Boolean> =
+    when (val value = this["storyCues"]) {
+        null, is JsonNull -> {
+            true.right()
+        }
+
+        else -> {
+            (value as? JsonPrimitive)?.booleanOrNull?.right()
+                ?: single("storyCues", "true か false で指定してください。").left()
         }
     }
 

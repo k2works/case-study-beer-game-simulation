@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { Review, Role } from '../../api/types';
 import { EXPERIENCE_ROLE_LABELS } from '../../labels';
 
@@ -51,9 +52,52 @@ function ownInventory(review: Review, role: Role, week: number): string {
     return row === undefined ? NO_VALUE : String(row.inventory - row.backlog);
 }
 
+/** 判断メモを並べる立場の順（小売店から工場へ）。 */
+const NOTE_ROLES: readonly Role[] = ['RETAILER', 'WHOLESALER', 'DISTRIBUTOR', 'FACTORY'];
+
+/** S15 の判断メモ（AC7.5.4。B21）。立場を選ぶと、その立場のメモが週の順に並ぶ。記入者は示さない。 */
+function DecisionNotes({ notes }: { notes: ExperienceReview['notes'] }) {
+    const roles = NOTE_ROLES.filter((role) => notes.some((entry) => entry.role === role));
+    const [chosen, setChosen] = useState<Role | null>(null);
+    const role = chosen ?? roles[0];
+    return (
+        <>
+            <h3>判断メモ</h3>
+            {role === undefined ? (
+                <p>判断メモはありません。</p>
+            ) : (
+                <>
+                    <div className="field">
+                        <label htmlFor="note-role">判断メモの立場</label>
+                        <select
+                            id="note-role"
+                            value={role}
+                            onChange={(event) => setChosen(event.target.value as Role)}
+                        >
+                            {roles.map((value) => (
+                                <option key={value} value={value}>
+                                    {EXPERIENCE_ROLE_LABELS[value]}
+                                </option>
+                            ))}
+                        </select>
+                    </div>
+                    <ul aria-label="判断メモ">
+                        {notes
+                            .filter((entry) => entry.role === role)
+                            .sort((a, b) => a.week - b.week)
+                            .map((entry) => (
+                                <li key={entry.week}>{`第 ${entry.week} 週: ${entry.note}`}</li>
+                            ))}
+                    </ul>
+                </>
+            )}
+        </>
+    );
+}
+
 /**
  * S15 体験の振り返り（US7.5。B20）。振り返りの画面（S08）の冒頭に置く。需要の開示 → 増幅の倍率 → 書籍の参考値 → 問いの順。
- * 注文の推移のグラフは、この下にある既存の振り返り（需要 + 4 役割）をそのまま使う。判断メモは B21 で足す。
+ * 注文の推移のグラフは、この下にある既存の振り返り（需要 + 4 役割）をそのまま使う。判断メモ（B21）は問いの前に置く。
  */
 export function ExperienceReviewSection({
     review,
@@ -121,6 +165,8 @@ export function ExperienceReviewSection({
             <p className="muted">
                 値は在庫で、マイナスは受注残です。書籍の値は単位が書籍のまま（小売はケース、卸と工場はグロスやトラック台数）なので、一致は求めません。形が似ているかを話し合う材料にしてください。
             </p>
+
+            <DecisionNotes notes={experience.notes} />
 
             <h3>考えてみよう</h3>
             <ol aria-label="考えるための問い">
