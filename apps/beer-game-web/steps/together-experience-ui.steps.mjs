@@ -9,7 +9,7 @@ const PLAYER = 'TOGETHER_PLAYER';
 Given('作成者が、体験の入口の画面で、みんなで体験する部屋を作っている', async function () {
     const page = this.console.page;
     await page.goto('/');
-    await page.getByRole('link', { name: 'チュートリアル' }).click({ timeout: WAIT_MS });
+    await page.getByRole('link', { name: '立場を選んで体験する' }).click({ timeout: WAIT_MS });
     await page
         .getByRole('button', { name: 'みんなで体験する部屋を作る' })
         .click({ timeout: WAIT_MS });

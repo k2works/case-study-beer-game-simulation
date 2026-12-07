@@ -6,6 +6,8 @@ import type { Review, Role, RoleWeekResult } from '../../api/types';
 import { expectNoStructuralA11yViolations } from '../../testing/a11y';
 import { GAME_ID, fakeApi, versions } from '../../testing/fakeApi';
 import { renderApp } from '../../testing/render';
+import { markTutorialGame } from '../tutorial/tutorialMarker';
+import { SUMMARY_STEPS } from '../tutorial/tutorialSteps';
 
 const PATH = `/games/${GAME_ID}/review`;
 const ROLES: Role[] = ['RETAILER', 'WHOLESALER', 'DISTRIBUTOR', 'FACTORY'];
@@ -289,5 +291,40 @@ describe('S15 体験の振り返り（US7.5。B20）', () => {
 
         await screen.findByRole('table', { name: '週次推移の表' });
         expect(screen.queryByRole('region', { name: '体験の振り返り' })).toBeNull();
+    });
+});
+
+describe('S15 チュートリアルのまとめ（US7.6。B22）', () => {
+    it('[AC7.6.4][AC7.6.5] チュートリアルのゲームは、振り返りの先頭に、需要・上流の物語・教訓のまとめと、次の体験への導線を示す', async () => {
+        markTutorialGame(GAME_ID);
+        renderApp(fakeApi({ getReview: () => Promise.resolve(experienceReview()) }), PATH);
+
+        const summary = await screen.findByRole('region', { name: 'チュートリアルのまとめ' });
+        expect(
+            within(summary)
+                .getAllByRole('heading', { level: 3 })
+                .map((heading) => heading.textContent),
+        ).toEqual(SUMMARY_STEPS.map((step) => step.title));
+        expect(within(summary).getByRole('link', { name: '立場を選んで体験する' })).toHaveAttribute(
+            'href',
+            '/experience',
+        );
+        expect(within(summary).getByRole('link', { name: 'みんなで体験する' })).toHaveAttribute(
+            'href',
+            '/experience#together-heading',
+        );
+        // まとめは、体験の振り返り（需要の要約・倍率・問い）より前に置く
+        const experience = screen.getByRole('region', { name: '体験の振り返り' });
+        expect(
+            summary.compareDocumentPosition(experience) & Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+        sessionStorage.clear();
+    });
+
+    it('[AC7.6.4] チュートリアルでない体験の振り返りには、まとめを出さない', async () => {
+        renderApp(fakeApi({ getReview: () => Promise.resolve(experienceReview()) }), PATH);
+
+        await screen.findByRole('region', { name: '体験の振り返り' });
+        expect(screen.queryByRole('region', { name: 'チュートリアルのまとめ' })).toBeNull();
     });
 });

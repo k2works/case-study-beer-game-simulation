@@ -15,8 +15,13 @@ export function WelcomePage() {
                         </Link>
                     </li>
                     <li>
-                        <Link to="/experience" className="button">
+                        <Link to="/tutorial" className="button">
                             チュートリアル
+                        </Link>
+                    </li>
+                    <li>
+                        <Link to="/experience" className="button">
+                            立場を選んで体験する
                         </Link>
                     </li>
                     <li>
