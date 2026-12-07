@@ -31,9 +31,7 @@ describe('S12 体験の入口', () => {
     it('3 つの立場と、ほかの立場の進め方を選べる。一次卸は選べず、既定は小売業者と「在庫を戻す」', async () => {
         renderApp(fakeApi(), '/experience');
 
-        expect(
-            await screen.findByRole('heading', { name: 'チュートリアル' }),
-        ).toBeInTheDocument();
+        expect(await screen.findByRole('heading', { name: 'チュートリアル' })).toBeInTheDocument();
         const group = screen.getByRole('radiogroup', { name: '立場を選ぶ' });
         const radios = within(group).getAllByRole('radio');
         expect(group).toBeInTheDocument();
