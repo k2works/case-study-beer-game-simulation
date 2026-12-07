@@ -15797,7 +15797,7 @@
 
 <h1 id="_1">用語集（生成）<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h1>
 <p>この文書は、コードの注釈とソースから生成した。手で編集しない（試験 <code>LivingDocumentationSpec</code> が、コードとの不一致で失敗する）。再生成: <code>./gradlew :domain:generateLivingDocs</code>。</p>
-<p>注釈 <code>@Term</code> を付けた型の 18 項目。これから書くコードと、B5 で足した概念から付け始める（既存コードへの一括適用はしない）。
+<p>注釈 <code>@Term</code> を付けた型の 19 項目。これから書くコードと、B5 で足した概念から付け始める（既存コードへの一括適用はしない）。
 全体のユビキタス言語は<a href="../../domain-model/">ドメインモデル設計</a>の「ユビキタス言語」を参照する。</p>
 <table>
 <thead>
@@ -15868,6 +15868,12 @@
 <td style="text-align: left;"><code>DecisionVersion</code></td>
 <td style="text-align: left;">役割ごと・週ごとの入力の版。保存のたびに 1 増え、古い画面からの保存や確定を拒否する根拠になる（ストリームの版とは別）</td>
 <td style="text-align: left;">ドメインモデル D10</td>
+</tr>
+<tr>
+<td style="text-align: left;">書籍の参考値</td>
+<td style="text-align: left;"><code>BookReference</code></td>
+<td style="text-align: left;">書籍の物語の図から読み取った、立場ごとの在庫（マイナスは受注残）。振り返りで自分たちの結果と並べるだけで、計算に使わない</td>
+<td style="text-align: left;">FR-23、ASM-07</td>
 </tr>
 <tr>
 <td style="text-align: left;">発注量</td>

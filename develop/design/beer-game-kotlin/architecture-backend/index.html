@@ -17983,7 +17983,7 @@
 </tbody>
 </table>
 <p>結論は未決とし、まず A（アプリ内）+ C（前段）の併用を提案します。B を採る場合は、<a href="../data-model/">データモデル</a> に表を追加します。</p>
-<p><strong>B5 Step 5 の決定（2026-11-15。判断項目 4 の案 A。ゲート 5 で人が確認する）</strong>: <strong>参加・復帰の専用の制限だけ、案 B（DB の窓）で実装した</strong>。全体の制限（接続元ごと 600 件/分）は、プロセス内のまま（案 A。負荷の保護で、数える対象が違う）。案 C（WAF）は B14 の判断で、併用できる。窓の表は <code>participation_attempts</code>（<a href="../data-model/">データモデル</a>「参加・復帰の失敗の窓」）。ALB の背後の接続元の取り方（信頼するホップの数）は B14 で決める。</p>
+<p><strong>B5 Step 5 の決定（2026-11-15。判断項目 4 の案 A。ゲート 5 で人が確認する）</strong>: <strong>参加・復帰の専用の制限だけ、案 B（DB の窓）で実装した</strong>。全体の制限（接続元ごと 600 件/分）は、プロセス内のまま（案 A。負荷の保護で、数える対象が違う）。<strong>B20（2026-12-07）</strong>: 全体の上限を設定値 <code>RATE_LIMIT_PER_MINUTE</code>（既定 600。変えない）で上げられるようにした。画面の受入テスト（@ui）を一つの接続元から全シナリオ続けて流すと 1 分 600 件を超えるため、CI の @ui ジョブだけが 10000 にする（TS 版の <code>AUTH_RATE_LIMIT_PER_MINUTE</code> と同じ扱い）。案 C（WAF）は B14 の判断で、併用できる。窓の表は <code>participation_attempts</code>（<a href="../data-model/">データモデル</a>「参加・復帰の失敗の窓」）。ALB の背後の接続元の取り方（信頼するホップの数）は B14 で決める。</p>
 <h3 id="bd9">BD9: メトリクスの出力<a class="headerlink" href="#bd9" title="Permanent link">&para;</a></h3>
 <table>
 <thead>

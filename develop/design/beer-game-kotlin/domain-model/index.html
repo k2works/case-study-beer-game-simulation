@@ -2876,6 +2876,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#b20" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        B20 での実装（提案との違い）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#_16" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -17891,7 +17902,7 @@
 </table>
 <p>観察用の <code>WeekTeamTotals</code> は、確定の時点で役割別の値と別の行にしておきます。観察者向けの問い合わせが、役割別の行に<strong>到達できない</strong>ようにするためです（最小権限。<a href="../data-model/">データモデル</a>）。<strong>観察者が読める投影は、<code>GameOverview</code>（参加コードなし）・<code>SessionOverview</code>・<code>WeekTeamTotals</code> の 3 表だけ</strong>です（M1。<code>GameJoinCodes</code> は読めません）。<code>SessionOverview</code> の <code>submitted_role_count</code> は、観察画面の「完了状況」（AC4.1.1）に使います。どの役割が入力済みかまで見せるかは、BR-17 との兼ね合いで未決事項です。</p>
 <h2 id="_15">体験シミュレーション（追加の設計。提案）<a class="headerlink" href="#_15" title="Permanent link">&para;</a></h2>
-<p>『学習する組織』第 3 章の物語を、小売業者・卸売業者・ビール工場の立場で体験する機能のドメインの設計です（要件: <a href="../../../requirements/beer-game-ts/requirements_definition/">要件定義</a> の FR-19〜FR-23、BR-18〜BR-23。ストーリー: <a href="../../../requirements/beer-game-ts/user_story/">US7.1〜US7.5</a>。画面: <a href="../ui-design/">UI 設計</a> の「体験シミュレーションの画面」）。<strong>本節は設計の提案です。B17（一人で体験。2026-12-06）と B18（みんなで体験。2026-12-07）、B19（観戦。2026-12-07）で一部を実装しました（下の「B17 での実装」「B18 での実装」「B19 での実装」）。それ以外は未実装です。</strong> 用語は実装時に <code>@Term</code> を付け、生成の用語集へ載せます。</p>
+<p>『学習する組織』第 3 章の物語を、小売業者・卸売業者・ビール工場の立場で体験する機能のドメインの設計です（要件: <a href="../../../requirements/beer-game-ts/requirements_definition/">要件定義</a> の FR-19〜FR-23、BR-18〜BR-23。ストーリー: <a href="../../../requirements/beer-game-ts/user_story/">US7.1〜US7.5</a>。画面: <a href="../ui-design/">UI 設計</a> の「体験シミュレーションの画面」）。<strong>本節は設計の提案です。B17（一人で体験。2026-12-06）と B18（みんなで体験。2026-12-07）、B19（観戦。2026-12-07）、B20（体験の振り返り。2026-12-07）で一部を実装しました（下の「B17 での実装」「B18 での実装」「B19 での実装」「B20 での実装」）。それ以外は未実装です。</strong> 用語は実装時に <code>@Term</code> を付け、生成の用語集へ載せます。</p>
 <h3 id="b17">B17 での実装（提案との違い）<a class="headerlink" href="#b17" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -18033,6 +18044,49 @@
 </tr>
 </tbody>
 </table>
+<h3 id="b20">B20 での実装（提案との違い）<a class="headerlink" href="#b20" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">項目</th>
+<th style="text-align: left;">提案</th>
+<th style="text-align: left;">実装（B20）</th>
+<th style="text-align: left;">理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">振り返りの経路</td>
+<td style="text-align: left;"><code>GET /games/{id}/experience/review</code></td>
+<td style="text-align: left;"><strong>既存の <code>GET /games/{id}/review</code> を広げた。</strong> 体験シナリオのゲームのときだけ、任意の <code>experience</code>（<code>scenario</code>・<code>demand</code>・<code>amplification</code>・<code>bookReferences</code>）を足す</td>
+<td style="text-align: left;">認可（進行役・参加者・観察者）と終了前の 409（<code>game.not_ended</code>）を既存のまま使える。新しい操作は要らなかった</td>
+</tr>
+<tr>
+<td style="text-align: left;">需要の開示</td>
+<td style="text-align: left;">設定の需要系列</td>
+<td style="text-align: left;">小売業者の受けた注文（週結果）から取る</td>
+<td style="text-align: left;">1 か所から導く。設定と結果の食い違いが起きない</td>
+</tr>
+<tr>
+<td style="text-align: left;">増幅の倍率</td>
+<td style="text-align: left;">（未定）</td>
+<td style="text-align: left;">役割ごとの注文の最大値 ÷ 需要の最大値。小数第 1 位で四捨五入。需要の最大値が 0 なら <code>null</code>。4 役割（一次卸（自動）を含む）</td>
+<td style="text-align: left;">アプリケーションの純粋関数 <code>experienceReviewOf</code>。需要を定数倍しても倍率が変わらないことを性質テストで固定</td>
+</tr>
+<tr>
+<td style="text-align: left;">書籍の参考値</td>
+<td style="text-align: left;"><code>BookReference(perspective, week, value, unitNote)</code></td>
+<td style="text-align: left;"><code>BookReference(role, week, inventory)</code>。ドメインの定数（<code>ExperienceScenario.bookReferences</code>）。単位の注記は画面の文言</td>
+<td style="text-align: left;">立場は D12 で役割に対応づけ済み。注記は表示の関心で、値と一緒に持つ必要が無い</td>
+</tr>
+<tr>
+<td style="text-align: left;">判断メモ・問い</td>
+<td style="text-align: left;">振り返りの応答に含める</td>
+<td style="text-align: left;">判断メモは B21。問いは画面の定数</td>
+<td style="text-align: left;">判断メモは保存の仕組みの判断を伴う。問いは変わらない文言で、API で返す必要が無い</td>
+</tr>
+</tbody>
+</table>
 <p><strong>方針: 中核（<code>simulateWeek</code> と 4 役割の <code>RoleMap</code>）を変えない。</strong> 体験は、既存の Game・Session 集約の上に、(1) シナリオという設定の種別、(2) 人のいない役割を埋める自動プレイヤー、(3) 読み取り側の物語の付加情報（手がかり、書籍の参考値）を足して実現します。3 段のチェーンにしない理由は D12 を参照してください。</p>
 <h3 id="_16">用語（体験）<a class="headerlink" href="#_16" title="Permanent link">&para;</a></h3>
 <table>
@@ -18081,7 +18135,7 @@
 </tr>
 <tr>
 <td style="text-align: left;">書籍の参考値</td>
-<td style="text-align: left;"><code>BookReference(perspective, week, value, unitNote)</code></td>
+<td style="text-align: left;"><code>BookReference(role, week, inventory)</code>（B20 で実装。提案は <code>perspective</code>・<code>value</code>・<code>unitNote</code>）</td>
 <td style="text-align: left;">書籍の図 3-1〜3-8 から読み取った在庫の値（マイナスは受注残）。振り返りで並べるだけで、計算に使わない</td>
 </tr>
 <tr>
@@ -18238,8 +18292,8 @@
 <td style="text-align: left;">US7.4</td>
 </tr>
 <tr>
-<td style="text-align: left;"><code>GET /api/v1/games/{id}/experience/review</code></td>
-<td style="text-align: left;">需要の開示、増幅の倍率、書籍の参考値、判断メモ、問い（終了後だけ）。役割別の推移は既存の <code>GET /games/{gameId}/review</code> を使う</td>
+<td style="text-align: left;"><code>GET /api/v1/games/{gameId}/review</code>（既存を B20 で広げた）</td>
+<td style="text-align: left;">体験シナリオのゲームのときだけ、需要の開示、増幅の倍率、書籍の参考値を <code>experience</code> に足す（終了後だけ）。判断メモは B21、問いは画面の定数。別の <code>GET /games/{id}/experience/review</code> は作らなかった</td>
 <td style="text-align: left;">US7.5</td>
 </tr>
 </tbody>
