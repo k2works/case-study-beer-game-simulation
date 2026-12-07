@@ -223,6 +223,11 @@ private fun experienceCases(): List<RequestCase> {
         b.case("mode が TOGETHER で autoPolicy が欠けている", """{"mode":"TOGETHER"}""", false),
         b.case("mode が SOLO で perspective が欠けている", """{"mode":"SOLO","autoPolicy":"PASS_THROUGH"}""", false),
         b.case("みんなで体験の部屋の作成", TOGETHER_EXPERIENCE, true),
+        // B19: 観戦の公開範囲（みんなで体験の部屋だけ。「なし」とカスタム条件の値は選べない）
+        b.case("一人で体験に disclosure を付けた", """{"perspective":"RETAILER","autoPolicy":"PASS_THROUGH","disclosure":"TEAM_TOTAL"}""", false),
+        b.case("disclosure が NONE（体験では選べない）", """{"mode":"TOGETHER","autoPolicy":"PASS_THROUGH","disclosure":"NONE"}""", false),
+        b.case("disclosure が文字列でない", """{"mode":"TOGETHER","autoPolicy":"PASS_THROUGH","disclosure":1}""", false),
+        b.case("全立場を見せる部屋の作成", LIVE_EXPERIENCE, true),
     )
 }
 

@@ -239,6 +239,8 @@ sealed interface GameCommand : Command {
         val invitationId: InvitationId,
         val invitationExpiresAt: Instant,
         val scenario: ScenarioId = ScenarioId.LOVERS_BEER,
+        /** 観戦の公開範囲（AC7.4.5。B19）。作成時にだけ決まり、開始後に変える操作は無い。 */
+        val disclosure: ExperienceDisclosure = ExperienceDisclosure.TEAM_TOTAL,
     ) : GameCommand
 
     /** 体験のゲームの参加者が、準備中に自分の立場（役割）を選ぶ（AC7.2.1）。体験でないゲームは、進行役が割り当てる。 */

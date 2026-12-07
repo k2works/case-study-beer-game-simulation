@@ -111,6 +111,11 @@ class CustomSettingsSpec :
                     listOf(ValidationError.DisclosureUnknown("ALL"))
             }
 
+            test("[B19/AC7.4.5] 全立場を見せる（ALL_ROLES_LIVE）は体験の部屋だけの値で、カスタム条件では選べない") {
+                errorsOf(ConditionInputs(disclosurePolicy = "ALL_ROLES_LIVE")) shouldBe
+                    listOf(ValidationError.DisclosureUnknown("ALL_ROLES_LIVE"))
+            }
+
             test("複数の誤りは、条件どうしも、最終週・需要系列とも、一度にすべて集める") {
                 GameSettings.custom(
                     0,
