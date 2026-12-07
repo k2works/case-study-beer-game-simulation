@@ -218,6 +218,11 @@ private fun experienceCases(): List<RequestCase> {
         b.case("perspective が欠けている", """{"autoPolicy":"PASS_THROUGH"}""", false),
         b.case("autoPolicy が未知", """{"perspective":"FACTORY","autoPolicy":"RANDOM"}""", false),
         b.case("正しい要求", EXPERIENCE, true),
+        // B18: みんなで体験（mode が TOGETHER なら perspective は要らない）
+        b.case("mode が未知", """{"mode":"ALONE","autoPolicy":"PASS_THROUGH"}""", false),
+        b.case("mode が TOGETHER で autoPolicy が欠けている", """{"mode":"TOGETHER"}""", false),
+        b.case("mode が SOLO で perspective が欠けている", """{"mode":"SOLO","autoPolicy":"PASS_THROUGH"}""", false),
+        b.case("みんなで体験の部屋の作成", TOGETHER_EXPERIENCE, true),
     )
 }
 

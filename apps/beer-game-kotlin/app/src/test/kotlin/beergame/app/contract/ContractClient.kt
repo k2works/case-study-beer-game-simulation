@@ -202,6 +202,34 @@ internal class ContractClient(
         )
     }
 
+    /**
+     * みんなで体験の部屋（B18）。進行役（作成者）と、参加コードで入った 2 人（小売店と二次卸を選ぶ）。
+     * [chooseRoles] が false なら、2 人は立場を選ばないまま（立場の選択を呼ぶための部屋）。[start] なら開始まで進める。
+     */
+    suspend fun room(
+        chooseRoles: Boolean = true,
+        start: Boolean = false,
+    ): Room {
+        val created = send(HttpMethod.Post, "/experiences", TOGETHER_EXPERIENCE)
+        val facilitator = checkNotNull(created.credential()) { "作成者の資格が発行されていない: ${created.status}" }
+        val id = created.body().str("gameId")
+        val joinCode = send(HttpMethod.Get, "/games/$id/state", cookie = facilitator).body().str("joinCode")
+        val players =
+            listOf("RETAILER", "WHOLESALER").associateWith { role ->
+                val joined =
+                    send(
+                        HttpMethod.Post,
+                        "/participations/join",
+                        """{"joinCode":"$joinCode","displayName":"${ROLE_NAMES.getValue(role)}"}""",
+                    )
+                val cookie = checkNotNull(joined.credential()) { "参加者の資格が発行されていない" }
+                if (chooseRoles) send(HttpMethod.Put, "/games/$id/my-role", """{"role":"$role"}""", cookie = cookie)
+                cookie
+            }
+        if (start) send(HttpMethod.Post, "/games/$id/start", cookie = facilitator)
+        return Room(id, facilitator, players)
+    }
+
     suspend fun started(): PlayedGame =
         prepared().also { send(HttpMethod.Post, "/games/${it.id}/start", cookie = it.facilitator) }
 
@@ -225,3 +253,13 @@ internal class ContractClient(
 }
 
 internal const val IDEMPOTENCY_KEY = "Idempotency-Key"
+
+/** みんなで体験の部屋の作成の本文（B18。ほかの立場は在庫を戻す）。 */
+internal const val TOGETHER_EXPERIENCE = """{"mode":"TOGETHER","autoPolicy":"RESTORE_INVENTORY"}"""
+
+/** みんなで体験の部屋（B18）。[players] は、立場（役割）ごとの参加者の資格。 */
+internal class Room(
+    val id: String,
+    val facilitator: String,
+    val players: Map<String, String>,
+)

@@ -63,7 +63,34 @@ internal fun operationRequests(game: PlayedGame): List<OperationRequest> =
         OperationRequest("getExport", HttpMethod.Get, "/games/${game.id}/exports?format=csv", null, game.facilitator),
         OperationRequest("getRetention", HttpMethod.Get, "/games/${game.id}/retention", null, game.facilitator),
         OperationRequest("getGameState", HttpMethod.Get, "/games/${game.id}/state", null, game.facilitator),
-    ) + continuationRequests(game) + observerRequests(game)
+    ) + continuationRequests(game) + observerRequests(game) +
+        roomRequests(game.id, game.facilitator, game.cookieOf("RETAILER"))
+
+/**
+ * B18 のみんなで体験の操作（立場の選択と、自動への切り替え）。追記まで届かせるには、体験の部屋（[ContractClient.room]）の
+ * ゲームと資格を渡す。キット準拠のゲームを渡すと、権限で拒否される（全体の守りの 429・413・500 の検査には、それで足りる）。
+ */
+internal fun roomRequests(
+    gameId: String,
+    facilitator: String,
+    participant: String,
+): List<OperationRequest> =
+    listOf(
+        OperationRequest(
+            "chooseRole",
+            HttpMethod.Put,
+            "/games/$gameId/my-role",
+            """{"role":"RETAILER"}""",
+            participant,
+        ),
+        OperationRequest(
+            "switchRoleToAuto",
+            HttpMethod.Post,
+            "/sessions/$gameId/roles/WHOLESALER/auto",
+            null,
+            facilitator,
+        ),
+    )
 
 /** B9 の観察者の操作（招待の発行・失効、観察者の参加、観察）。 */
 private fun observerRequests(game: PlayedGame): List<OperationRequest> =
