@@ -22,6 +22,12 @@ internal class Problem(
     val extras: Map<String, JsonElement> = emptyMap(),
     val retryAfterSeconds: Int? = null,
 ) {
+    /** ログにだけ載せる、原因の手がかり（本文には出さない）。コードに書いた文と、操作名・SQLSTATE だけ。 */
+    var diagnostic: String? = null
+        private set
+
+    fun withDiagnostic(text: String): Problem = apply { diagnostic = text }
+
     fun toJson(correlationId: UUID): JsonObject =
         buildJsonObject {
             put("type", "/problems/$code")

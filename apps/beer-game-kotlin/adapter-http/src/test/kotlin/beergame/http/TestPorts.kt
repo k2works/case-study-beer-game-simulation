@@ -60,6 +60,7 @@ val NO_ATTEMPTS: AttemptStore =
 fun stubPorts(
     notifierAlive: Boolean = true,
     newId: suspend () -> UUID = { unreachable("newId") },
+    newSecret: suspend () -> String = { unreachable("newCredential") },
     attempts: AttemptStore = NO_ATTEMPTS,
     transaction: TransactionRunner = NoTx,
 ): Ports =
@@ -68,8 +69,8 @@ fun stubPorts(
             Generators(
                 now = { FIXED_NOW },
                 newId = newId,
-                newCredential = { unreachable("newCredential") },
-                newJoinCode = { unreachable("newJoinCode") },
+                newCredential = newSecret,
+                newJoinCode = newSecret,
             ),
         stores =
             Stores(

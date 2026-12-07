@@ -4,6 +4,7 @@ import arrow.core.getOrElse
 import beergame.application.AttemptPolicy
 import beergame.http.HttpDeps
 import beergame.http.HttpSettings
+import beergame.http.beerGameModule
 import beergame.persistence.Dialect
 import beergame.persistence.Migrations
 import beergame.persistence.Persistence
@@ -14,6 +15,8 @@ import io.ktor.client.HttpClient
 import io.ktor.client.request.header
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
+import io.ktor.server.testing.ApplicationTestBuilder
+import io.ktor.server.testing.runTestApplication
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -169,21 +172,35 @@ class PostgresEnv(
             result to "接続プールの使用中の最大 $maxActive / $POOL_SIZE、接続を待つスレッドの最大 $maxWaiting"
         }
 
+    /**
+     * アプリを起動して [block] を実行する。失敗したら、サーバーエラー（5xx）のログの要約を失敗の文に足す
+     * （報告のファイルと標準エラーは CI の画面に出ないので、原因の手がかりを失敗の文で運ぶ）。
+     */
+    suspend fun runApp(block: suspend ApplicationTestBuilder.() -> Unit) =
+        try {
+            runTestApplication {
+                application { beerGameModule(deps) }
+                block()
+            }
+        } catch (e: IllegalStateException) {
+            throw IllegalStateException("${e.message}\nサーバーエラー（5xx）: ${serverErrors() ?: "なし"}", e)
+        }
+
     /** サーバーエラー（5xx）の記録を、報告に残す（計測の最中に起きた本物の障害の手がかり）。 */
     fun recordServerErrors(scale: Scale) {
+        serverErrors()?.let { PerformanceReport.record("サーバーエラー（5xx）", scale, it) }
+    }
+
+    private fun serverErrors(): String? {
         val errors = logs.all().filter { it.status >= SERVER_ERROR_STATUS }
-        if (errors.isNotEmpty()) {
-            val first = errors.first()
-            PerformanceReport.record(
-                "サーバーエラー（5xx）",
-                scale,
-                "${errors.size} 件。最初: ${first.operation} ${first.status} ${first.errorType} ${first.message} " +
-                    first.stack
-                        .orEmpty()
-                        .take(STACK_LINES)
-                        .joinToString(" / "),
-            )
-        }
+        val first = errors.firstOrNull() ?: return null
+        val diagnostics = errors.mapNotNull { it.message }.groupingBy { it }.eachCount()
+        return "${errors.size} 件。最初: ${first.operation} ${first.status} ${first.errorType} ${first.message} " +
+            first.stack
+                .orEmpty()
+                .take(STACK_LINES)
+                .joinToString(" / ") +
+            "。診断の内訳: $diagnostics"
     }
 
     override fun close() {
