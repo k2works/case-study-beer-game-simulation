@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../../api/errors';
@@ -35,7 +35,7 @@ describe('S12 体験の入口', () => {
             await screen.findByRole('heading', { name: '物語の立場で体験する' }),
         ).toBeInTheDocument();
         const group = screen.getByRole('radiogroup', { name: '立場を選ぶ' });
-        const radios = screen.getAllByRole('radio');
+        const radios = within(group).getAllByRole('radio');
         expect(group).toBeInTheDocument();
         expect(radios.map((r) => r.getAttribute('value'))).toEqual([
             'RETAILER',
