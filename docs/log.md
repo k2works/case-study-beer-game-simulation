@@ -1,6 +1,7 @@
 # Docs Update Log
 
 ## 2026-12-07
+* **Creation**: [Bolt 20 計画](/development/beer-game-kotlin/bolt_20_plan.md) を作成（体験の振り返り。承認待ち）。[リリース計画](/development/beer-game-kotlin/release_plan.md) の B20 に計画へのリンクを足した（claude-code/claude-opus-5-5）
 * **Creation**: [Bolt 19 終了報告](/development/beer-game-kotlin/bolt_19_report.md) を作成（観戦の実装の結果、計画との違い、Living Documentation の判断）。[Bolt 19 計画](/development/beer-game-kotlin/bolt_19_plan.md) を承認済みに、[ドメインモデル](/design/beer-game-kotlin/domain-model.md) に「B19 での実装」と API の表、[UI 設計](/design/beer-game-kotlin/ui-design.md) に B19 の実装との違い、[開発の索引](/development/beer-game-kotlin/index.md)・[リリース計画](/development/beer-game-kotlin/release_plan.md) を更新。verified は未変更（claude-code/claude-opus-5-5）
 * **Creation**: [Bolt 19 計画](/development/beer-game-kotlin/bolt_19_plan.md) を作成（観戦。承認待ち）。[リリース計画](/development/beer-game-kotlin/release_plan.md) の B19 に計画へのリンクを足した（claude-code/claude-opus-5-5）
 * **Creation**: [Bolt 18 終了報告](/development/beer-game-kotlin/bolt_18_report.md) を作成（みんなで体験の実装の結果、計画との違い、Living Documentation の判断）。[ドメインモデル](/design/beer-game-kotlin/domain-model.md) に「B18 での実装」と EV-S11、[データモデル](/design/beer-game-kotlin/data-model.md) の `auto_roles` を書くイベント、[UI 設計](/design/beer-game-kotlin/ui-design.md) に B18 の実装との違い、[開発の索引](/development/beer-game-kotlin/index.md)・[リリース計画](/development/beer-game-kotlin/release_plan.md) を更新。verified は未変更（claude-code/claude-opus-5-5）
