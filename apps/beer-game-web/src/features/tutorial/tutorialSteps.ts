@@ -138,3 +138,22 @@ export const SUMMARY_STEPS: readonly TutorialText[] = [
         ],
     },
 ];
+
+/**
+ * おまかせ入力（AC7.6.6）の書籍の値。第 3 章で小売業者が出した発注を週ごとに持つ。
+ * 書籍が数を示すのは第 8 週までなので、第 9 週からは持たない（2026-12-07 のユーザー判断）。
+ * 第 6 週は書籍に数字が無く、前後の週（第 5・7 週の 16）からの推定。
+ */
+export const BOOK_RETAILER_ORDERS: Readonly<Record<number, number>> = {
+    1: 4,
+    2: 8,
+    3: 12,
+    4: 16,
+    5: 16,
+    6: 16,
+    7: 16,
+    8: 24,
+};
+
+/** 書籍に数字が無く、推定した週。 */
+export const BOOK_ESTIMATED_WEEKS: readonly number[] = [6];

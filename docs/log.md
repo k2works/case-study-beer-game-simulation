@@ -1,6 +1,7 @@
 # Docs Update Log
 
 ## 2026-12-07
+* **Update**: チュートリアルにおまかせ入力（書籍の値）を追加。[ユーザーストーリー](/requirements/beer-game-ts/user_story.md) に AC7.6.6、[UI 設計](/design/beer-game-kotlin/ui-design.md) の S16 チュートリアルの S13 の行、[Bolt 22 終了報告](/development/beer-game-kotlin/bolt_22_report.md)・[リリース計画](/development/beer-game-kotlin/release_plan.md) を更新。第 9 週以降は書籍の値が無いので出さない（ユーザーが判断）。verified は未変更（claude-code/claude-opus-5-5）
 * **Update**: [技術スタック（Rust 版）](/design/beer-game-rust/tech-stack.md) の serde_json の版を 1.0.157 に（RUSTSEC-2026-0649・0650 の修正版。develop の依存の検査の失敗への対応）（claude-code/claude-opus-5-5）
 * **Creation**: [Bolt 22 計画](/development/beer-game-kotlin/bolt_22_plan.md)（承認済み）と [Bolt 22 終了報告](/development/beer-game-kotlin/bolt_22_report.md) を作成（第 3 章をたどるチュートリアル）。[ユーザーストーリー](/requirements/beer-game-ts/user_story.md) に US7.6、[Unit 定義](/requirements/beer-game-ts/unit_definition.md) の U7 に US7.6 を追加（ユーザーが承認。verified は未変更）。[UI 設計](/design/beer-game-kotlin/ui-design.md) に S16 とチュートリアルの案内・まとめ、S01 の 2 つの入口、[リリース計画](/development/beer-game-kotlin/release_plan.md)・[開発の索引](/development/beer-game-kotlin/index.md) に B22 を追加（claude-code/claude-opus-5-5）
 * **Update**: [UI 設計](/design/beer-game-kotlin/ui-design.md) の S01 の導線と S12 の見出しの文言を「物語の立場で体験する」から「チュートリアル」に変更（ユーザーの依頼）（claude-code/claude-opus-5-5）

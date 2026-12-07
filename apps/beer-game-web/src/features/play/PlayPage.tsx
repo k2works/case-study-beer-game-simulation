@@ -22,7 +22,7 @@ import { RoleChoice } from '../experience/RoleChoice';
 import { ConflictNotice, type Conflict } from './ConflictNotice';
 import { DecisionNoteField, NOTE_MAX_LENGTH, StoryCueRegion, noteLength } from './ExperienceStory';
 import { isTutorialGame } from '../tutorial/tutorialMarker';
-import { TutorialGuide } from '../tutorial/TutorialPanels';
+import { BookOrderFill, TutorialGuide } from '../tutorial/TutorialPanels';
 import { StatusTable } from './StatusTable';
 
 const STEPS = ['1. 状況を確認', '2. 入力', '3. 確定待ち'] as const;
@@ -396,6 +396,16 @@ export function PlayPage() {
                                         </p>
                                     ) : null}
                                 </div>
+                                {isTutorialGame(gameId) ? (
+                                    <BookOrderFill
+                                        week={session.week}
+                                        disabled={status === 'PAUSED'}
+                                        onFill={(quantity) => {
+                                            setDraft(String(quantity));
+                                            setFieldError(null);
+                                        }}
+                                    />
+                                ) : null}
                                 {experience ? (
                                     <DecisionNoteField
                                         value={note}

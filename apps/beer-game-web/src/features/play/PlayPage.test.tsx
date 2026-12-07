@@ -822,6 +822,74 @@ describe('S05 プレイ（共同入力）', () => {
             sessionStorage.clear();
         });
 
+        it('[AC7.6.6] チュートリアルのおまかせ入力は、書籍の値を発注数に入れるだけで、保存は「発注を保存」で行う', async () => {
+            const user = userEvent.setup();
+            markTutorialGame(GAME_ID);
+            const api = fakeApi({
+                getGameState: () => Promise.resolve(experience),
+                getSessionState: () => Promise.resolve(playerState('RETAILER', { week: 2 })),
+                saveDecision: () => Promise.resolve({ versions: versions(5) }),
+            });
+            renderApp(api, PATH);
+
+            await user.click(
+                await screen.findByRole('button', { name: 'おまかせ入力（書籍の値）' }),
+            );
+            expect(screen.getByLabelText('発注数')).toHaveValue('8');
+            expect(api.saveDecision).not.toHaveBeenCalled();
+            await user.click(screen.getByRole('button', { name: '発注を保存' }));
+
+            expect(api.saveDecision).toHaveBeenCalledWith(
+                GAME_ID,
+                { week: 2, quantity: 8, note: '' },
+                0,
+            );
+            sessionStorage.clear();
+        });
+
+        it('[AC7.6.6] 書籍に数字の無い第 6 週は、推定の値だと示す', async () => {
+            markTutorialGame(GAME_ID);
+            const api = fakeApi({
+                getGameState: () => Promise.resolve(experience),
+                getSessionState: () => Promise.resolve(playerState('RETAILER', { week: 6 })),
+            });
+            renderApp(api, PATH);
+
+            await screen.findByRole('button', { name: 'おまかせ入力（書籍の値）' });
+            expect(
+                screen.getByText(/第 6 週は書籍に数字が無いため、前後の週からの推定（16）です。/),
+            ).toBeInTheDocument();
+            sessionStorage.clear();
+        });
+
+        it('[AC7.6.6] 第 9 週からはおまかせ入力を出さず、書籍の値が第 8 週までだと示す', async () => {
+            markTutorialGame(GAME_ID);
+            const api = fakeApi({
+                getGameState: () => Promise.resolve(experience),
+                getSessionState: () => Promise.resolve(playerState('RETAILER', { week: 9 })),
+            });
+            renderApp(api, PATH);
+
+            expect(
+                await screen.findByText(
+                    '書籍の値は第 8 週までです。ここからはご自身で決めてください。',
+                ),
+            ).toBeInTheDocument();
+            expect(screen.queryByRole('button', { name: 'おまかせ入力（書籍の値）' })).toBeNull();
+            sessionStorage.clear();
+        });
+
+        it('[AC7.6.6] チュートリアルでない体験には、おまかせ入力を出さない', async () => {
+            const api = fakeApi({
+                getGameState: () => Promise.resolve(experience),
+                getSessionState: () => Promise.resolve(playerState('RETAILER', { week: 2 })),
+            });
+            renderApp(api, PATH);
+
+            await screen.findByText(/^第 2 週\s+あなたは 小売業者$/);
+            expect(screen.queryByRole('button', { name: 'おまかせ入力（書籍の値）' })).toBeNull();
+        });
+
         it('[AC7.6.3] チュートリアルでない体験には、「案内」を出さない', async () => {
             const api = fakeApi({
                 getGameState: () => Promise.resolve(experience),

@@ -122,3 +122,41 @@ Then('まとめの最後に、「{}」と「{}」への導線が示される', a
     await summary.getByRole('link', { name: first }).waitFor({ timeout: WAIT_MS });
     await summary.getByRole('link', { name: second }).waitFor({ timeout: WAIT_MS });
 });
+
+const BOOK_FILL = 'おまかせ入力（書籍の値）';
+
+When(
+    '体験者が、第 {int} 週から第 {int} 週まで、毎週おまかせ入力を押してから発注を保存する',
+    async function (first, last) {
+        const page = this.console.page;
+        this.bookFills = [];
+        for (let week = first; week <= last; week += 1) {
+            await page
+                .getByText(new RegExp(`^第 ${week} 週`))
+                .first()
+                .waitFor({ timeout: WAIT_MS });
+            await page.getByRole('button', { name: BOOK_FILL }).click({ timeout: WAIT_MS });
+            this.bookFills.push(await page.getByLabel('発注数').inputValue());
+            await page.getByRole('button', { name: '発注を保存' }).click({ timeout: WAIT_MS });
+        }
+    },
+);
+
+Then('おまかせ入力で入った発注数は、週の順に「{}」である', function (expected) {
+    assert.equal(this.bookFills.join(', '), expected);
+});
+
+Then(
+    '第 {int} 週のプレイの画面に、おまかせ入力は示されず、書籍の値は第 {int} 週までと示される',
+    async function (week, lastBookWeek) {
+        const page = this.console.page;
+        await page
+            .getByText(new RegExp(`^第 ${week} 週`))
+            .first()
+            .waitFor({ timeout: WAIT_MS });
+        await page
+            .getByText(`書籍の値は第 ${lastBookWeek} 週までです。`, { exact: false })
+            .waitFor({ timeout: WAIT_MS });
+        assert.equal(await page.getByRole('button', { name: BOOK_FILL }).count(), 0);
+    },
+);
