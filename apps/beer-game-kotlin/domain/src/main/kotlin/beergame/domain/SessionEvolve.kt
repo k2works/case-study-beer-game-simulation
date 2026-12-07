@@ -128,4 +128,8 @@ fun evolveSession(
         is SessionEvent.RoleHolderReplaced -> {
             state.updateData { it.withHolderReplaced(event.role, event.removed, event.added) }
         }
+
+        is SessionEvent.RoleSwitchedToAuto -> {
+            state.updateData { it.copy(autoRoles = event.autoRoles) }
+        }
     }

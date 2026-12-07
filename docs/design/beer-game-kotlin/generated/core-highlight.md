@@ -47,3 +47,4 @@ status: draft
 - EV-S08 `WeekCommitted`
 - EV-S09 `RoleHolderReplaced`
 - EV-S10 `CommitModeChanged`
+- EV-S11 `RoleSwitchedToAuto`

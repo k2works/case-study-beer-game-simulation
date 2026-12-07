@@ -43,3 +43,4 @@ generated: { by: beergame-livingdoc }
 - EV-G10 `ParticipationRecovered`
 - EV-G13 `AutoPlayerAssigned`
 - EV-S07 `AutoCommitChanged`
+- EV-S11 `RoleSwitchedToAuto`

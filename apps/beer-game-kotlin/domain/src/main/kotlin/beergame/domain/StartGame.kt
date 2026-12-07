@@ -19,6 +19,7 @@ data class StartDecision(
 
 /**
  * 開始。進行役だけが、準備中のゲームを、各役割に 1 人以上が割り当て済み（または自動の役割）のときに開始できる（AC1.2.3）。
+ * みんなで体験の部屋は、人のいない立場を同じ追記で自動にしてから開始する（AC7.2.2）。
  * 判定順: 権限 → 開始済み（二重の開始は版 1 への追記が重複して片方が失敗し、再読み込みで AlreadyStarted になる）→ 開始条件。
  * `SessionStarted` は、設定と役割の割り当ての写しと、キット準拠の初期状態を持つ（D4）。
  */
@@ -31,10 +32,12 @@ fun startGame(
         val data = game.dataOrNull() ?: raise(GameError.NotPreparing)
         ensure(command.actor.isFacilitatorOf(data.gameId)) { GameError.Forbidden("開始は進行役だけができる") }
         ensure(game is GameState.Preparing && session is SessionState.NotStarted) { SessionError.AlreadyStarted }
-        val assignments = data.roleAssignments()
-        val missing = Role.entries.filter { assignments[it].isEmpty() && it !in data.autoRoles }
+        val autos = autoAssignmentsAtStart(data)
+        val ready = checkNotNull(autos.fold<GameEvent, GameState>(game, ::evolveGame).dataOrNull()) { "準備中のゲームが消えた" }
+        val assignments = ready.roleAssignments()
+        val missing = Role.entries.filter { assignments[it].isEmpty() && it !in ready.autoRoles }
         ensure(missing.isEmpty()) { GameError.StartConditionNotMet(missing) }
-        StartDecision(game = listOf(GameEvent.GameStarted(data.gameId)), session = listOf(sessionStartedOf(data)))
+        StartDecision(game = autos + GameEvent.GameStarted(data.gameId), session = listOf(sessionStartedOf(ready)))
     }
 
 /** 設定・人の割り当て・自動の役割の写しと、設定どおりの初期状態を持つ、セッションの開始（D4）。 */

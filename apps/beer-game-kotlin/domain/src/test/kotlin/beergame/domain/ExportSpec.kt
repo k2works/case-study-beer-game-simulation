@@ -148,6 +148,25 @@ class ExportSpec :
             buildExport(settings(1), fullGame(1)).json.body shouldNotContain "scenario"
         }
 
+        test("[US7.2/AC7.2.6] JSON: 途中から自動に切り替えた立場と週を記録する（切り替えが無ければ項目が無い）") {
+            val switched =
+                buildExport(
+                    ExportSettings(
+                        GAME,
+                        1,
+                        "SCENARIO",
+                        emptyList(),
+                        "AUTO",
+                        ScenarioId.LOVERS_BEER,
+                        listOf(AutoSwitch(Role.FACTORY, 1)),
+                    ),
+                    fullGame(1),
+                )
+
+            switched.json.body shouldContain "\"autoSwitches\":[{\"role\":\"FACTORY\",\"fromWeek\":1}],\"records\":["
+            buildExport(settings(1), fullGame(1)).json.body shouldNotContain "autoSwitches"
+        }
+
         test("[B10/AC4.3.2] チェックサムは、本文の UTF-8 のバイト列の SHA-256（小文字の 16 進）で、形式ごとに違う") {
             val export = buildExport(settings(1), fullGame(1))
 

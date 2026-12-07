@@ -26,6 +26,14 @@ data class ExportSettings(
     val commitMode: String,
     /** 体験シナリオ（US7.1）。キット準拠・カスタムは null。JSON の設定にだけ記録する（CSV の列は変えない）。 */
     val scenario: ScenarioId? = null,
+    /** 体験で、途中から自動に切り替えた立場と週（AC7.2.6）。JSON にだけ記録する（CSV の列は変えない）。 */
+    val autoSwitches: List<AutoSwitch> = emptyList(),
+)
+
+/** 途中から自動プレイヤーに切り替えた役割と、切り替えた週（`RoleSwitchedToAuto` の事実）。 */
+data class AutoSwitch(
+    val role: Role,
+    val fromWeek: Int,
 )
 
 /** 1 週 × 1 役割の記録（`week_role_results` の 1 行）。[ordered] が、その週に確定した発注量（意思決定）。 */
@@ -180,8 +188,18 @@ private fun jsonOf(
         "\"settings\":{\"kind\":${jsonText(settings.kind)},\"changes\":[$changes]," +
         "\"commitMode\":${jsonText(settings.commitMode)}" +
         settings.scenario?.let { ",\"scenario\":${jsonText(it.name)}" }.orEmpty() + "}," +
+        autoSwitchesJson(settings.autoSwitches) +
         "\"records\":[$records]}"
 }
+
+/** 切り替えがあるときだけ書く（体験でないゲームと、切り替えの無い体験の出力は変えない）。 */
+private fun autoSwitchesJson(switches: List<AutoSwitch>): String =
+    if (switches.isEmpty()) {
+        ""
+    } else {
+        "\"autoSwitches\":[" +
+            switches.joinToString(",") { "{\"role\":${jsonText(it.role.name)},\"fromWeek\":${it.fromWeek}}" } + "],"
+    }
 
 private fun jsonRecord(row: ExportRow): String =
     "{\"week\":${row.week},\"role\":${jsonText(row.role.name)}," +

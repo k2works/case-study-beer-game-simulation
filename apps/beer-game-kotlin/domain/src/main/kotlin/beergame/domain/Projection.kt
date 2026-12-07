@@ -112,7 +112,7 @@ private fun upsert(
     table: ProjectionTable,
     key: Map<Column, Value>,
     vararg values: Pair<String, Value>,
-): RowChange = RowChange.Upsert(table, RowKey(key), values.associate { (name, v) -> col(name) to v })
+): RowChange.Upsert = RowChange.Upsert(table, RowKey(key), values.associate { (name, v) -> col(name) to v })
 
 private fun roleKey(
     event: EventEnvelope<DomainEvent>,
@@ -146,7 +146,7 @@ object Projections {
                             "settings_changes" to settingsChangesJson(p.settings),
                             "retention_days" to num(p.retentionDays.value),
                             "created_at" to Value.At(e.occurredAt),
-                        ),
+                        ).let { it.copy(values = it.values + scenarioAutoRoles(p.settings)) },
                     )
                 }
 
@@ -171,6 +171,12 @@ object Projections {
                         .takeIf { it.isNotEmpty() }
                         ?.let { upsert(ProjectionTable.GAME_OVERVIEW, gameKey(e), "auto_roles" to autoRolesJson(it)) }
                         .let(::listOfNotNull)
+                }
+
+                is SessionEvent.RoleSwitchedToAuto -> {
+                    listOf(
+                        upsert(ProjectionTable.GAME_OVERVIEW, gameKey(e), "auto_roles" to autoRolesJson(p.autoRoles)),
+                    )
                 }
 
                 is SessionEvent.SessionEnded -> {

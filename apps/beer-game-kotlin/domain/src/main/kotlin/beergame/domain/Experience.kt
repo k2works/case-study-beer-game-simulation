@@ -54,9 +54,6 @@ data class CreateExperience(
     val scenario: ScenarioId = ScenarioId.LOVERS_BEER,
 ) : Command
 
-/** 人が受け持てない役割（一次卸。BR-18）。 */
-private val RELAY_ROLE = Role.DISTRIBUTOR
-
 /** 判定順: 作成済み → 操作者（匿名だけ）→ 立場。ゲームのイベントを畳み込んだ状態から、開始と同じ形でセッションの開始を作る。 */
 fun createExperience(
     game: GameState,
