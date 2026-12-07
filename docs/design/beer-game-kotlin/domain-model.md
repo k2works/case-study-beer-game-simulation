@@ -843,7 +843,7 @@ fun Projection.replay(events: List<EventEnvelope<DomainEvent>>): List<RowChange>
 
 ## 体験シミュレーション（追加の設計。提案）
 
-『学習する組織』第 3 章の物語を、小売業者・卸売業者・ビール工場の立場で体験する機能のドメインの設計です（要件: [要件定義](../../requirements/beer-game-ts/requirements_definition.md) の FR-19〜FR-23、BR-18〜BR-23。ストーリー: [US7.1〜US7.5](../../requirements/beer-game-ts/user_story.md)。画面: [UI 設計](./ui-design.md) の「体験シミュレーションの画面」）。**本節は設計の提案です。B17（一人で体験。2026-12-06）と B18（みんなで体験。2026-12-07）、B19（観戦。2026-12-07）で一部を実装しました（下の「B17 での実装」「B18 での実装」「B19 での実装」）。それ以外は未実装です。** 用語は実装時に `@Term` を付け、生成の用語集へ載せます。
+『学習する組織』第 3 章の物語を、小売業者・卸売業者・ビール工場の立場で体験する機能のドメインの設計です（要件: [要件定義](../../requirements/beer-game-ts/requirements_definition.md) の FR-19〜FR-23、BR-18〜BR-23。ストーリー: [US7.1〜US7.5](../../requirements/beer-game-ts/user_story.md)。画面: [UI 設計](./ui-design.md) の「体験シミュレーションの画面」）。**本節は設計の提案です。B17（一人で体験。2026-12-06）と B18（みんなで体験。2026-12-07）、B19（観戦。2026-12-07）、B20（体験の振り返り。2026-12-07）で一部を実装しました（下の「B17 での実装」「B18 での実装」「B19 での実装」「B20 での実装」）。それ以外は未実装です。** 用語は実装時に `@Term` を付け、生成の用語集へ載せます。
 
 ### B17 での実装（提案との違い）
 
@@ -877,6 +877,16 @@ fun Projection.replay(events: List<EventEnvelope<DomainEvent>>): List<RowChange>
 | 需要を見せない（AC7.4.4） | 需要系列を返さない | 役割別の値に**受けた注文を含めない**（小売業者の受けた注文は需要そのもののため）。開示の関数が受けた注文に依存しないことを性質テストで固定した | 過去の週でも需要が分かってしまう |
 | 読み取りの元 | 役割別の週結果の読み取りモデル | ゲームの読み取りモデル（`ProjectedGame`）の週結果と役割の状態から、開示の純粋関数（`Disclosure.forObservation`）が組み立てる。観察者用の接続（3 表に限った権限）は変えていない | 権限（GRANT）の変更を避けた |
 
+### B20 での実装（提案との違い）
+
+| 項目 | 提案 | 実装（B20） | 理由 |
+| :--- | :--- | :--- | :--- |
+| 振り返りの経路 | `GET /games/{id}/experience/review` | **既存の `GET /games/{id}/review` を広げた。** 体験シナリオのゲームのときだけ、任意の `experience`（`scenario`・`demand`・`amplification`・`bookReferences`）を足す | 認可（進行役・参加者・観察者）と終了前の 409（`game.not_ended`）を既存のまま使える。新しい操作は要らなかった |
+| 需要の開示 | 設定の需要系列 | 小売業者の受けた注文（週結果）から取る | 1 か所から導く。設定と結果の食い違いが起きない |
+| 増幅の倍率 | （未定） | 役割ごとの注文の最大値 ÷ 需要の最大値。小数第 1 位で四捨五入。需要の最大値が 0 なら `null`。4 役割（一次卸（自動）を含む） | アプリケーションの純粋関数 `experienceReviewOf`。需要を定数倍しても倍率が変わらないことを性質テストで固定 |
+| 書籍の参考値 | `BookReference(perspective, week, value, unitNote)` | `BookReference(role, week, inventory)`。ドメインの定数（`ExperienceScenario.bookReferences`）。単位の注記は画面の文言 | 立場は D12 で役割に対応づけ済み。注記は表示の関心で、値と一緒に持つ必要が無い |
+| 判断メモ・問い | 振り返りの応答に含める | 判断メモは B21。問いは画面の定数 | 判断メモは保存の仕組みの判断を伴う。問いは変わらない文言で、API で返す必要が無い |
+
 **方針: 中核（`simulateWeek` と 4 役割の `RoleMap`）を変えない。** 体験は、既存の Game・Session 集約の上に、(1) シナリオという設定の種別、(2) 人のいない役割を埋める自動プレイヤー、(3) 読み取り側の物語の付加情報（手がかり、書籍の参考値）を足して実現します。3 段のチェーンにしない理由は D12 を参照してください。
 
 ### 用語（体験）
@@ -890,7 +900,7 @@ fun Projection.replay(events: List<EventEnvelope<DomainEvent>>): List<RowChange>
 | 役割の見え方 | `RoleView` | 自動プレイヤーが使ってよい情報。その役割の画面に出るもの（週初の在庫・受注残、当週の入荷・受注）だけ。将来の需要と他の役割の値を含まない |
 | 物語の手がかり | `StoryCue(perspective, week, messageKey)` | 立場と週ごとの、数量を含まない出来事の文。シナリオの定数で、イベントに入れない（BR-21） |
 | 判断メモ | `DecisionNote` | 体験者が発注に付ける任意の文（140 文字以内）。**個人の記述を含みうるため、イベントに入れず周辺ストアに置く**（D7 と同じ扱い） |
-| 書籍の参考値 | `BookReference(perspective, week, value, unitNote)` | 書籍の図 3-1〜3-8 から読み取った在庫の値（マイナスは受注残）。振り返りで並べるだけで、計算に使わない |
+| 書籍の参考値 | `BookReference(role, week, inventory)`（B20 で実装。提案は `perspective`・`value`・`unitNote`） | 書籍の図 3-1〜3-8 から読み取った在庫の値（マイナスは受注残）。振り返りで並べるだけで、計算に使わない |
 | 観戦の公開範囲 | `DisclosurePolicy.ALL_ROLES_LIVE` | 公開範囲の新しい値。体験シナリオのゲームでだけ選べ、観察者（観戦者）にプレイ中の役割別の値を見せる（BR-23） |
 
 ### 値と規則
@@ -960,7 +970,7 @@ fun autoOrder(policy: AutoPlayerPolicy, view: RoleView): Quantity = TODO()
 | `PUT /api/v1/sessions/{sessionId}/decisions`（既存） | 既存の保存の本文に、任意の `note`（判断メモ）を足す | US7.3 |
 | `POST /api/v1/sessions/{sessionId}/roles/{role}/auto` | 役割を自動に切り替える（作成者） | US7.2 |
 | `GET /api/v1/games/{gameId}/observation`（既存を B19 で広げた） | 観戦の盤面。公開範囲が `ALL_ROLES_LIVE` のときだけ役割別の値・推移・入力済みの立場を足す。それ以外はチーム合計（従来どおり）。別の `GET /games/{id}/spectate` は作らなかった | US7.4 |
-| `GET /api/v1/games/{id}/experience/review` | 需要の開示、増幅の倍率、書籍の参考値、判断メモ、問い（終了後だけ）。役割別の推移は既存の `GET /games/{gameId}/review` を使う | US7.5 |
+| `GET /api/v1/games/{gameId}/review`（既存を B20 で広げた） | 体験シナリオのゲームのときだけ、需要の開示、増幅の倍率、書籍の参考値を `experience` に足す（終了後だけ）。判断メモは B21、問いは画面の定数。別の `GET /games/{id}/experience/review` は作らなかった | US7.5 |
 
 更新は、共有の画面の既存の観察・プレイと同じく、定期的な取得と版の比較で行います（新しい通知の仕組みは足しません）。観戦の画面も同じ方式です。
 

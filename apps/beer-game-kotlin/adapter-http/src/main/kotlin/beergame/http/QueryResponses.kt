@@ -71,6 +71,7 @@ internal fun Review.toReviewJson(): JsonObject =
         putSettings(settings)
         put("results", JsonArray(results.map(::weekResultJson)))
         put("versions", versions.toJson())
+        experience?.let { put("experience", experienceReviewJson(it)) }
     }
 
 private fun observationWeekJson(week: ObservationWeek): JsonObject =

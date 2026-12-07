@@ -34,7 +34,48 @@ object ExperienceScenario {
                 .kit(FINAL_WEEK, listOf(FIRST_DEMAND) + List(FINAL_WEEK - 1) { STEP_DEMAND }, CommitMode.AUTO)
                 .getOrNull(),
         ) { "シナリオの定数が設定の検証を通らない" }.copy(scenario = ScenarioId.LOVERS_BEER)
+
+    /** シナリオの書籍の参考値（AC7.5.3）。立場ごとに週の昇順。 */
+    fun bookReferences(id: ScenarioId): List<BookReference> =
+        when (id) {
+            ScenarioId.LOVERS_BEER -> loversBeerReferences
+        }
+
+    /**
+     * 書籍の図 3-1〜3-8 から読み取った在庫の値（UI 設計の S15 に記録した値。2026-12-06）。単位は書籍のまま
+     * （小売はケース、卸と工場はグロスやトラック台数）なので、シミュレーションの値と一致することは求めない（ASM-07）。
+     */
+    private val loversBeerReferences: List<BookReference> =
+        listOf(
+            BookReference(Role.RETAILER, week = 2, inventory = 8),
+            BookReference(Role.RETAILER, week = 4, inventory = 1),
+            BookReference(Role.RETAILER, week = 8, inventory = -8),
+            BookReference(Role.RETAILER, week = 9, inventory = -11),
+            BookReference(Role.RETAILER, week = 14, inventory = -1),
+            BookReference(Role.RETAILER, week = 17, inventory = 45),
+            BookReference(Role.RETAILER, week = 21, inventory = 98),
+            BookReference(Role.RETAILER, week = 24, inventory = 94),
+            BookReference(Role.WHOLESALER, week = 9, inventory = -43),
+            BookReference(Role.WHOLESALER, week = 14, inventory = -49),
+            BookReference(Role.WHOLESALER, week = 17, inventory = 109),
+            BookReference(Role.WHOLESALER, week = 21, inventory = 220),
+            BookReference(Role.WHOLESALER, week = 24, inventory = 220),
+            BookReference(Role.FACTORY, week = 21, inventory = 125),
+            BookReference(Role.FACTORY, week = 24, inventory = 135),
+        )
 }
+
+/** 書籍の参考値の 1 点。[inventory] は在庫（マイナスは受注残）で、単位は書籍のまま。 */
+@Term(
+    "書籍の参考値",
+    "書籍の物語の図から読み取った、立場ごとの在庫（マイナスは受注残）。振り返りで自分たちの結果と並べるだけで、計算に使わない",
+    "FR-23、ASM-07",
+)
+data class BookReference(
+    val role: Role,
+    val week: Int,
+    val inventory: Int,
+)
 
 /**
  * 一人で体験を始める（AC7.1.1〜7.1.3）。[perspective] の役割を [participantId] が受け持ち、ほかの役割は自動プレイヤー。

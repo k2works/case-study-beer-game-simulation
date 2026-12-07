@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useNavigate, useParams } from 'react-router';
 import { useApi } from '../../api/ApiContext';
 import { ApiError } from '../../api/errors';
 import type { Observation, ObservationWeek } from '../../api/types';
@@ -58,6 +58,14 @@ export function ObservationPage() {
             clearInterval(timer);
         };
     }, [api, gameId, polling, interval, setData]);
+
+    // 観戦（全立場を見せる体験の部屋）は、最終週の確定で振り返りへ進む（AC7.5.1。B20）。観察は、終了の案内のリンクで進む
+    const navigate = useNavigate();
+    const spectateEnded =
+        state.status === 'ready' && state.data.status === 'ENDED' && state.data.roles !== undefined;
+    useEffect(() => {
+        if (spectateEnded) void navigate(`/games/${gameId}/review`);
+    }, [spectateEnded, gameId, navigate]);
 
     if (state.status === 'loading') return <p role="status">観察を読み込み中…</p>;
     if (state.status === 'error') {

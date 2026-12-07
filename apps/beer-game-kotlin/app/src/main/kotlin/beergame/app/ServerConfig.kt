@@ -5,6 +5,7 @@ import arrow.core.NonEmptyList
 import arrow.core.left
 import arrow.core.right
 import beergame.application.CredentialKeyRing
+import beergame.http.HttpSettings
 import java.security.SecureRandom
 import java.util.Base64
 
@@ -109,6 +110,8 @@ data class ServerConfig(
     val attemptWindowSeconds: Int = DEFAULT_ATTEMPT_WINDOW_SECONDS,
     /** 画面（web のビルド成果物）を配信するディレクトリ（`WEB_ROOT`）。デモ環境だけが設定する。無ければ配信しない。 */
     val webRoot: String? = null,
+    /** 接続元ごとの 1 分あたりの要求の上限（`RATE_LIMIT_PER_MINUTE`）。画面の受入テストのように、一つの接続元から続けて流す場面だけ上げる。 */
+    val rateLimitPerMinute: Int = HttpSettings.DEFAULT_RATE_LIMIT_PER_MINUTE,
 ) {
     companion object {
         const val DEFAULT_PORT = 8080
@@ -149,35 +152,18 @@ data class ServerConfig(
             val attempts = readInt(variables, "COMMAND_MAX_ATTEMPTS", DEFAULT_MAX_ATTEMPTS, 1..Int.MAX_VALUE)
             val migrate = readBoolean(variables, "MIGRATE_ON_START", kind == DbKind.H2)
             val keyRing = readKeyRing(variables)
-            val sessionTtl =
-                readInt(variables, "SESSION_TTL_HOURS", DEFAULT_SESSION_TTL_HOURS, 1..MAX_SESSION_TTL_HOURS)
-            val participantTtl =
-                readInt(
-                    variables,
-                    "PARTICIPANT_CREDENTIAL_TTL_DAYS",
-                    DEFAULT_PARTICIPANT_CREDENTIAL_TTL_DAYS,
-                    1..MAX_PARTICIPANT_CREDENTIAL_TTL_DAYS,
-                )
-            val attemptMax =
-                readInt(variables, "ATTEMPT_MAX_FAILURES", DEFAULT_ATTEMPT_MAX_FAILURES, 1..MAX_ATTEMPT_MAX_FAILURES)
-            val attemptWindow =
-                readInt(
-                    variables,
-                    "ATTEMPT_WINDOW_SECONDS",
-                    DEFAULT_ATTEMPT_WINDOW_SECONDS,
-                    1..MAX_ATTEMPT_WINDOW_SECONDS,
-                )
+            val limits = readLimits(variables)
             val errors =
                 base.leftOrNull().orEmpty().toList() +
                     secrets.errors + database.leftOrEmpty() + port.leftOrEmpty() + origins.leftOrEmpty() +
                     attempts.leftOrEmpty() + migrate.leftOrEmpty() + keyRing.leftOrEmpty() +
-                    sessionTtl.leftOrEmpty() + participantTtl.leftOrEmpty() +
-                    attemptMax.leftOrEmpty() + attemptWindow.leftOrEmpty()
+                    limits.leftOrEmpty()
             return if (errors.isNotEmpty()) {
                 NonEmptyList(errors.first(), errors.drop(1)).left()
             } else {
                 val app = AppConfig(checkNotNull(env), kind)
                 val ring = keyRing.orFail()
+                val limit = limits.orFail()
                 ServerConfig(
                     app = app,
                     host = variables["HOST"] ?: if (local) "127.0.0.1" else "0.0.0.0",
@@ -187,11 +173,12 @@ data class ServerConfig(
                     allowedOrigins = origins.orFail(),
                     maxAttempts = attempts.orFail(),
                     migrateOnStart = migrate.orFail(),
-                    sessionTtlHours = sessionTtl.orFail(),
-                    participantCredentialTtlDays = participantTtl.orFail(),
-                    attemptMaxFailures = attemptMax.orFail(),
-                    attemptWindowSeconds = attemptWindow.orFail(),
+                    sessionTtlHours = limit.sessionTtlHours,
+                    participantCredentialTtlDays = limit.participantCredentialTtlDays,
+                    attemptMaxFailures = limit.attemptMaxFailures,
+                    attemptWindowSeconds = limit.attemptWindowSeconds,
                     webRoot = variables["WEB_ROOT"]?.trim()?.takeIf { it.isNotEmpty() },
+                    rateLimitPerMinute = limit.rateLimitPerMinute,
                 ).right()
             }
         }
@@ -200,10 +187,10 @@ data class ServerConfig(
     }
 }
 
-private fun <A> Either<List<ConfigError>, A>.leftOrEmpty(): List<ConfigError> = leftOrNull().orEmpty()
+internal fun <A> Either<List<ConfigError>, A>.leftOrEmpty(): List<ConfigError> = leftOrNull().orEmpty()
 
 /** 検査を通った後にだけ呼ぶ。 */
-private fun <A> Either<List<ConfigError>, A>.orFail(): A = getOrNull() ?: error("検査を通った設定が読めない")
+internal fun <A> Either<List<ConfigError>, A>.orFail(): A = getOrNull() ?: error("検査を通った設定が読めない")
 
 private class SecretsResult(
     val value: Secrets?,
@@ -327,7 +314,7 @@ private fun readPostgres(
 
 private val ROLE_NAME = Regex("[a-z_][a-z0-9_]{0,62}")
 
-private fun readInt(
+internal fun readInt(
     variables: Map<String, String>,
     name: String,
     default: Int,

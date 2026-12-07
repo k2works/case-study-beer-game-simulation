@@ -76,6 +76,12 @@ class SpectateSteps {
         previousVersions = observation().obj("versions")
     }
 
+    /** 体験の振り返り（US7.5。B20）。観戦者も、終了後は振り返りを見られる。 */
+    @When("観戦者が振り返りを取得する")
+    fun spectatorFetchesReview() {
+        ctx.last = ctx.api.review(ctx.game.id, spectator())
+    }
+
     @When("作成者が、観戦の画面を開く")
     fun facilitatorOpens() {
         ctx.last = ctx.api.observation(ctx.game.id, ctx.game.facilitator)

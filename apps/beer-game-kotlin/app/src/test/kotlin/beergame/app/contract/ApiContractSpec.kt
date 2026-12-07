@@ -4,6 +4,7 @@ import beergame.app.World
 import beergame.app.array
 import beergame.app.body
 import beergame.app.credential
+import beergame.app.obj
 import beergame.app.str
 import beergame.app.withWorld
 import beergame.application.Ports
@@ -31,6 +32,8 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 private val PROBES = setOf("getHealth", "getReady")
 
+private const val EXPERIENCE_FINAL_WEEK = 24
+private const val ROLE_COUNT = 4
 private const val UNKNOWN_PARTICIPANT = "00000000-0000-0000-0000-000000000009"
 
 internal fun findSpecFile(): Path =
@@ -272,7 +275,23 @@ private suspend fun ContractClient.experiencePhase() {
     expect(200, get("/sessions/$gameId/state", player))
     val facilitator = expect(200, recover(gameId, code = body.str("facilitatorRecoveryCode"))).credential()
     expect(200, get("/sessions/$gameId/state", facilitator))
+    experienceReviewPhase(gameId, player)
     togetherPhase()
+}
+
+/** B20 の体験の振り返り: 終了前は 409。最終週まで進めると、振り返りに体験の情報が付き、仕様に適合する。 */
+private suspend fun ContractClient.experienceReviewPhase(
+    gameId: String,
+    player: String?,
+) {
+    expect(409, get("/games/$gameId/review", player))
+    (1..EXPERIENCE_FINAL_WEEK).forEach { week ->
+        expect(200, put("/sessions/$gameId/decisions", """{"week":$week,"quantity":8}""", player))
+    }
+    val review = expect(200, get("/games/$gameId/review", player)).body()
+    val experience = review.obj("experience")
+    experience.array("demand").size shouldBe EXPERIENCE_FINAL_WEEK
+    experience.array("amplification").size shouldBe ROLE_COUNT
 }
 
 /** B18 のみんなで体験: 部屋の作成、立場の選択（一次卸は選べない）、開始、自動への切り替え（最後の人の立場は切り替えられない）。 */

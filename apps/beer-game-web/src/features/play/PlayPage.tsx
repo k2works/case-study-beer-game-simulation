@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useNavigate, useParams } from 'react-router';
 import { useApi, useCatchUp } from '../../api/ApiContext';
 import { fetchCaughtUp } from '../../api/catchUp';
 import { ApiError } from '../../api/errors';
@@ -116,6 +116,12 @@ export function PlayPage() {
     const ended = session?.status === 'ENDED' || (session === null && game?.status === 'ENDED');
     const busyRef = useRef(false);
     busyRef.current = busy;
+    // 体験のゲームは、最終週の確定で全員の画面が振り返りへ進む（AC7.5.1。B20）。体験でないゲームは、終了の案内のリンクで進む
+    const navigate = useNavigate();
+    const experienceEnded = ended && game?.scenario !== undefined;
+    useEffect(() => {
+        if (experienceEnded) void navigate(`/games/${gameId}/review`);
+    }, [experienceEnded, gameId, navigate]);
     useEffect(() => {
         if (ended || !loaded) return undefined;
         let cancelled = false;

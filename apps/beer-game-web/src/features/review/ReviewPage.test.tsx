@@ -187,3 +187,69 @@ describe('S08 振り返り（役割別）', () => {
         expectNoStructuralA11yViolations();
     });
 });
+
+/** 体験シナリオのゲームの振り返り（B20）。需要は第 1 週 4、第 2・3 週 8。 */
+function experienceReview(): Review {
+    return review({
+        settingsKind: 'SCENARIO',
+        commitMode: 'AUTO',
+        scenario: 'LOVERS_BEER',
+        experience: {
+            scenario: 'LOVERS_BEER',
+            demand: [
+                { week: 1, quantity: 4 },
+                { week: 2, quantity: 8 },
+                { week: 3, quantity: 8 },
+            ],
+            amplification: [
+                { role: 'RETAILER', maxOrder: 13, ratio: 1.6 },
+                { role: 'WHOLESALER', maxOrder: 23, ratio: 2.9 },
+                { role: 'DISTRIBUTOR', maxOrder: 33, ratio: 4.1 },
+                { role: 'FACTORY', maxOrder: 0, ratio: null },
+            ],
+            bookReferences: [
+                { role: 'RETAILER', week: 2, inventory: 8 },
+                { role: 'FACTORY', week: 3, inventory: 135 },
+            ],
+        },
+    } as Partial<Review>);
+}
+
+describe('S15 体験の振り返り（US7.5。B20）', () => {
+    it('冒頭に需要の要約、倍率（数字）、書籍の参考値と自分たちの在庫、3 つの問いを示す', async () => {
+        renderApp(fakeApi({ getReview: () => Promise.resolve(experienceReview()) }), PATH);
+
+        const section = await screen.findByRole('region', { name: '体験の振り返り' });
+        expect(section).toHaveTextContent(
+            '実際の消費者需要: 第 1 週は 4、第 2 週に 8 に増え、その後は最後まで 8 のままでした。',
+        );
+        const ratios = within(screen.getByRole('table', { name: '増幅の倍率' }))
+            .getAllByRole('row')
+            .slice(1)
+            .map((row) => row.textContent);
+        expect(ratios).toEqual([
+            '小売業者131.6 倍',
+            '卸売業者232.9 倍',
+            '一次卸334.1 倍',
+            'ビール工場0—',
+        ]);
+        const references = within(screen.getByRole('table', { name: '書籍の参考値の表' }))
+            .getAllByRole('row')
+            .slice(1)
+            .map((row) => row.textContent);
+        // 自分たちの在庫は 在庫 − 受注残（小売店の週 2: 112 − 212、工場の週 3: 143 − 243）
+        expect(references).toEqual(['小売業者28-100', 'ビール工場3135-100']);
+        expect(
+            within(screen.getByRole('list', { name: '考えるための問い' })).getAllByRole('listitem'),
+        ).toHaveLength(3);
+        // 既存の役割別の推移（需要 + 4 役割）も、その下に残る
+        expect(screen.getByRole('table', { name: '週次推移の表' })).toBeVisible();
+    });
+
+    it('体験でないゲームには、体験の振り返りを出さない', async () => {
+        renderApp(fakeApi({ getReview: () => Promise.resolve(review()) }), PATH);
+
+        await screen.findByRole('table', { name: '週次推移の表' });
+        expect(screen.queryByRole('region', { name: '体験の振り返り' })).toBeNull();
+    });
+});
