@@ -2854,6 +2854,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#b18" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        B18 での実装（提案との違い）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#_16" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -17670,7 +17681,7 @@
 <tr>
 <td style="text-align: left;">EV-G13</td>
 <td style="text-align: left;"><code>AutoPlayerAssigned</code></td>
-<td style="text-align: left;"><code>CreateExperience</code>（体験。B17）。人の立場以外の役割ごとに 1 件。一次卸は常に <code>PassThrough</code></td>
+<td style="text-align: left;"><code>CreateExperience</code>（体験。B17）。人の立場以外の役割ごとに 1 件。一次卸は常に <code>PassThrough</code>。みんなで体験（B18）では、<code>CreateExperienceRoom</code> で一次卸の 1 件、<code>StartGame</code> で人のいない立場ごとに 1 件</td>
 <td style="text-align: left;"><code>role</code>、<code>policy</code>（<code>PassThrough</code>、または <code>RestoreInventory</code> の <code>target</code>・<code>adjustPercent</code>）</td>
 </tr>
 </tbody>
@@ -17737,7 +17748,8 @@
 </tbody>
 </table>
 <p>| EV-S09 | <code>RoleHolderReplaced</code>（<strong>提案。ゲート 3.5 で人が確認する</strong>） | <code>AssignRole</code>（開始後の入れ替え。<code>game</code> の <code>ParticipantReplaced</code> などと同一トランザクション）。進行中または一時停止中 | <code>role</code>、<code>removed</code>（外れた旧担当者の <code>Set&lt;ParticipantId&gt;</code>）、<code>added</code>（新担当者の <code>ParticipantId</code>）。<code>SessionData.assignments[role]</code> を更新する |
-| EV-S10 | <code>CommitModeChanged</code>（<strong>B8 の提案。人の確認待ち</strong>） | <code>SetCommitMode</code>（進行役。進行中または一時停止中） | <code>commitMode</code>（<code>MANUAL</code>／<code>AUTO</code>）。<code>SessionData.commitMode</code> を更新する。有効にしたとき、進行中で 4 役割がそろっていれば、同じ追記で <code>WeekCommitted</code>（<code>AUTO</code>）を足す |</p>
+| EV-S10 | <code>CommitModeChanged</code>（<strong>B8 の提案。人の確認待ち</strong>） | <code>SetCommitMode</code>（進行役。進行中または一時停止中） | <code>commitMode</code>（<code>MANUAL</code>／<code>AUTO</code>）。<code>SessionData.commitMode</code> を更新する。有効にしたとき、進行中で 4 役割がそろっていれば、同じ追記で <code>WeekCommitted</code>（<code>AUTO</code>）を足す |
+| EV-S11 | <code>RoleSwitchedToAuto</code> | <code>SwitchRoleToAuto</code>（体験。B18）。進行役、体験のゲーム、進行中または一時停止中、人の立場で最後の 1 つではない。残りの人の入力がそろっていれば、同じ追記で <code>WeekCommitted</code>（<code>AUTO</code>）を足す | <code>role</code>、<code>policy</code>（設定の <code>autoPolicy</code>）、<code>fromWeek</code>（その週の確定から自動の発注を使う。切り替えの履歴の正本） |</p>
 <p><code>RoleWeekResult</code> は、受注（需要）、出荷、発注、週末在庫、週末受注残、週次費用、累積費用を持ちます。<code>WeekCommitted</code> は 1 件で、1 週の事実のすべてを含みます。</p>
 <h3 id="beer-game2">beer-game2 のイベントとの対応<a class="headerlink" href="#beer-game2" title="Permanent link">&para;</a></h3>
 <p>beer-game2 のイベントの名称は、すべて維持しました。変更は、<code>ParticipantJoined</code> と <code>ObserverJoined</code> から表示名と資格の値を除いたこと、および <code>GameEnded</code> を持たないことです（設計判断 D2）。</p>
@@ -17868,7 +17880,7 @@
 </table>
 <p>観察用の <code>WeekTeamTotals</code> は、確定の時点で役割別の値と別の行にしておきます。観察者向けの問い合わせが、役割別の行に<strong>到達できない</strong>ようにするためです（最小権限。<a href="../data-model/">データモデル</a>）。<strong>観察者が読める投影は、<code>GameOverview</code>（参加コードなし）・<code>SessionOverview</code>・<code>WeekTeamTotals</code> の 3 表だけ</strong>です（M1。<code>GameJoinCodes</code> は読めません）。<code>SessionOverview</code> の <code>submitted_role_count</code> は、観察画面の「完了状況」（AC4.1.1）に使います。どの役割が入力済みかまで見せるかは、BR-17 との兼ね合いで未決事項です。</p>
 <h2 id="_15">体験シミュレーション（追加の設計。提案）<a class="headerlink" href="#_15" title="Permanent link">&para;</a></h2>
-<p>『学習する組織』第 3 章の物語を、小売業者・卸売業者・ビール工場の立場で体験する機能のドメインの設計です（要件: <a href="../../../requirements/beer-game-ts/requirements_definition/">要件定義</a> の FR-19〜FR-23、BR-18〜BR-23。ストーリー: <a href="../../../requirements/beer-game-ts/user_story/">US7.1〜US7.5</a>。画面: <a href="../ui-design/">UI 設計</a> の「体験シミュレーションの画面」）。<strong>本節は設計の提案です。B17（一人で体験。2026-12-06）で一部を実装しました（下の「B17 での実装」）。それ以外は未実装です。</strong> 用語は実装時に <code>@Term</code> を付け、生成の用語集へ載せます。</p>
+<p>『学習する組織』第 3 章の物語を、小売業者・卸売業者・ビール工場の立場で体験する機能のドメインの設計です（要件: <a href="../../../requirements/beer-game-ts/requirements_definition/">要件定義</a> の FR-19〜FR-23、BR-18〜BR-23。ストーリー: <a href="../../../requirements/beer-game-ts/user_story/">US7.1〜US7.5</a>。画面: <a href="../ui-design/">UI 設計</a> の「体験シミュレーションの画面」）。<strong>本節は設計の提案です。B17（一人で体験。2026-12-06）と B18（みんなで体験。2026-12-07）で一部を実装しました（下の「B17 での実装」「B18 での実装」）。それ以外は未実装です。</strong> 用語は実装時に <code>@Term</code> を付け、生成の用語集へ載せます。</p>
 <h3 id="b17">B17 での実装（提案との違い）<a class="headerlink" href="#b17" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -17915,6 +17927,55 @@
 <td style="text-align: left;">—</td>
 <td style="text-align: left;">体験者に参加者のブラウザセッションと復帰資格、進行役に<strong>復帰資格だけ</strong>（応答の本文で一度だけ）。進行役の操作は、復帰で得たセッションで行う</td>
 <td style="text-align: left;">一人の体験の画面は参加者として動く（判断項目 7）</td>
+</tr>
+</tbody>
+</table>
+<h3 id="b18">B18 での実装（提案との違い）<a class="headerlink" href="#b18" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">項目</th>
+<th style="text-align: left;">提案</th>
+<th style="text-align: left;">実装（B18）</th>
+<th style="text-align: left;">理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">部屋の作成</td>
+<td style="text-align: left;"><code>POST /experiences</code> で一人・みんなを作る</td>
+<td style="text-align: left;">提案どおり（<code>mode: TOGETHER</code>）。<code>GameCommand.CreateExperienceRoom</code> が <code>GameCreated</code>（設定に <code>autoPolicy</code>）・一次卸の <code>AutoPlayerAssigned</code>・観戦用の <code>ObserverInvited</code> を 1 回で出す。作成者は進行役</td>
+<td style="text-align: left;">観戦の招待（B9）と自動の割り当て（B17）の既存のイベントで足りた</td>
+</tr>
+<tr>
+<td style="text-align: left;">立場の選択</td>
+<td style="text-align: left;">—</td>
+<td style="text-align: left;">参加者本人の <code>GameCommand.ChooseRole</code>（<code>PUT /games/{id}/my-role</code>）。一次卸は選べない（<code>ensurePlayable</code>）。体験でないゲームの割り当ては、従来どおり進行役</td>
+<td style="text-align: left;">体験では進行役を待たずに選べるようにする（AC7.2.1）。付け替えの規則は D9 と共有（<code>reassignEvents</code>）</td>
+</tr>
+<tr>
+<td style="text-align: left;">開始時の自動</td>
+<td style="text-align: left;"><code>Seat</code> を <code>Auto</code> に</td>
+<td style="text-align: left;"><code>StartGame</code> で、人のいない立場ごとに <code>AutoPlayerAssigned</code> を足してから <code>GameStarted</code>。人の立場が 1 つも無ければ <code>game.no_human_role_in_experience</code></td>
+<td style="text-align: left;">開始の判定（4 役割がそろう）を変えずに済む</td>
+</tr>
+<tr>
+<td style="text-align: left;">途中の切り替え</td>
+<td style="text-align: left;">提案-S1 <code>RoleSwitchedToAuto</code></td>
+<td style="text-align: left;">EV-S11 として実装。<strong>ペイロードに切り替え後の <code>autoRoles</code> の全体を持つ</strong>。最後の人の立場は切り替えない（<code>session.last_human_role</code>）。切り替えた立場への保存は <code>session.role_is_auto</code></td>
+<td style="text-align: left;">投影は他の行を読まない純粋関数なので、<code>auto_roles</code> を 1 件のイベントから書けるようにした。全員が自動になると誰も進められない</td>
+</tr>
+<tr>
+<td style="text-align: left;">待っている立場</td>
+<td style="text-align: left;"><code>GET /experience</code> で返す</td>
+<td style="text-align: left;"><strong><code>GET /sessions/{id}/state</code>（参加者）の <code>waitingRoles</code></strong>。<code>GET /experience</code> は手がかり（B21）と一緒に作る</td>
+<td style="text-align: left;">待っている立場は、週の入力の状況と同じ読み取りに属する</td>
+</tr>
+<tr>
+<td style="text-align: left;">一人で体験の <code>autoPolicy</code></td>
+<td style="text-align: left;">一人の体験も記録する</td>
+<td style="text-align: left;"><strong>記録しない（<code>null</code>）</strong></td>
+<td style="text-align: left;">一人の体験は開始時に方針を使い切り、記録する読み手がいない。既存のイベントの形を変えないため</td>
 </tr>
 </tbody>
 </table>
@@ -18063,7 +18124,7 @@
 <td style="text-align: left;"><code>role</code>、<code>policy</code></td>
 </tr>
 <tr>
-<td style="text-align: left;">提案-S1</td>
+<td style="text-align: left;">提案-S1（B18 で EV-S11 として実装）</td>
 <td style="text-align: left;"><code>RoleSwitchedToAuto</code></td>
 <td style="text-align: left;"><code>SwitchRoleToAuto</code>。作成者、進行中または一時停止中、<code>Humans</code> の役割</td>
 <td style="text-align: left;"><code>role</code>、<code>policy</code>、<code>fromWeek</code></td>
@@ -18099,8 +18160,13 @@
 </tr>
 <tr>
 <td style="text-align: left;"><code>GET /api/v1/games/{id}/experience</code></td>
-<td style="text-align: left;">シナリオの説明、自分の立場、今週の手がかり（自分の立場の分だけ）、待っている立場の名前</td>
-<td style="text-align: left;">US7.2、US7.3</td>
+<td style="text-align: left;">シナリオの説明、自分の立場、今週の手がかり（自分の立場の分だけ）。<strong>待っている立場の名前は、B18 で <code>GET /sessions/{id}/state</code> の <code>waitingRoles</code> に実装した。本経路は B21（手がかり）で作る</strong></td>
+<td style="text-align: left;">US7.3</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>PUT /api/v1/games/{id}/my-role</code>（B18 で追加）</td>
+<td style="text-align: left;">参加者が自分の立場を選ぶ（<code>chooseRole</code>）</td>
+<td style="text-align: left;">US7.2</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>PUT /api/v1/sessions/{sessionId}/decisions</code>（既存）</td>
