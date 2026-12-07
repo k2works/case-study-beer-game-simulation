@@ -9,6 +9,8 @@ import { GAME_ID, fakeApi, gameState, roleStatus, versions } from '../../testing
 import { renderApp } from '../../testing/render';
 import { PLAY_POLL_MS } from './PlayPage';
 import { STORY_CUE_TEXTS } from './storyCues';
+import { markTutorialGame } from '../tutorial/tutorialMarker';
+import { WEEK_GUIDES } from '../tutorial/tutorialSteps';
 
 type Overrides = Partial<SessionState> & { status?: SessionState['status'] };
 
@@ -785,6 +787,50 @@ describe('S05 プレイ（共同入力）', () => {
             const cue = await screen.findByRole('region', { name: '今週の出来事' });
             expect(cue).toHaveTextContent(STORY_CUE_TEXTS.RETAILER_WEEK_4);
             expect(cue).not.toHaveAttribute('aria-live');
+        });
+
+        it('[AC7.6.3] チュートリアルのゲームは、案内のある週に見出しつきの「案内」を示す', async () => {
+            const secondWeek = WEEK_GUIDES[2] ?? {
+                title: '（第 2 週の案内が無い）',
+                paragraphs: [],
+            };
+            markTutorialGame(GAME_ID);
+            const api = fakeApi({
+                getGameState: () => Promise.resolve(experience),
+                getSessionState: () => Promise.resolve(playerState('RETAILER', { week: 2 })),
+            });
+            renderApp(api, PATH);
+
+            const guide = await screen.findByRole('region', { name: '案内' });
+            expect(
+                within(guide).getByRole('heading', { name: secondWeek.title }),
+            ).toBeInTheDocument();
+            expect(guide).toHaveTextContent(secondWeek.paragraphs.join(''));
+            sessionStorage.clear();
+        });
+
+        it('[AC7.6.3] チュートリアルのゲームでも、案内の無い週は「案内」を出さない', async () => {
+            markTutorialGame(GAME_ID);
+            const api = fakeApi({
+                getGameState: () => Promise.resolve(experience),
+                getSessionState: () => Promise.resolve(playerState('RETAILER', { week: 7 })),
+            });
+            renderApp(api, PATH);
+
+            await screen.findByText(/^第 7 週\s+あなたは 小売業者$/);
+            expect(screen.queryByRole('region', { name: '案内' })).toBeNull();
+            sessionStorage.clear();
+        });
+
+        it('[AC7.6.3] チュートリアルでない体験には、「案内」を出さない', async () => {
+            const api = fakeApi({
+                getGameState: () => Promise.resolve(experience),
+                getSessionState: () => Promise.resolve(playerState('RETAILER', { week: 2 })),
+            });
+            renderApp(api, PATH);
+
+            await screen.findByText(/^第 2 週\s+あなたは 小売業者$/);
+            expect(screen.queryByRole('region', { name: '案内' })).toBeNull();
         });
 
         it('手がかりの無い週は、「今週の出来事」を出さない', async () => {

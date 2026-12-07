@@ -15,7 +15,7 @@ Given(
     async function (label) {
         const page = this.console.page;
         await page.goto('/');
-        await page.getByRole('link', { name: 'チュートリアル' }).click({ timeout: WAIT_MS });
+        await page.getByRole('link', { name: '立場を選んで体験する' }).click({ timeout: WAIT_MS });
         await page
             .getByRole('radiogroup', { name: '観戦の公開範囲' })
             .getByRole('radio', { name: label })

@@ -9,6 +9,8 @@ import { ResultsTable } from '../../components/ResultsTable';
 import { SettingsNote } from '../../components/SettingsNote';
 import { useLoad } from '../../components/useLoad';
 import { RetentionNotice } from '../retention/RetentionNotice';
+import { isTutorialGame } from '../tutorial/tutorialMarker';
+import { TutorialSummary } from '../tutorial/TutorialPanels';
 import { ExperienceReviewSection } from './ExperienceReviewSection';
 import { ExportButtons } from './ExportButtons';
 import {
@@ -91,7 +93,10 @@ export function ReviewPage() {
             {whoAmI.status === 'ready' && whoAmI.data ? <RetentionNotice gameId={gameId} /> : null}
             <SettingsNote kind={review.settingsKind} changed={review.changedSettings} />
             {review.experience === undefined ? null : (
-                <ExperienceReviewSection review={review} experience={review.experience} />
+                <>
+                    {isTutorialGame(gameId) ? <TutorialSummary /> : null}
+                    <ExperienceReviewSection review={review} experience={review.experience} />
+                </>
             )}
 
             <fieldset>

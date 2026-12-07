@@ -21,6 +21,8 @@ import {
 import { RoleChoice } from '../experience/RoleChoice';
 import { ConflictNotice, type Conflict } from './ConflictNotice';
 import { DecisionNoteField, NOTE_MAX_LENGTH, StoryCueRegion, noteLength } from './ExperienceStory';
+import { isTutorialGame } from '../tutorial/tutorialMarker';
+import { TutorialGuide } from '../tutorial/TutorialPanels';
 import { StatusTable } from './StatusTable';
 
 const STEPS = ['1. 状況を確認', '2. 入力', '3. 確定待ち'] as const;
@@ -310,6 +312,7 @@ export function PlayPage() {
                             {session.waitingRoles && session.waitingRoles.length > 0 ? (
                                 <p>{waitingRolesText(session.waitingRoles)}</p>
                             ) : null}
+                            {isTutorialGame(gameId) ? <TutorialGuide week={session.week} /> : null}
                             {session.storyCue ? <StoryCueRegion id={session.storyCue.id} /> : null}
                         </>
                     ) : (

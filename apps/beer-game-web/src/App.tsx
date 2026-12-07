@@ -13,6 +13,7 @@ import { PlayPage } from './features/play/PlayPage';
 import { RetentionPage } from './features/retention/RetentionPage';
 import { ReviewPage } from './features/review/ReviewPage';
 import { CreateGamePage } from './features/setup/CreateGamePage';
+import { TutorialPage } from './features/tutorial/TutorialPage';
 import { WelcomePage } from './features/welcome/WelcomePage';
 
 function Shell() {
@@ -49,6 +50,7 @@ export function AppRoutes() {
                 <Route path="/" element={<WelcomePage />} />
                 <Route path="/new" element={<CreateGamePage />} />
                 <Route path="/experience" element={<ExperiencePage />} />
+                <Route path="/tutorial" element={<TutorialPage />} />
                 <Route path="/join" element={<JoinPage />} />
                 <Route path="/observe" element={<ObserverJoinPage />} />
                 <Route path="/help" element={<HelpPage />} />

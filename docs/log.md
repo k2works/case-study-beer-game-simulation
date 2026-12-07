@@ -1,6 +1,7 @@
 # Docs Update Log
 
 ## 2026-12-07
+* **Creation**: [Bolt 22 計画](/development/beer-game-kotlin/bolt_22_plan.md)（承認済み）と [Bolt 22 終了報告](/development/beer-game-kotlin/bolt_22_report.md) を作成（第 3 章をたどるチュートリアル）。[ユーザーストーリー](/requirements/beer-game-ts/user_story.md) に US7.6、[Unit 定義](/requirements/beer-game-ts/unit_definition.md) の U7 に US7.6 を追加（ユーザーが承認。verified は未変更）。[UI 設計](/design/beer-game-kotlin/ui-design.md) に S16 とチュートリアルの案内・まとめ、S01 の 2 つの入口、[リリース計画](/development/beer-game-kotlin/release_plan.md)・[開発の索引](/development/beer-game-kotlin/index.md) に B22 を追加（claude-code/claude-opus-5-5）
 * **Update**: [UI 設計](/design/beer-game-kotlin/ui-design.md) の S01 の導線と S12 の見出しの文言を「物語の立場で体験する」から「チュートリアル」に変更（ユーザーの依頼）（claude-code/claude-opus-5-5）
 * **Update**: [Bolt 21 終了報告](/development/beer-game-kotlin/bolt_21_report.md) に「CI の失敗と根本の修正（PR #7）」を追記（参加・復帰の回数の窓の境目の競合と、永続化の失敗のログの診断）（claude-code/claude-opus-5-5）
 * **Creation**: [Bolt 21 終了報告](/development/beer-game-kotlin/bolt_21_report.md) を作成（手がかりと判断メモの実装の結果、計画との違い、Living Documentation の判断）。[ドメインモデル](/design/beer-game-kotlin/domain-model.md) に「B21 での実装」と API・イベントの表、[データモデル](/design/beer-game-kotlin/data-model.md) に `decision_notes` と V010・V104、[UI 設計](/design/beer-game-kotlin/ui-design.md) に B21 の実装との違い、[開発の索引](/development/beer-game-kotlin/index.md)・[リリース計画](/development/beer-game-kotlin/release_plan.md) を更新。verified は未変更（claude-code/claude-opus-5-5）

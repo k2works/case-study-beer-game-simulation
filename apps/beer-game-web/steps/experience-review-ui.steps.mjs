@@ -21,7 +21,7 @@ Given(
     async function (perspective, policy) {
         const page = this.console.page;
         await page.goto('/');
-        await page.getByRole('link', { name: 'チュートリアル' }).click({ timeout: WAIT_MS });
+        await page.getByRole('link', { name: '立場を選んで体験する' }).click({ timeout: WAIT_MS });
         await page.getByRole('radio', { name: new RegExp(`^${perspective}`) }).check();
         const select = page.getByLabel('ほかの立場の進め方');
         const option = await select

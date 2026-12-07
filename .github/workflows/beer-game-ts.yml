@@ -120,7 +120,7 @@ jobs:
         working-directory: apps/beer-game-web
       # Undefined・Pending のステップがあれば、Cucumber-JS が失敗にする（strict が既定）。
       # 除外のタグは cucumber.mjs の @ui と and で結ばれる。pending.ts から操作を消すときに、ここの除外も消す
-      - run: npm run acceptance -- --tags 'not @US7.1 and not @US7.2 and not @US7.3 and not @US7.4 and not @US7.5'
+      - run: npm run acceptance -- --tags 'not @US7.1 and not @US7.2 and not @US7.3 and not @US7.4 and not @US7.5 and not @US7.6'
         working-directory: apps/beer-game-web
       - name: バックエンドのログ（失敗したとき）
         if: failure()
