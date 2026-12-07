@@ -23,6 +23,8 @@ export function fakeApi(overrides: Partial<ApiClient> = {}): Spied {
         revokeObserverInvitation: unexpected('revokeObserverInvitation'),
         joinAsObserver: unexpected('joinAsObserver'),
         assignRole: unexpected('assignRole'),
+        chooseRole: unexpected('chooseRole'),
+        switchRoleToAuto: unexpected('switchRoleToAuto'),
         joinGame: unexpected('joinGame'),
         joinWithoutSession: unexpected('joinWithoutSession'),
         startGame: unexpected('startGame'),

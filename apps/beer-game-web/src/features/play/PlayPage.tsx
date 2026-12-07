@@ -14,8 +14,11 @@ import {
     decisionFieldLabel,
     editorName,
     experienceChainText,
+    experienceCommitText,
     formatClock,
+    waitingRolesText,
 } from '../../labels';
+import { RoleChoice } from '../experience/RoleChoice';
 import { ConflictNotice, type Conflict } from './ConflictNotice';
 import { StatusTable } from './StatusTable';
 
@@ -260,7 +263,9 @@ export function PlayPage() {
                 手動更新
             </button>
 
-            {session === null || role === undefined ? (
+            {experience && game?.status === 'PREPARING' ? (
+                <RoleChoice gameId={gameId} current={role} onChosen={refresh} />
+            ) : session === null || role === undefined ? (
                 <p role="status">進行役が開始するまでお待ちください。</p>
             ) : (
                 <>
@@ -276,7 +281,10 @@ export function PlayPage() {
                         <>
                             <p>{`第 ${session.week} 週${WEEK_SEPARATOR}あなたは ${EXPERIENCE_ROLE_LABELS[role]}`}</p>
                             <p>{experienceChainText(role, game?.autoRoles ?? {})}</p>
-                            <p>発注を保存すると、すぐに週が確定します。</p>
+                            <p>{experienceCommitText(game?.autoRoles ?? {})}</p>
+                            {session.waitingRoles && session.waitingRoles.length > 0 ? (
+                                <p>{waitingRolesText(session.waitingRoles)}</p>
+                            ) : null}
                         </>
                     ) : (
                         <p>{`第 ${session.week} 週${WEEK_SEPARATOR}${ROLE_LABELS[role]}`}</p>

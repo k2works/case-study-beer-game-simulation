@@ -110,3 +110,13 @@ export const experienceChainText = (
         const note = role === self ? '（あなた）' : role in autoRoles ? '（自動）' : '';
         return `${EXPERIENCE_ROLE_LABELS[role]}${note}`;
     }).join('→ ')}`;
+
+/** 体験の週の確定の案内。一人で体験（人の立場が 1 つ）はすぐ確定し、みんなで体験は全員の発注がそろうと確定する（B18）。 */
+export const experienceCommitText = (autoRoles: Partial<Record<Role, unknown>>): string =>
+    Object.keys(autoRoles).length >= ROLE_ORDER.length - 1
+        ? '発注を保存すると、すぐに週が確定します。'
+        : '全員の発注がそろうと、週が確定します。';
+
+/** 入力を待っている人の立場の名前（みんなで体験。値は含めない。AC7.2.3）。 */
+export const waitingRolesText = (roles: readonly Role[]): string =>
+    `入力を待っている立場: ${roles.map((role) => EXPERIENCE_ROLE_LABELS[role]).join('、')}`;
