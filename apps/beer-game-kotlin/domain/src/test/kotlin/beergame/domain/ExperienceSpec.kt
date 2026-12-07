@@ -49,6 +49,26 @@ private fun autoRolesFor(
 
 class ExperienceSpec :
     FunSpec({
+        context("[US7.5/AC7.5.3] 書籍の参考値（ASM-07。振り返りで並べるだけで、計算に使わない）") {
+            val references = ExperienceScenario.bookReferences(ScenarioId.LOVERS_BEER)
+
+            test("小売業者 8 件・卸売業者 5 件・ビール工場 2 件で、一次卸（物語に無い）は無い") {
+                references.groupingBy { it.role }.eachCount() shouldBe
+                    mapOf(Role.RETAILER to 8, Role.WHOLESALER to 5, Role.FACTORY to 2)
+            }
+            test("週は、立場ごとに昇順で重ならず、シナリオの最終週の内にある") {
+                Role.entries.forEach { role ->
+                    val weeks = references.filter { it.role == role }.map { it.week }
+                    weeks shouldBe weeks.sorted().distinct()
+                }
+                references.all { it.week in 1..scenario.finalWeek.value } shouldBe true
+            }
+            test("値は在庫（マイナスは受注残）。小売業者の第 9 週は -11、卸売業者の第 24 週は 220") {
+                references.single { it.role == Role.RETAILER && it.week == 9 }.inventory shouldBe -11
+                references.single { it.role == Role.WHOLESALER && it.week == 24 }.inventory shouldBe 220
+            }
+        }
+
         context("[US7.1/AC7.1.1] 体験シナリオ「ラバーズ・ビール」の値（BR-20）") {
             test("最終週 24、需要は第 1 週 4・第 2 週以降 8、キットの初期値、自動確定") {
                 scenario.finalWeek shouldBe w(24)

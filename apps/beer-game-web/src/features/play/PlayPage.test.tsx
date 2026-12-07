@@ -758,6 +758,19 @@ describe('S05 プレイ（共同入力）', () => {
             ).toBeInTheDocument();
         });
 
+        it('[AC7.5.1] 体験のゲームが終了すると、振り返りの画面へ自動で進む', async () => {
+            const api = fakeApi({
+                getGameState: () => Promise.resolve({ ...experience, status: 'ENDED' }),
+                getSessionState: () =>
+                    Promise.resolve(playerState('RETAILER', { status: 'ENDED' })),
+                getReview: () => new Promise(() => undefined),
+            });
+            renderApp(api, PATH);
+
+            expect(await screen.findByText('振り返りを読み込み中…')).toBeInTheDocument();
+            expect(api.getReview).toHaveBeenCalledWith(GAME_ID);
+        });
+
         it('体験でないゲームには、チェーンの行を出さない', async () => {
             const api = fakeApi({
                 getGameState: () =>

@@ -218,7 +218,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * 終了後の振り返り（全役割の全週の結果。B4）
+         * 終了後の振り返り（全役割の全週の結果。B4。体験のゲームには体験の振り返りが付く。B20）
          * @description 認可は進行役・参加者・観察者（B9。終了後は、他の役割の値を含む。学習の振り返りのため）。**ゲームが終了するまでは開示しない**（`game.not_ended`。409。AC4.2.2）。
          *     資格が無い・別のゲーム・存在しないゲームは、資格の失敗と同じ 403。需要は、小売店の `orders`（顧客からの注文）と同じ値。
          */
@@ -1160,6 +1160,37 @@ export interface components {
             commitMode: components['schemas']['CommitMode'];
             results: components['schemas']['RoleWeekResult'][];
             versions: components['schemas']['StreamVersions'];
+            experience?: components['schemas']['ExperienceReview'];
+        };
+        /**
+         * @description 体験の振り返り（US7.5。B20）。体験シナリオのゲームの振り返りにだけ付く（キット準拠・カスタムには付かない）。
+         *     需要は小売店の受けた注文と同じ値。書籍の参考値は計算に使わず、並べるだけ（単位は書籍のまま。ASM-07）。
+         */
+        ExperienceReview: {
+            scenario: components['schemas']['ScenarioId'];
+            /** @description 週の順の消費者需要（AC7.5.1）。 */
+            demand: components['schemas']['WeekDemand'][];
+            /** @description 役割ごとの増幅の倍率（AC7.5.2）。小売店・二次卸・一次卸・工場の順。 */
+            amplification: components['schemas']['Amplification'][];
+            /** @description 書籍の参考値（AC7.5.3）。立場ごとに週の昇順。一次卸（物語に無い）は含まない。 */
+            bookReferences: components['schemas']['BookReference'][];
+        };
+        WeekDemand: {
+            week: number;
+            quantity: number;
+        };
+        Amplification: {
+            role: components['schemas']['Role'];
+            /** @description この役割の注文の最大値。 */
+            maxOrder: number;
+            /** @description 注文の最大値 ÷ 需要の最大値（小数第 1 位で四捨五入）。需要の最大値が 0 なら null。 */
+            ratio: number | null;
+        };
+        BookReference: {
+            role: components['schemas']['Role'];
+            week: number;
+            /** @description 書籍の図から読み取った在庫（マイナスは受注残）。単位は書籍のまま。 */
+            inventory: number;
         };
         /** @description 呼び出した人ごとの投影。進行役は `joinCode`・`finalWeek`、参加者は `participantId`・`role` を受け取る。 */
         GameState: {

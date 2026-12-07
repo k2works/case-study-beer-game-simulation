@@ -245,6 +245,15 @@ class ServerConfigSpec :
                 listOf(ConfigError.InvalidSetting("ATTEMPT_WINDOW_SECONDS"))
         }
 
+        test("Given 要求の上限の設定が無い When 読み込む Then 既定は 1 分 600 件。設定すれば反映し、0・数でないは失敗する") {
+            configOf(production()).rateLimitPerMinute shouldBe 600
+            configOf(production("RATE_LIMIT_PER_MINUTE" to "10000")).rateLimitPerMinute shouldBe 10_000
+            errorsOf(production("RATE_LIMIT_PER_MINUTE" to "0")) shouldBe
+                listOf(ConfigError.InvalidSetting("RATE_LIMIT_PER_MINUTE"))
+            errorsOf(production("RATE_LIMIT_PER_MINUTE" to "x")) shouldBe
+                listOf(ConfigError.InvalidSetting("RATE_LIMIT_PER_MINUTE"))
+        }
+
         test("[デモ] Given WEB_ROOT がある When 読み込む Then 画面の配信先になる。無ければ配信しない（null）。空白だけも無し") {
             val local = mapOf("APP_ENV" to "local", "DB_KIND" to "h2")
 

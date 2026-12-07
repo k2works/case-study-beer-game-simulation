@@ -9,6 +9,7 @@ import { ResultsTable } from '../../components/ResultsTable';
 import { SettingsNote } from '../../components/SettingsNote';
 import { useLoad } from '../../components/useLoad';
 import { RetentionNotice } from '../retention/RetentionNotice';
+import { ExperienceReviewSection } from './ExperienceReviewSection';
 import { ExportButtons } from './ExportButtons';
 import {
     METRICS,
@@ -28,7 +29,10 @@ const ALL_SERIES: readonly SeriesKey[] = [
     'FACTORY',
 ];
 
-/** S08 振り返り（役割別）。終了後に、需要と 4 役割の推移を、指標・役割を切り替えて比較する（US4.2）。 */
+/**
+ * S08 振り返り（役割別）。終了後に、需要と 4 役割の推移を、指標・役割を切り替えて比較する（US4.2）。
+ * 体験のゲームでは、冒頭に S15 体験の振り返り（需要の開示・倍率・書籍の参考値・問い。US7.5）を置く。
+ */
 export function ReviewPage() {
     const { gameId = '' } = useParams();
     const api = useApi();
@@ -86,6 +90,9 @@ export function ReviewPage() {
             <PageHeading title="振り返り" />
             {whoAmI.status === 'ready' && whoAmI.data ? <RetentionNotice gameId={gameId} /> : null}
             <SettingsNote kind={review.settingsKind} changed={review.changedSettings} />
+            {review.experience === undefined ? null : (
+                <ExperienceReviewSection review={review} experience={review.experience} />
+            )}
 
             <fieldset>
                 <legend>指標</legend>

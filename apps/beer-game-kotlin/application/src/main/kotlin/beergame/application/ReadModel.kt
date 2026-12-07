@@ -311,4 +311,6 @@ data class Review(
     val settings: SettingsSummary,
     val results: List<WeekResultView>,
     val versions: Versions,
+    /** 体験の振り返り（US7.5。B20）。体験シナリオのゲームだけ。 */
+    val experience: ExperienceReview? = null,
 )

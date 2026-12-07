@@ -70,7 +70,7 @@ jobs:
       - run: npm audit --omit=dev --audit-level=high
 
   # 共有の画面（apps/beer-game-web）の受け入れ @ui（Cucumber-JS + Playwright）を、TS 版のバックエンドで実行する。
-  # TS 版が未実装の操作（tests/contract/pending.ts）に頼るストーリーは除く（@US7.1 一人で体験 = createExperience、@US7.2 みんなで体験 = chooseRole・switchRoleToAuto、@US7.4 観戦 = 体験の部屋の作成に依存）
+  # TS 版が未実装の操作（tests/contract/pending.ts）に頼るストーリーは除く（@US7.1 一人で体験 = createExperience、@US7.2 みんなで体験 = chooseRole・switchRoleToAuto、@US7.4 観戦・@US7.5 体験の振り返り = 体験の作成に依存）
   e2e:
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -120,7 +120,7 @@ jobs:
         working-directory: apps/beer-game-web
       # Undefined・Pending のステップがあれば、Cucumber-JS が失敗にする（strict が既定）。
       # 除外のタグは cucumber.mjs の @ui と and で結ばれる。pending.ts から操作を消すときに、ここの除外も消す
-      - run: npm run acceptance -- --tags 'not @US7.1 and not @US7.2 and not @US7.4'
+      - run: npm run acceptance -- --tags 'not @US7.1 and not @US7.2 and not @US7.4 and not @US7.5'
         working-directory: apps/beer-game-web
       - name: バックエンドのログ（失敗したとき）
         if: failure()
