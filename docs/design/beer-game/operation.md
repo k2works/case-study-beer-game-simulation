@@ -324,4 +324,4 @@ stop
 - [非機能要件定義](./non-functional.md)、[インフラストラクチャアーキテクチャ](./architecture-infrastructure.md)、[技術スタック](./tech-stack.md)
 - [運用要件定義ガイド](../../reference/運用要件定義ガイド.md)
 - `aidlc/spaces/default/intents/261027-beer-game-development/construction/`（`u1-walking-skeleton`、`u4-retention-operations`、`u5-accessible-experience` の `infrastructure-design/`）
-- 実装と設定: `apps/beer-game/infra/main.tf`、`src/api/app.ts`（`/health`）、`.github/workflows/`
+- 実装と設定: `apps/beer-game-ai-dlc-classic/infra/main.tf`、`src/api/app.ts`（`/health`）、`.github/workflows/`

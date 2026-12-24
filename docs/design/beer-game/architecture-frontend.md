@@ -11,7 +11,7 @@ generated: { by: claude-code/claude-sonnet-5-5, at: 2026-11-09T07:40:17Z }
 
 ## 概要
 
-本書は、ビールゲームシミュレーションのフロントエンドのアーキテクチャを定義します。**`docs/` を設計の正本**とし、実装（`apps/beer-game/src/ui`、`index.html`、`vite.config.ts`）で確認できる事実を記述します。
+本書は、ビールゲームシミュレーションのフロントエンドのアーキテクチャを定義します。**`docs/` を設計の正本**とし、実装（`apps/beer-game-ai-dlc-classic/src/ui`、`index.html`、`vite.config.ts`）で確認できる事実を記述します。
 
 - API の仕様は [バックエンドアーキテクチャ](./architecture-backend.md) を参照してください。
 - 配信構成は [インフラストラクチャアーキテクチャ](./architecture-infrastructure.md) を参照してください。
@@ -168,4 +168,4 @@ Review --> [*]
 
 - [バックエンドアーキテクチャ](./architecture-backend.md)
 - [アーキテクチャ設計ガイド](../../reference/アーキテクチャ設計ガイド.md)
-- `apps/beer-game/src/ui/*`、`index.html`、`vite.config.ts`
+- `apps/beer-game-ai-dlc-classic/src/ui/*`、`index.html`、`vite.config.ts`

@@ -855,4 +855,4 @@ UC-06 と同じ流れで、工場が生産要請数を入力する。入力し�
 - [ビジネスユースケース](./business_usecase.md)
 - ピーター・M・センゲ『学習する組織』英治出版、第 3 章（SRC-11。要約した学習ノートから要点のみ）
 - `aidlc/spaces/default/intents/261027-beer-game-development/inception/user-stories/stories.md`
-- v1 の実装: `apps/beer-game/src/application/game-service.ts`、`learning/learning-view.ts`、`retention/`、`ui/`
+- v1 の実装: `apps/beer-game-ai-dlc-classic/src/application/game-service.ts`、`learning/learning-view.ts`、`retention/`、`ui/`

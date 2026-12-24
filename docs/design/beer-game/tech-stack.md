@@ -11,7 +11,7 @@ generated: { by: claude-code/claude-sonnet-5-5, at: 2026-11-09T07:53:20Z }
 
 ## 概要
 
-本書は、ビールゲームシミュレーションの技術スタックを、バージョンとサポート期限とあわせて一覧にします。**`docs/` を正本**とし、実装済みの構成（`apps/beer-game/package.json`、`package-lock.json`、`Dockerfile`、`compose.yaml`、`infra/main.tf`、`.github/workflows`）から事実を集め、選定理由と差分を記録します。
+本書は、ビールゲームシミュレーションの技術スタックを、バージョンとサポート期限とあわせて一覧にします。**`docs/` を正本**とし、実装済みの構成（`apps/beer-game-ai-dlc-classic/package.json`、`package-lock.json`、`Dockerfile`、`compose.yaml`、`infra/main.tf`、`.github/workflows`）から事実を集め、選定理由と差分を記録します。
 
 - アーキテクチャは [バックエンド](./architecture-backend.md)、[フロントエンド](./architecture-frontend.md)、[インフラ](./architecture-infrastructure.md) を参照してください。
 - バージョンは、2026-11-09 時点でインストールされている値（`npm ls`）です。`package.json` は `^` で範囲を指定しており、固定は `package-lock.json` が担います。
@@ -127,7 +127,7 @@ generated: { by: claude-code/claude-sonnet-5-5, at: 2026-11-09T07:53:20Z }
 
 ## 出典
 
-- `apps/beer-game/package.json`、`package-lock.json`、`npm ls`（2026-11-09 時点）
-- `apps/beer-game/Dockerfile`、`compose.yaml`、`infra/main.tf`
+- `apps/beer-game-ai-dlc-classic/package.json`、`package-lock.json`、`npm ls`（2026-11-09 時点）
+- `apps/beer-game-ai-dlc-classic/Dockerfile`、`compose.yaml`、`infra/main.tf`
 - `.github/workflows/beer-game-u1.yml`、`docker-publish.yml`
 - [バックエンドアーキテクチャ](./architecture-backend.md)、[フロントエンドアーキテクチャ](./architecture-frontend.md)、[インフラストラクチャアーキテクチャ](./architecture-infrastructure.md)

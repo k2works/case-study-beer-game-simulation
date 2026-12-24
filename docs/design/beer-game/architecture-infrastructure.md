@@ -11,7 +11,7 @@ generated: { by: claude-code/claude-sonnet-5-5, at: 2026-11-09T07:40:17Z }
 
 ## 概要
 
-本書は、ビールゲームシミュレーションの実行環境と配信の構成を定義します。**`docs/` を設計の正本**とし、`apps/beer-game/infra/main.tf`、`Dockerfile`、`compose.yaml`、`.github/workflows` で確認できる事実と、まだ形になっていない設計意図を区別して記述します。
+本書は、ビールゲームシミュレーションの実行環境と配信の構成を定義します。**`docs/` を設計の正本**とし、`apps/beer-game-ai-dlc-classic/infra/main.tf`、`Dockerfile`、`compose.yaml`、`.github/workflows` で確認できる事実と、まだ形になっていない設計意図を区別して記述します。
 
 - アプリケーションの構造は [バックエンドアーキテクチャ](./architecture-backend.md)、[フロントエンドアーキテクチャ](./architecture-frontend.md) を参照してください。
 - 環境ごとの手順は `docs/operation/beer-game/`（運用手順書）に置きます。
@@ -168,5 +168,5 @@ stop
 
 - [バックエンドアーキテクチャ](./architecture-backend.md)、[フロントエンドアーキテクチャ](./architecture-frontend.md)
 - [アーキテクチャ設計ガイド](../../reference/アーキテクチャ設計ガイド.md)
-- `apps/beer-game/infra/main.tf`、`Dockerfile`、`compose.yaml`
+- `apps/beer-game-ai-dlc-classic/infra/main.tf`、`Dockerfile`、`compose.yaml`
 - `.github/workflows/beer-game-u1.yml`、`docker-publish.yml`

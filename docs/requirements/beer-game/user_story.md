@@ -339,4 +339,4 @@ generated: { by: claude-code/claude-sonnet-5-5, at: 2026-11-09T07:50:45Z }
 - [要件定義](./requirements_definition.md)、[システムユースケース](./system_usecase.md)、[ビジネスユースケース](./business_usecase.md)
 - `aidlc/spaces/default/intents/261027-beer-game-development/inception/user-stories/stories.md`、`personas.md`
 - `aidlc/spaces/default/intents/261027-beer-game-development/inception/units-generation/unit-of-work-story-map.md`
-- 実装: `apps/beer-game/src`
+- 実装: `apps/beer-game-ai-dlc-classic/src`

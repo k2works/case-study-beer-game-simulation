@@ -12,8 +12,8 @@ import { findForbiddenDeps, type NpmTree } from '../../../verification/ci/prod-d
 
 describe('シナリオ: 対象のパス', () => {
   it.each([
-    'apps/beer-game3/src/server/main.ts',
-    'apps/beer-game3/verification/ci/gate.ts',
+    'apps/beer-game-ai-dlc-v2/src/server/main.ts',
+    'apps/beer-game-ai-dlc-v2/verification/ci/gate.ts',
     '.github/workflows/beer-game3.yml',
     'docs/operation/beer-game3/release-checklist.md',
     'docs/operation/beer-game3-release.md',
@@ -26,7 +26,7 @@ describe('シナリオ: 対象のパス', () => {
     '.github/workflows/beer-game2.yml',
     'docs/operation/beer-game2/index.md',
     'README.md',
-    'apps/beer-game3-other/x.ts',
+    'apps/beer-game-ai-dlc-v2-other/x.ts',
   ])('%s は対象外', (path) => {
     expect(isRelevantPath(path)).toBe(false);
   });
@@ -65,7 +65,7 @@ describe('シナリオ: 起動の種類ごとの基準', () => {
 
   it('Given PR で対象のパスに差分あり When 判定する Then 真。基準は origin/<基準の branch>...HEAD', () => {
     const git = runner({
-      'diff --name-only origin/develop...HEAD': 'README.md\napps/beer-game3/src/web/App.tsx\n',
+      'diff --name-only origin/develop...HEAD': 'README.md\napps/beer-game-ai-dlc-v2/src/web/App.tsx\n',
     });
     expect(resolveRelevance({ event: 'pull_request', baseRef: 'develop' }, git.run)).toBe(true);
     expect(git.calls[0]).toEqual(['diff', '--name-only', 'origin/develop...HEAD']);
@@ -94,7 +94,7 @@ describe('シナリオ: 起動の種類ごとの基準', () => {
     const before = 'a'.repeat(40);
     const git = runner({
       [`cat-file -e ${before}^{commit}`]: '',
-      [`diff --name-only ${before}..HEAD`]: 'apps/beer-game3/package.json\n',
+      [`diff --name-only ${before}..HEAD`]: 'apps/beer-game-ai-dlc-v2/package.json\n',
     });
     expect(resolveRelevance({ event: 'push', before }, git.run)).toBe(true);
     const git2 = runner({

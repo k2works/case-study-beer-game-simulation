@@ -85,12 +85,12 @@ describe('シナリオ: 名前、起動、権限、シークレット', () => {
     }
   });
 
-  it('実行機は ubuntu-24.04 に固定し、latest を使わない。作業ディレクトリは apps/beer-game3', () => {
+  it('実行機は ubuntu-24.04 に固定し、latest を使わない。作業ディレクトリは apps/beer-game-ai-dlc-v2', () => {
     for (const [name, job] of Object.entries(jobs)) {
       expect(job['runs-on'], name).toBe('ubuntu-24.04');
     }
     expect(raw).not.toMatch(/-latest/);
-    expect(workflow.defaults?.run?.['working-directory']).toBe('apps/beer-game3');
+    expect(workflow.defaults?.run?.['working-directory']).toBe('apps/beer-game-ai-dlc-v2');
   });
 
   it('Node.js は 26、PostgreSQL のサービスコンテナは 18（版を固定）', () => {

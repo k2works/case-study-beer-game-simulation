@@ -32,7 +32,7 @@ concurrency:
 
 defaults:
   run:
-    working-directory: apps/beer-game3
+    working-directory: apps/beer-game-ai-dlc-v2
 
 jobs:
   changes:
@@ -81,7 +81,7 @@ jobs:
         with:
           node-version: '26'
           cache: npm
-          cache-dependency-path: apps/beer-game3/package-lock.json
+          cache-dependency-path: apps/beer-game-ai-dlc-v2/package-lock.json
       - run: npm ci
       # 型検査、linter、formatter の検査、カバレッジつきの Vitest（行 80% を下回ったら失敗）
       - run: npm run verify
@@ -117,7 +117,7 @@ jobs:
         with:
           node-version: '26'
           cache: npm
-          cache-dependency-path: apps/beer-game3/package-lock.json
+          cache-dependency-path: apps/beer-game-ai-dlc-v2/package-lock.json
       - run: npm ci
       # 画面の配信（dist/web）が要る
       - run: npm run build
@@ -129,7 +129,7 @@ jobs:
         if: failure()
         with:
           name: e2e-traces-${{ matrix.browser }}
-          path: apps/beer-game3/test-results
+          path: apps/beer-game-ai-dlc-v2/test-results
           retention-days: 7
           if-no-files-found: ignore
 
@@ -158,7 +158,7 @@ jobs:
         with:
           node-version: '26'
           cache: npm
-          cache-dependency-path: apps/beer-game3/package-lock.json
+          cache-dependency-path: apps/beer-game-ai-dlc-v2/package-lock.json
       - run: npm ci
       - run: npm run build
       - run: npx playwright install --with-deps chromium
@@ -168,7 +168,7 @@ jobs:
         if: failure()
         with:
           name: a11y-traces
-          path: apps/beer-game3/test-results
+          path: apps/beer-game-ai-dlc-v2/test-results
           retention-days: 7
           if-no-files-found: ignore
 
@@ -197,7 +197,7 @@ jobs:
         with:
           node-version: '26'
           cache: npm
-          cache-dependency-path: apps/beer-game3/package-lock.json
+          cache-dependency-path: apps/beer-game-ai-dlc-v2/package-lock.json
       - run: npm ci
       # 短い負荷試験（1 分、15 チーム）。合否は標本が多い指標（取り直し、サーバーの異常、整合性）だけ。「無効」も失敗
       - run: npm run verify:load:smoke
@@ -210,7 +210,7 @@ jobs:
         if: always()
         with:
           name: verify-summary-smoke
-          path: apps/beer-game3/verify-summary.json
+          path: apps/beer-game-ai-dlc-v2/verify-summary.json
           retention-days: 7
           if-no-files-found: ignore
 
@@ -243,7 +243,7 @@ jobs:
         with:
           node-version: '26'
           cache: npm
-          cache-dependency-path: apps/beer-game3/package-lock.json
+          cache-dependency-path: apps/beer-game-ai-dlc-v2/package-lock.json
       - run: npm ci
       - run: npm run build
       - run: npx playwright install --with-deps chromium
@@ -256,7 +256,7 @@ jobs:
         if: always()
         with:
           name: verify-summary-main
-          path: apps/beer-game3/verify-summary.json
+          path: apps/beer-game-ai-dlc-v2/verify-summary.json
           retention-days: 30
           if-no-files-found: ignore
 

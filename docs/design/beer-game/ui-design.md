@@ -13,7 +13,7 @@ generated: { by: claude-code/claude-sonnet-5-5, at: 2026-11-09T07:56:06Z }
 
 本書は、ビールゲームシミュレーションの UI を、画面一覧、画面遷移、画面イメージ、インタラクションの順に定義します。**`docs/` を正本**とし、次の 3 つを突き合わせました。
 
-- 実装済みの画面（`apps/beer-game/src/ui`）
+- 実装済みの画面（`apps/beer-game-ai-dlc-classic/src/ui`）
 - `aidlc/` の精緻化モックアップ（M01〜M08）、インタラクション仕様、アクセシビリティチェックリスト
 - 要件定義の画面・帳票モデル（UI-01〜UI-06、RP-01）と [ユーザーストーリー](../../requirements/beer-game/user_story.md)
 
@@ -354,4 +354,4 @@ Review --> [*]
 - [ユーザーストーリー](../../requirements/beer-game/user_story.md)、[システムユースケース](../../requirements/beer-game/system_usecase.md)、[要件定義](../../requirements/beer-game/requirements_definition.md)（画面・帳票モデル）
 - [フロントエンドアーキテクチャ](./architecture-frontend.md)、[UI 設計ガイド](../../reference/UI設計ガイド.md)
 - `aidlc/spaces/default/intents/261027-beer-game-development/inception/refined-mockups/`（`mockups.md`、`interaction-spec.md`、`accessibility-checklist.md`）
-- 実装: `apps/beer-game/src/ui/*`、`index.html`
+- 実装: `apps/beer-game-ai-dlc-classic/src/ui/*`、`index.html`

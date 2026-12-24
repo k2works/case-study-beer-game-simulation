@@ -57,7 +57,7 @@ CI/CD とステージング（B2）、役割別の振り返りの画面（B3）�
 | 2 | **新しい依存関係の導入** | `node-pg-migrate`（マイグレーション）、`react-router`（URL ルーティング）、`fast-check`（プロパティベーステスト） | 3 件とも、[技術スタック](../../design/beer-game-ts/tech-stack.md) で導入を推奨したもの。承認をお願いします |
 | 3 | **新規ファイルの作成** | `apps/beer-game-ts/` の一式（`package.json`、`tsconfig.json`、`eslint.config.js`、`vitest.config.ts`、`compose.yaml`、`.nvmrc`、`src/`、`tests/`、`ui/`、`migrations/` ほか）と、CI の `.github/workflows/beer-game2.yml`（検証のみ） | この計画の承認で、作成してよいとします |
 | 4 | **仮の既定値** | ブラウザセッション 24 時間、復帰資格 30 日、進行役の資格 30 日（暫定）、数量の上限 1000、最終週の上限 50。B4・B6 で、運営者と合意して確定する | 暫定の値で進めます |
-| 5 | **v1 のコードの扱い** | `apps/beer-game` は参照のみ（変更しない）。`simulateWeek` などは、v1 を**参考にして、テストを先に書いて、新しく実装する**（コピーしない） | この方針で進めます |
+| 5 | **v1 のコードの扱い** | `apps/beer-game-ai-dlc-classic` は参照のみ（変更しない）。`simulateWeek` などは、v1 を**参考にして、テストを先に書いて、新しく実装する**（コピーしない） | この方針で進めます |
 
 ---
 

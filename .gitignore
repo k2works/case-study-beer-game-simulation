@@ -41,5 +41,5 @@ apps/beer-game-kotlin/**/out/
 
 # Generated and harness-local files
 __pycache__/
-apps/beer-game3/aidlc/.aidlc-sessions/
+apps/beer-game-ai-dlc-v2/aidlc/.aidlc-sessions/
 .idea/

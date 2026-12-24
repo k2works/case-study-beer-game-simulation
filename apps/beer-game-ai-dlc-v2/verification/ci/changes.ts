@@ -11,7 +11,7 @@ import { pathToFileURL } from 'node:url';
 
 /** 対象のパス: アプリケーション、このワークフロー、運用の文書のうち名前に beer-game3 を含むもの。 */
 export const RELEVANT_PATH_PATTERNS: readonly RegExp[] = [
-  /^apps\/beer-game3\//,
+  /^apps\/beer-game-ai-dlc-v2\//,
   /^\.github\/workflows\/beer-game3\.yml$/,
   /^docs\/operation\/(?:[^/]*\/)*[^/]*beer-game3[^/]*(?:\/.*)?$/,
 ];

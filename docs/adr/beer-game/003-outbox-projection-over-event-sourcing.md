@@ -37,9 +37,9 @@ generated: { by: claude-code/claude-sonnet-5-5, at: 2026-11-09T07:45:24Z }
 
 ### 変更箇所
 
-- `apps/beer-game/src/application/game-service.ts`（`emit`）
-- `apps/beer-game/src/learning/learning-view.ts`
-- `apps/beer-game/src/api/app.ts`（`learningFor`）
+- `apps/beer-game-ai-dlc-classic/src/application/game-service.ts`（`emit`）
+- `apps/beer-game-ai-dlc-classic/src/learning/learning-view.ts`
+- `apps/beer-game-ai-dlc-classic/src/api/app.ts`（`learningFor`）
 
 ### 代替案
 

@@ -562,5 +562,5 @@ v1 で、受入条件を満たしていなかったものを、優先度の高�
 - [要件定義](./requirements_definition.md)、[システムユースケース](./system_usecase.md)、[ビジネスユースケース](./business_usecase.md)
 - `aidlc/spaces/default/intents/261027-beer-game-development/inception/user-stories/stories.md`、`personas.md`
 - `aidlc/spaces/default/intents/261027-beer-game-development/inception/units-generation/unit-of-work-story-map.md`
-- v1 の実装: `apps/beer-game/src`
+- v1 の実装: `apps/beer-game-ai-dlc-classic/src`
 - [ADR-001](../../adr/beer-game-ts/001-rebuild-as-beer-game2.md)

@@ -1,6 +1,6 @@
 # beer-game-ts
 
-ビールゲームシミュレーション v2 の実装です（`apps/beer-game` は参照用に残しています）。
+ビールゲームシミュレーション v2 の実装です（`apps/beer-game-ai-dlc-classic` は参照用に残しています）。
 
 - 計画: [リリース計画](../../docs/development/beer-game-ts/release_plan.md)、[Bolt 1 計画](../../docs/development/beer-game-ts/bolt_1_plan.md)
 - 設計: [設計ドキュメント](../../docs/design/beer-game-ts/index.md)

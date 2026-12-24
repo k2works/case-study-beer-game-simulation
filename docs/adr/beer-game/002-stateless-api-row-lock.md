@@ -37,8 +37,8 @@ API は状態を持たず、書き込みのたびに次の手順をとる。
 
 ### 変更箇所
 
-- `apps/beer-game/src/infrastructure/postgres-game-repository.ts`（`read`、`write`）
-- `apps/beer-game/src/api/app.ts`（`readGame`、`writeGame`）
+- `apps/beer-game-ai-dlc-classic/src/infrastructure/postgres-game-repository.ts`（`read`、`write`）
+- `apps/beer-game-ai-dlc-classic/src/api/app.ts`（`readGame`、`writeGame`）
 
 ### 代替案
 
