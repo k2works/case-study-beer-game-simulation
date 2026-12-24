@@ -69,7 +69,7 @@ Classify based on the scanner's evidence:
 Signals are evaluated at the root first; if none fires, the nested-project fallback re-evaluates the same signals in candidate container directories up to three levels below the root (see Step 2).
 
 **Brownfield** — ANY of these indicators present:
-- Source code files exist (`.js`, `.ts`, `.jsx`, `.tsx`, `.py`, `.java`, `.go`, `.rs`, `.rb`, `.cs`, `.cpp`, `.c`, `.kt`, `.swift`, `.php`)
+- Source code files exist (`.js`, `.ts`, `.jsx`, `.tsx`, `.py`, `.java`, `.go`, `.rs`, `.rb`, `.cs`, `.cpp`, `.c`, `.kt`, `.swift`, `.php`), scripts included (`.sh`, `.bash`, `.zsh`, `.ksh`, `.ps1`, `.psm1`), infrastructure code included (`.tf`, `.hcl`, `.bicep`; Terraform's `.terraform.lock.hcl` is not counted)
 - Application framework configuration detected (next.config, vite.config, angular.json, etc.)
 - Package manifest with application dependencies (package.json with non-dev deps, requirements.txt, Cargo.toml, go.mod, pom.xml, etc.)
 - Application source directories exist (src/, app/, lib/, pages/, components/)
@@ -132,6 +132,6 @@ A customised discovery report should import the relevant manifests here.
 
 When `directive.protocol_modules` lists `learnings`, follow
 `stage-protocol-learnings.md`: keep the diary at `directive.memory_path` while
-working and run the ritual before the approval gate, applying its bootstrap,
-`single: true`, per-unit, and gate-revision exemptions. When the module is absent,
-skip both the diary and the ritual.
+working, and take the learnings step before the approval gate; that module says
+when it asks the person anything. When the module is absent, skip both the diary
+and the step.
