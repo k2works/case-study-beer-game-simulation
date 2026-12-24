@@ -42,8 +42,11 @@ fn allowed_features_dir(allowlist: &Allowlist) -> std::io::Result<std::path::Pat
         let source = std::fs::canonicalize(features_dir().join(file))?;
         let parts = split_rules(&std::fs::read_to_string(&source)?);
         if let [(_, _)] = parts.as_slice() {
-            // ルールの無いファイルは、読み取り専用の参照のまま
+            // Unix ではルールの無いファイルをシンボリックリンクにする。Windows では権限なしで使えるコピーにする。
+            #[cfg(unix)]
             std::os::unix::fs::symlink(source, target)?;
+            #[cfg(not(unix))]
+            std::fs::copy(source, target)?;
         } else {
             // `ルール:` を含むファイルは、実行用のコピーを、ルールごとに別のフィーチャーへ展開する（元は変えない）
             for (mark, body) in parts {

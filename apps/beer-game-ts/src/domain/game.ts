@@ -56,7 +56,7 @@ export type GameStatus = 'PREPARING' | 'STARTED' | 'ENDED';
  *
  * @term ゲーム | 1 回のシミュレーション実施単位。設定、参加者、役割の割り当てを持つ | ドメインモデル ユビキタス言語
  *
- * @landmark 準備の集約。設定・参加者・役割の割り当てと、開始の条件（4 役割がそろう）を持つ。不変で、操作は新しい Game とイベントを返す。
+ * @landmark ddd 戦術的設計 準備の集約。設定・参加者・役割の割り当てと、開始の条件（4 役割がそろう）を持つ。不変で、操作は新しい Game とイベントを返す。
  */
 export interface Game {
   id: string;

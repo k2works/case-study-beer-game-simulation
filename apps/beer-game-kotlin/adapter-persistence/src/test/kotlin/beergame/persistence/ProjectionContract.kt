@@ -2,6 +2,7 @@ package beergame.persistence
 
 import arrow.core.raise.either
 import beergame.application.AppFailure
+import beergame.domain.AutoPlayerPolicy
 import beergame.domain.Editor
 import beergame.domain.GameEvent
 import beergame.domain.Role
@@ -18,6 +19,7 @@ private fun String.compactJson(): String = filterNot { it.isWhitespace() }
 /** 同期投影の契約（追記と同じトランザクションで、投影の行を書く）。H2 と PostgreSQL の両方で実行する。 */
 fun FunSpec.projectionContract(fixture: () -> Fixture) {
     projectedRowsContract(fixture)
+    experienceProjectionContract(fixture)
     projectedStatesContract(fixture)
     continuationProjectionContract(fixture)
     replacedRoleProjectionContract(fixture)
@@ -387,5 +389,42 @@ private fun FunSpec.projectionFailureContract(fixture: () -> Fixture) {
 
         result.leftOrFail().shouldBeInstanceOf<AppFailure.Persistence>()
         fx.count("events WHERE game_id = ?", second.gameId.value) shouldBe 0
+    }
+}
+
+private fun FunSpec.experienceProjectionContract(fixture: () -> Fixture) {
+    test("[B17/US7.1] Given 一人で始めた体験 When 投影を読む Then 種別は SCENARIO、自動の役割と方針が読み取りの型に載る") {
+        val fx = fixture()
+        val script = GameScript()
+        script.createExperience(Role.RETAILER, AutoPlayerPolicy.RestoreInventory.DEFAULT)
+        fx.appendScript(script)
+
+        val settings =
+            fx.persistence.reader
+                .read(script.gameId)
+                .orFail()
+                ?.settings
+        settings?.kind shouldBe "SCENARIO"
+        settings?.commitMode shouldBe "AUTO"
+        settings?.autoRoles shouldBe
+            mapOf(
+                Role.FACTORY to "RESTORE_INVENTORY",
+                Role.DISTRIBUTOR to "PASS_THROUGH",
+                Role.WHOLESALER to "RESTORE_INVENTORY",
+            )
+    }
+
+    test("[B17] Given これまでのゲーム（自動の役割が無い） When 投影を読む Then 自動の役割は空") {
+        val fx = fixture()
+        val script = GameScript().create()
+        script.joinAllRoles()
+        script.startGame()
+        fx.appendScript(script)
+
+        fx.persistence.reader
+            .read(script.gameId)
+            .orFail()
+            ?.settings
+            ?.autoRoles shouldBe emptyMap()
     }
 }

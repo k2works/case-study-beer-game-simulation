@@ -22,10 +22,14 @@ import java.util.UUID
 /** 1 つの DB トランザクション。中身（接続）は実装が持つ不透明な値で、アプリケーション層は触れない。 */
 interface Tx
 
-/** 例外を境界で値にしたもの。500 と相関 ID で返す。 */
+/**
+ * 例外を境界で値にしたもの。500 と相関 ID で返す。
+ * [code] は原因の手がかり（SQLSTATE。無ければ例外のクラス名）。値を含みうる [message] と違い、ログに載せてよい。
+ */
 data class PersistenceFailure(
     val operation: String,
     val message: String,
+    val code: String? = null,
 )
 
 /** アプリケーション層の失敗の唯一の正本（architecture-backend.md）。 */

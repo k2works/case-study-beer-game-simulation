@@ -15,6 +15,16 @@ export function WelcomePage() {
                         </Link>
                     </li>
                     <li>
+                        <Link to="/tutorial" className="button">
+                            チュートリアル
+                        </Link>
+                    </li>
+                    <li>
+                        <Link to="/experience" className="button">
+                            立場を選んで体験する
+                        </Link>
+                    </li>
+                    <li>
                         <Link to="/join" className="button">
                             参加・復帰
                         </Link>

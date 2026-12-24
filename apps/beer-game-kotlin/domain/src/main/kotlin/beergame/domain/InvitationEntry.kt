@@ -98,3 +98,23 @@ internal fun GameData.observerJoined(
         copy(observers = observers + (observerId to invitationId))
             .withIssued(CredentialSubject.Observer(observerId), credentialExpiresAt)
     }
+
+/** 観察用の招待・観察者の参加（B9）の事実を採用する。それ以外のイベントは、状態を変えずに返す。 */
+internal fun GameState.evolveObserver(event: GameEvent): GameState =
+    when (event) {
+        is GameEvent.ObserverInvited -> {
+            updateData { it.invited(event.invitationId, event.expiresAt) }
+        }
+
+        is GameEvent.ObserverInvitationRevoked -> {
+            updateData { it.invitationRevoked(event.invitationId) }
+        }
+
+        is GameEvent.ObserverJoined -> {
+            updateData { it.observerJoined(event.observerId, event.invitationId, event.credentialExpiresAt) }
+        }
+
+        else -> {
+            this
+        }
+    }

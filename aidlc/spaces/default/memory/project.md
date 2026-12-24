@@ -96,6 +96,7 @@
 
 <!-- Project-specific corrections from human feedback. -->
 <!-- Format: NEVER/ALWAYS [behavior] (learned [date]) -->
+- ALWAYS PR と develop の CI を全ジョブ緑にしてから次の Bolt に進む。外部要因（例: Maven Central の 429）や develop でも落ちる赤も「既存の問題」として残さず、根本から直す（ユーザー「CI はグリーンにしないと意味がないのでグリーンにする」）。 (learned 2026-12-07)
 - 既存リポジトリを brownfield として全体調査した結果、運用・文書基盤は存在する一方で `apps/beer-game/` にゲーム本体実装はないと判断した。以降の設計では、既存のドキュメントと運用自動化を再利用対象とし、ビールゲーム本体を新規実装対象として扱う。 (learned 2026-10-27) <!-- cid:261027-beer-game-development:reverse-engineering:ab8bb128f097801d396c5b3df83fe764b6f22a585b4c1361bed819e09c204d70 -->
 - CodeKB は focused scan ではなく full rescan とし、`analyzed.paths: ./` で全体の現状を記録した。初回スキャンであり、要件・運用基盤・空のアプリ領域の関係を一貫して把握するためである。 (learned 2026-10-27) <!-- cid:261027-beer-game-development:reverse-engineering:81ad48dafc78e60b47dfa6f34468e54560959108a5aa5359d1ace11afe6e401f -->
 - 観察者の集計値公開は、役割別の非公開情報を逆算できないチーム全体値に限定した。学習上の情報制約と観察性を両立するためである。 (learned 2026-10-27) <!-- cid:261027-beer-game-development:requirements-analysis:9b2a3dbc7f64530a87d06ba9298493824646168baf85a0883fa727b5fde90905 -->

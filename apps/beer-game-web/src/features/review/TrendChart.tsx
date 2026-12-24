@@ -29,12 +29,15 @@ export function TrendChart({
     series,
     metricLabel,
     cumulative = [],
+    labelOf = seriesLabel,
 }: {
     weeks: readonly number[];
     series: readonly Series[];
     metricLabel: string;
     /** 週ごとの累計。あれば、折れ線の後ろに棒グラフで重ねる（縦軸は折れ線と別で、最大値を右上に示す）。 */
     cumulative?: readonly number[];
+    /** 系列の呼び名。省くと役割の名前（小売店など）。体験の観戦は立場の名前（小売業者など。B19）。 */
+    labelOf?: (key: SeriesKey) => string;
 }) {
     const cumulativeMax = Math.max(1, ...cumulative);
     const barWidth = Math.max(
@@ -53,7 +56,7 @@ export function TrendChart({
     return (
         <svg
             role="img"
-            aria-label={`${metricLabel}の週次推移（${series.map((s) => seriesLabel(s.key)).join('、')}）${cumulative.length > 0 ? 'と累計の棒グラフ' : ''}。値は下の表と同じです。`}
+            aria-label={`${metricLabel}の週次推移（${series.map((s) => labelOf(s.key)).join('、')}）${cumulative.length > 0 ? 'と累計の棒グラフ' : ''}。値は下の表と同じです。`}
             viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
             className="trend-chart"
         >
@@ -112,7 +115,7 @@ export function TrendChart({
                                 fontSize="11"
                                 fill={COLOR[s.key]}
                             >
-                                {seriesLabel(s.key)}
+                                {labelOf(s.key)}
                             </text>
                         ) : null}
                     </g>

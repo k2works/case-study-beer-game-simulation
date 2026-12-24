@@ -58,7 +58,7 @@ export interface WeekRecord {
  *
  * @core 進行（プレイ） | 4 役割の意思決定を揃えて週を一度だけ確定する整合性の土台。週・役割別の状態・発注・履歴を持ち、共同入力と自動確定の不変条件を守る
  *
- * @landmark 進行の集約。週・役割別の状態・発注・履歴を持ち、確定と自動確定の不変条件を守る。Game とは別の集約にして、更新の競合を小さくしている。
+ * @landmark ddd 戦術的設計 進行の集約。週・役割別の状態・発注・履歴を持ち、確定と自動確定の不変条件を守る。Game とは別の集約にして、更新の競合を小さくしている。
  */
 export interface Session {
   id: string;
@@ -75,6 +75,11 @@ export interface Session {
   history: readonly WeekRecord[];
 }
 
+/**
+ * 進行で起きた事実の一覧。過去形の名前で、起きたことだけを表す。
+ *
+ * @guidedTour event-sourcing 20 事実を決める 進行で起きた事実の一覧（過去形）。現在の状態の正本ではなく、操作者と入力値を残す監査の記録として追記される。状態は集約の行から読み戻す（完全なイベントソーシングはしない）。
+ */
 export type SessionEvent =
   | { type: 'SessionStarted'; gameId: string; sessionId: string }
   | {
@@ -223,7 +228,13 @@ export function changeCommitMode(
 /**
  * @core 進行（プレイ） | 入力の保存の規則。担当の役割・進行中・範囲・版の一致を確かめ、古い画面からの上書きを拒否する。自動確定のときは、最後の保存と同じ操作で週を確定する
  *
- * @guidedTour walking-skeleton 50 ルールの本体その 1。担当の役割だけが、進行中に、範囲内の数量を、版が一致するときだけ保存できる。自動確定のゲームでは、最後の保存で、同じ操作の中で週を確定する。
+ * @guidedTour cqrs 30 コマンド側 進行の規則（入力の保存）を判断し、新しい集約と事実（イベント）を返す。引数の集約を書き換えず、時刻も DB も知らない。返した集約と事実が、次に保存される。
+ *
+ * @guidedTour event-sourcing 10 事実を決める 規則を判断して、起きた事実（`DecisionSaved` など）を決める。集約は書き換えず、新しい集約と事実の組を返す。
+ *
+ * @landmark architecture 核 進行の規則。入力の保存・週の確定などを、集約と引数から結果を決める純粋な関数に集める。外側の層は、これを呼んで保存するだけ。
+ *
+ * @guidedTour walking-skeleton 50 ドメイン ルールの本体その 1。担当の役割だけが、進行中に、範囲内の数量を、版が一致するときだけ保存できる。自動確定のゲームでは、最後の保存で、同じ操作の中で週を確定する。
  */
 export function saveDecision(
   session: Session,
@@ -365,7 +376,7 @@ const allDecided = (session: Session) =>
  *
  * @core 進行（プレイ） | 週を一度だけ確定する規則。4 役割がそろい、週と版が一致するときだけ確定し、計算は simulateWeek に任せて、役割別の週結果を履歴に積む
  *
- * @guidedTour walking-skeleton 60 ルールの本体その 2。進行役だけが、4 役割の発注がそろい、週と版が一致するときだけ確定できる（確認した後に入力が変わったら拒否）。計算は `simulateWeek` に任せ、役割別の週結果を履歴に積む。
+ * @guidedTour walking-skeleton 60 ドメイン ルールの本体その 2。進行役だけが、4 役割の発注がそろい、週と版が一致するときだけ確定できる（確認した後に入力が変わったら拒否）。計算は `simulateWeek` に任せ、役割別の週結果を履歴に積む。
  */
 export function commitWeek(
   session: Session,

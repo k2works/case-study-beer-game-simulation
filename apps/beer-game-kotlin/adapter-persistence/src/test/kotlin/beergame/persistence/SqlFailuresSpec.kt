@@ -6,6 +6,7 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldNotContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 import java.sql.SQLException
+import java.sql.SQLTransientConnectionException
 
 /**
  * SQLSTATE と制約名の、失敗への写像（B6 Step 4.1g）。実 DB で 40001・40P01・55P03 を安定して起こすのは難しいので、
@@ -40,7 +41,25 @@ class SqlFailuresSpec :
             failure.toString() shouldNotContain "secret-value"
         }
 
-        test("[B6/4.1g] 想定外の SQLSTATE は Persistence（再試行しない）") {
-            SQLException("boom", "XX000").toAppFailure("op").shouldBeInstanceOf<AppFailure.Persistence>()
+        test("[B6/4.1g] 想定外の SQLSTATE は Persistence（再試行しない）。原因の手がかりとして SQLSTATE を持つ") {
+            val failure = SQLException("boom", "XX000").toAppFailure("op")
+
+            failure.shouldBeInstanceOf<AppFailure.Persistence>()
+            failure.failure.code shouldBe "XX000"
+        }
+
+        test("SQLSTATE の無い例外（接続の待ちの上限など）は、例外のクラス名を原因の手がかりにする（メッセージは持たない）") {
+            val failure = SQLTransientConnectionException("pool timeout secret").toAppFailure("op")
+
+            failure.shouldBeInstanceOf<AppFailure.Persistence>()
+            failure.failure.code shouldBe "java.sql.SQLTransientConnectionException"
+            failure.failure.code.orEmpty() shouldNotContain "secret"
+        }
+
+        test("再試行の対象でない一意制約の違反も、SQLSTATE を手がかりに持つ") {
+            val failure = SQLException("duplicate key", "23505").toAppFailure("op")
+
+            failure.shouldBeInstanceOf<AppFailure.Persistence>()
+            failure.failure.code shouldBe "23505"
         }
     })

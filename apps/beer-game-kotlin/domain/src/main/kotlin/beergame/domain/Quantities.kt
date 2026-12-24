@@ -22,6 +22,9 @@ value class Quantity private constructor(
 
         fun of(n: Int): Either<ValidationError.QuantityOutOfRange, Quantity> =
             if (n in 0..MAX) Quantity(n).right() else ValidationError.QuantityOutOfRange(n, MAX).left()
+
+        /** 0〜1000 に丸めて作る。規則で計算した発注（自動プレイヤー）を、範囲に収めるのに使う。 */
+        fun ofClamped(n: Int): Quantity = Quantity(n.coerceIn(0, MAX))
     }
 }
 

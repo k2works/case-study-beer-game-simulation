@@ -32,9 +32,9 @@ generated: { by: claude-code/claude-sonnet-5-5, at: 2026-11-09T07:45:24Z }
 
 ### 変更箇所
 
-- `apps/beer-game/src/api/app.ts`（`events`）
-- `apps/beer-game/src/infrastructure/postgres-game-repository.ts`（`subscribeEvents`）
-- `apps/beer-game/src/ui/LiveStateAdapter.ts`
+- `apps/beer-game-ai-dlc-classic/src/api/app.ts`（`events`）
+- `apps/beer-game-ai-dlc-classic/src/infrastructure/postgres-game-repository.ts`（`subscribeEvents`）
+- `apps/beer-game-ai-dlc-classic/src/ui/LiveStateAdapter.ts`
 
 ### 代替案
 

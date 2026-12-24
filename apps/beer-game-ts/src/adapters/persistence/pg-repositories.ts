@@ -189,6 +189,13 @@ function holdersOf(raw: Record<string, unknown>): Session['holders'] {
   return holders;
 }
 
+/**
+ * 進行の集約の保存と読み込み。週の確定のとき、役割別の週結果の行（読み取りモデル）も同じトランザクションで書く。
+ *
+ * @guidedTour cqrs 50 保存と読み取りモデル 集約の保存。週が確定したときは、役割別の週結果を行として書く（読み取りモデル）。振り返り・観察・出力は、この行を SQL で読み、イベントから作り直さない。
+ *
+ * @guidedTour event-sourcing 70 状態を取り戻す 集約の行から、状態を読み戻す。楽観的な版の一致で更新するので、同時の更新のうち片方だけが通る。
+ */
 class PgSessions implements SessionRepository {
   constructor(private readonly db: Db) {}
 
@@ -767,6 +774,13 @@ class PgIdempotency implements IdempotencyRepository {
   }
 }
 
+/**
+ * 事実の追記（監査の記録）。
+ *
+ * @guidedTour cqrs 60 保存と読み取りモデル 事実（イベント）の追記。操作者と入力値を残す監査の記録で、読み取りの元ではない（読み取りは週結果の行を読む）。
+ *
+ * @guidedTour event-sourcing 50 事実を残す 事実を events に、種類と JSON の本体で追記する。書き換えず、消さない（保持の期限後の連鎖削除を除く）。
+ */
 class PgEvents implements EventLog {
   constructor(private readonly db: Db) {}
   async append(gameId: string, events: readonly object[]) {

@@ -32,8 +32,8 @@ React の SPA とし、画面の切り替えと共有状態はコンポーネン
 
 ### 変更箇所
 
-- `apps/beer-game/src/ui/App.tsx`、`main.tsx`、`styles.css`
-- `apps/beer-game/vite.config.ts`、`index.html`
+- `apps/beer-game-ai-dlc-classic/src/ui/App.tsx`、`main.tsx`、`styles.css`
+- `apps/beer-game-ai-dlc-classic/vite.config.ts`、`index.html`
 
 ### 代替案
 

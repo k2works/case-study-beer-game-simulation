@@ -615,4 +615,4 @@ UC-06 と同じ流れで、工場が生産要請数を入力する。入力し�
 - [要件定義](./requirements_definition.md)（システム境界、機能要件、非機能要件）
 - [ビジネスユースケース](./business_usecase.md)
 - `aidlc/spaces/default/intents/261027-beer-game-development/inception/user-stories/stories.md`
-- 実装: `apps/beer-game/src/application/game-service.ts`、`learning/learning-view.ts`、`retention/`、`ui/`
+- 実装: `apps/beer-game-ai-dlc-classic/src/application/game-service.ts`、`learning/learning-view.ts`、`retention/`、`ui/`

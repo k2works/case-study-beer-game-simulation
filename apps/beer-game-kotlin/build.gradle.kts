@@ -67,10 +67,6 @@ subprojects {
 
     group = "beergame"
 
-    repositories {
-        mavenCentral()
-    }
-
     extensions.configure<KotlinJvmProjectExtension> {
         compilerOptions {
             allWarningsAsErrors.set(true)
@@ -128,10 +124,6 @@ subprojects {
 // PMD の Gradle プラグイン（pmd）は Java 用なので使わず、PMD のコマンドライン（PmdCli）を JavaExec で実行する。
 // Kotlin の解析は pmd-kotlin が担う。ルールは config/pmd/ に置く（層ごとにルールセットを分ける。@Suppress は使わない）。
 val pmdTool by configurations.creating
-
-repositories {
-    mavenCentral()
-}
 
 dependencies {
     pmdTool(libs.pmd.cli)

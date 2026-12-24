@@ -67,4 +67,3 @@ suspend fun Ports.submitProxyDecision(
 private const val SCOPE_PAUSE = "pause"
 private const val SCOPE_COMMIT_MODE = "commit-mode"
 private const val SCOPE_RESUME = "resume"
-private const val STATUS_OK = 200

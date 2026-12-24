@@ -34,9 +34,9 @@ generated: { by: claude-code/claude-sonnet-5-5, at: 2026-11-09T07:45:24Z }
 
 ### 変更箇所
 
-- `apps/beer-game/src/security/credentials.ts`
-- `apps/beer-game/src/application/game-service.ts`（資格の発行・更新・失効）
-- `apps/beer-game/src/infrastructure/postgres-game-repository.ts`（`seal`、`open`）
+- `apps/beer-game-ai-dlc-classic/src/security/credentials.ts`
+- `apps/beer-game-ai-dlc-classic/src/application/game-service.ts`（資格の発行・更新・失効）
+- `apps/beer-game-ai-dlc-classic/src/infrastructure/postgres-game-repository.ts`（`seal`、`open`）
 
 ### 代替案
 

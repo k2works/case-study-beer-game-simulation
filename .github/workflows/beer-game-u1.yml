@@ -25,14 +25,14 @@ jobs:
           --health-retries 10
     defaults:
       run:
-        working-directory: apps/beer-game
+        working-directory: apps/beer-game-ai-dlc-classic
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: apps/beer-game/package-lock.json
+          cache-dependency-path: apps/beer-game-ai-dlc-classic/package-lock.json
       - run: npm ci
       - run: psql -h 127.0.0.1 -U postgres -d postgres -c 'CREATE DATABASE beer_game_u4_test'
         env:

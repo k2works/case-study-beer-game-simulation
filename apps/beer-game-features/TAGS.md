@@ -12,6 +12,7 @@
   - `export/` : 結果の CSV / JSON の出力（US4.3。B10）
   - `observation/` : 観察者の招待と観察（US1.3、US4.1。B9）
   - `operations/` : Epic 6 運用と観測性（US6.1）
+  - `experience/` : Epic 7 体験シミュレーション（US7.1〜US7.5。B17〜B21）
   - `cross-cutting/` : 横断の受入条件 X-1〜X-5（B15）。`accessibility-ui.feature`（X-1。キーボード・200% 拡大・狭い画面の案内・ヘルプ）、`security-baseline.feature`（X-3 ログに秘密を残さない、X-5 セキュリティヘッダー）。X-2（性能）は Gherkin ではなく、実 DB の計測（`app/src/integrationTest/.../Performance*Spec.kt`）で測る。X-4（BDD・カバレッジ）は Kover と本ディレクトリ全体が根拠
 - 2 つの処理系（Cucumber-JVM の `app/`、Cucumber-JS の `web/`）が、この 1 か所を参照する。
 

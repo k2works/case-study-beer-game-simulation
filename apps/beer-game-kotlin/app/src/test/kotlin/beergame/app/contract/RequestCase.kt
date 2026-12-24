@@ -209,6 +209,32 @@ private fun proxyCases(started: PlayedGame): List<RequestCase> {
     )
 }
 
+/** US7.1 の一人で体験の作成。立場は小売業者・卸売業者・ビール工場だけ（一次卸は自動の中継）。 */
+private fun experienceCases(): List<RequestCase> {
+    val b = CaseBuilder("体験", "createExperience", POST, "/experiences", null)
+    return listOf(
+        b.case("立場が一次卸（選べない）", """{"perspective":"DISTRIBUTOR","autoPolicy":"RESTORE_INVENTORY"}""", false),
+        b.case("autoPolicy が欠けている", """{"perspective":"RETAILER"}""", false),
+        b.case("perspective が欠けている", """{"autoPolicy":"PASS_THROUGH"}""", false),
+        b.case("autoPolicy が未知", """{"perspective":"FACTORY","autoPolicy":"RANDOM"}""", false),
+        b.case("正しい要求", EXPERIENCE, true),
+        // B18: みんなで体験（mode が TOGETHER なら perspective は要らない）
+        b.case("mode が未知", """{"mode":"ALONE","autoPolicy":"PASS_THROUGH"}""", false),
+        b.case("mode が TOGETHER で autoPolicy が欠けている", """{"mode":"TOGETHER"}""", false),
+        b.case("mode が SOLO で perspective が欠けている", """{"mode":"SOLO","autoPolicy":"PASS_THROUGH"}""", false),
+        b.case("みんなで体験の部屋の作成", TOGETHER_EXPERIENCE, true),
+        // B19: 観戦の公開範囲（みんなで体験の部屋だけ。「なし」とカスタム条件の値は選べない）
+        b.case("一人で体験に disclosure を付けた", SOLO_WITH_DISCLOSURE, false),
+        b.case(
+            "disclosure が NONE（体験では選べない）",
+            """{"mode":"TOGETHER","autoPolicy":"PASS_THROUGH","disclosure":"NONE"}""",
+            false,
+        ),
+        b.case("disclosure が文字列でない", """{"mode":"TOGETHER","autoPolicy":"PASS_THROUGH","disclosure":1}""", false),
+        b.case("全立場を見せる部屋の作成", LIVE_EXPERIENCE, true),
+    )
+}
+
 /** 失効・再発行・復帰。受理される事例（失効 → 再発行）は、状態を変えるので、拒否される事例の後に、この順で置く。 */
 private fun credentialCases(prepared: PlayedGame): List<RequestCase> {
     val retailer = prepared.players.getValue("RETAILER").participantId
@@ -240,7 +266,8 @@ internal fun requestCases(
     prepared: PlayedGame,
     started: PlayedGame,
 ): List<RequestCase> =
-    createCases() + joinCases(prepared) + assignCases(prepared) + saveCases(started) + commitCases(started) +
+    createCases() + experienceCases() + joinCases(prepared) + assignCases(prepared) + saveCases(started) +
+        commitCases(started) +
         proxyCases(started) + credentialCases(prepared)
 
 /** 実装のルート（`METHOD /api/v1/...`）。Ktor のルーティングの木から集める。 */

@@ -430,6 +430,7 @@ impl EventCodec<GameEvent> for GameCodec {
 }
 
 /// `session` ストリームのイベントの変換。
+/// @tour event-sourcing 50 事実を残す | 事実と保存の形（種類・版・JSON のペイロード）の相互の変換。追記するときは `encode`、読むときは `decode` と、投影の文の導出がここにある
 pub struct SessionCodec;
 
 impl EventCodec<SessionEvent> for SessionCodec {

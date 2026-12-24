@@ -21,7 +21,7 @@ import java.time.Instant
  */
 
 /** 観察用の招待の発行の応答。招待の ID は、[IssuedCredential.actor] の ID に入れる（[invitationIdOf]）。 */
-private fun invitationCredential(
+internal fun invitationCredential(
     minted: MintedCredential,
     gameId: GameId,
     invitationId: InvitationId,
@@ -166,5 +166,3 @@ private suspend fun Ports.joinWithInvitation(
     }
 
 private fun invalidInvitation(): AppFailure = AppFailure.Domain(GameError.InvitationInvalid)
-
-private const val STATUS_OK = 200

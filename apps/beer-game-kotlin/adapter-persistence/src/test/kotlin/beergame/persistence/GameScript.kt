@@ -3,6 +3,8 @@ package beergame.persistence
 import arrow.core.getOrElse
 import beergame.application.NewEvent
 import beergame.domain.Actor
+import beergame.domain.AutoPlayerPolicy
+import beergame.domain.CreateExperience
 import beergame.domain.CredentialSubject
 import beergame.domain.DisplayName
 import beergame.domain.DomainEvent
@@ -22,6 +24,7 @@ import beergame.domain.SessionState
 import beergame.domain.StartGame
 import beergame.domain.StreamType
 import beergame.domain.assignRoleAfterStart
+import beergame.domain.createExperience
 import beergame.domain.decideGame
 import beergame.domain.decideSession
 import beergame.domain.evolveGame
@@ -93,6 +96,34 @@ class GameScript(
             ),
         )
         return this
+    }
+
+    /** 一人で体験を始める（B17）。立場の役割を受け持つ参加者を返す。 */
+    fun createExperience(
+        perspective: Role = Role.RETAILER,
+        autoPolicy: AutoPlayerPolicy = AutoPlayerPolicy.RestoreInventory.DEFAULT,
+    ): ParticipantId {
+        val participant = ParticipantId(UUID.randomUUID())
+        val at = now()
+        val command =
+            CreateExperience(
+                Actor.Anonymous,
+                at,
+                gameId,
+                JoinCode.of("EXP-" + UUID.randomUUID().toString().take(8)).getOrElse { error("$it") },
+                participant,
+                perspective,
+                autoPolicy,
+                RetentionDays.of(90).getOrElse { error("$it") },
+                at.plusSeconds(86_400),
+                at.plusSeconds(86_400),
+            )
+        val decision = createExperience(game, session, command).getOrElse { error("体験の作成に失敗: $it") }
+        record(StreamType.GAME, Actor.Anonymous, at, decision.game)
+        record(StreamType.SESSION, Actor.Anonymous, at, decision.session)
+        game = decision.game.fold(game, ::evolveGame)
+        session = decision.session.fold(session, ::evolveSession)
+        return participant
     }
 
     fun join(name: String = "参加者"): ParticipantId {

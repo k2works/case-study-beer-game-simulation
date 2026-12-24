@@ -144,6 +144,42 @@ class GamePlayApi(
         key: String = newKey(),
     ) = post("/games", body, key = key)
 
+    /** 一人で体験を始める（US7.1）。[policy] が null なら、本文に進め方を入れない（欠けた要求）。 */
+    fun createExperience(
+        perspective: String,
+        policy: String?,
+        disclosure: String? = null,
+        storyCues: Boolean? = null,
+    ) = post(
+        "/experiences",
+        """{"perspective":"$perspective"${policy?.let { ",\"autoPolicy\":\"$it\"" } ?: ""}""" +
+            """${disclosure?.let { ",\"disclosure\":\"$it\"" } ?: ""}""" +
+            """${storyCues?.let { ",\"storyCues\":$it" } ?: ""}}""",
+    )
+
+    /** みんなで体験する部屋を作る（US7.2）。作成者は進行役のブラウザセッションを受け取る。 */
+    fun createRoom(
+        policy: String,
+        disclosure: String? = null,
+    ) = post(
+        "/experiences",
+        """{"mode":"TOGETHER","autoPolicy":"$policy"${disclosure?.let { ",\"disclosure\":\"$it\"" } ?: ""}}""",
+    )
+
+    /** 参加者が、体験のゲームで自分の立場（役割）を選ぶ（US7.2）。 */
+    fun chooseRole(
+        gameId: String,
+        role: String,
+        cookie: String?,
+    ) = put("/games/$gameId/my-role", """{"role":"$role"}""", cookie)
+
+    /** 作成者（進行役）が、役割を自動プレイヤーに切り替える（AC7.2.6）。 */
+    fun switchRoleToAuto(
+        gameId: String,
+        role: Role,
+        cookie: String?,
+    ) = post("/sessions/$gameId/roles/${role.apiName}/auto", cookie = cookie)
+
     fun gameState(
         gameId: String,
         cookie: String?,
@@ -180,6 +216,15 @@ class GamePlayApi(
         quantityJson: String,
         participant: String?,
     ) = put("/sessions/$gameId/decisions", """{"week":$week,"quantity":$quantityJson}""", participant)
+
+    /** 判断メモ（[noteJson] は JSON の値。B21）を付けて保存する。 */
+    fun saveDecisionWithNote(
+        gameId: String,
+        week: Int,
+        quantity: Int,
+        noteJson: String,
+        participant: String?,
+    ) = put("/sessions/$gameId/decisions", """{"week":$week,"quantity":$quantity,"note":$noteJson}""", participant)
 
     fun commitBody(
         week: Int,

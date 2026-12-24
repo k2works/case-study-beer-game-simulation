@@ -2,6 +2,7 @@ package beergame.persistence
 
 import arrow.core.Either
 import arrow.core.getOrElse
+import beergame.domain.AutoPlayerPolicy
 import beergame.domain.CommitKind
 import beergame.domain.CommitMode
 import beergame.domain.CredentialSubject
@@ -124,6 +125,11 @@ internal val GOLDEN: List<Triple<String, DomainEvent, String>> =
             """{"participantId":"${P1.value}","role":"RETAILER","replacedBy":"${P2.value}"}""",
         ),
         Triple(
+            "AutoPlayerAssigned",
+            GameEvent.AutoPlayerAssigned(Role.WHOLESALER, AutoPlayerPolicy.RestoreInventory.DEFAULT),
+            """{"role":"WHOLESALER","policy":{"kind":"RESTORE_INVENTORY","target":12,"adjustPercent":50}}""",
+        ),
+        Triple(
             "ObserverInvited",
             GameEvent.ObserverInvited(INVITATION, EXPIRES),
             """{"invitationId":"${INVITATION.value}","expiresAt":"2026-12-01T09:00:00Z"}""",
@@ -180,6 +186,17 @@ internal val GOLDEN: List<Triple<String, DomainEvent, String>> =
                 """"wholesaler":$OTHER_NEXT_JSON,"retailer":$RETAILER_NEXT_JSON},"contributors":4}""",
         ),
         Triple("SessionEnded", SessionEvent.SessionEnded(EndReason.FINAL_WEEK), """{"reason":"FINAL_WEEK"}"""),
+        Triple(
+            "RoleSwitchedToAuto",
+            SessionEvent.RoleSwitchedToAuto(
+                Role.WHOLESALER,
+                AutoPlayerPolicy.PassThrough,
+                Week.FIRST,
+                mapOf(Role.WHOLESALER to AutoPlayerPolicy.PassThrough),
+            ),
+            """{"role":"WHOLESALER","policy":{"kind":"PASS_THROUGH"},"fromWeek":1,""" +
+                """"autoRoles":[{"role":"WHOLESALER","policy":{"kind":"PASS_THROUGH"}}]}""",
+        ),
     )
 
 /**

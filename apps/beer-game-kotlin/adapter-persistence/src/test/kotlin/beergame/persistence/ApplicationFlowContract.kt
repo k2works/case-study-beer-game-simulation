@@ -14,6 +14,7 @@ import beergame.application.CredentialDigest
 import beergame.application.CredentialKeyRing
 import beergame.application.CredentialKind
 import beergame.application.DecisionEditorView
+import beergame.application.DecisionNoteEntry
 import beergame.application.EditorKind
 import beergame.application.EventStore
 import beergame.application.Generators
@@ -45,6 +46,7 @@ import beergame.application.submitProxyDecision
 import beergame.domain.Actor
 import beergame.domain.CommitMode
 import beergame.domain.CredentialSubject
+import beergame.domain.DecisionNote
 import beergame.domain.DomainError
 import beergame.domain.Editor
 import beergame.domain.GameId
@@ -52,6 +54,7 @@ import beergame.domain.ParticipantId
 import beergame.domain.Role
 import beergame.domain.RoleMap
 import beergame.domain.SessionError
+import beergame.domain.Week
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldNotContain
@@ -287,6 +290,7 @@ private fun Fixture.maxVersion(
 fun FunSpec.applicationFlowContract(fixture: () -> Fixture) {
     disclosureContract(fixture)
     peripheralContract(fixture)
+    decisionNotesContract(fixture)
     idempotencyFlowContract(fixture)
     authorizationFlowContract(fixture)
     credentialRowsContract(fixture)
@@ -558,6 +562,57 @@ private fun FunSpec.peripheralContract(fixture: () -> Fixture) {
             ) shouldBe
                 0
         }
+    }
+}
+
+private fun Fixture.saveNote(
+    game: Started,
+    role: Role,
+    week: Int,
+    note: String?,
+) {
+    val write =
+        PeripheralWrite.SaveDecisionNote(
+            game.gameId,
+            role,
+            Week.of(week).orFail(),
+            game.seats[role].participantId,
+            DecisionNote.of(note).orFail(),
+            CLOCK,
+        )
+    runBlocking { tx { tx -> persistence.peripheral.write(tx, listOf(write)) }.orFail() }
+}
+
+private fun Fixture.notes(game: Started): List<DecisionNoteEntry> =
+    runBlocking { tx { tx -> persistence.peripheral.decisionNotes(tx, game.gameId) }.orFail() }
+
+private fun FunSpec.decisionNotesContract(fixture: () -> Fixture) {
+    test("[B21/AC7.3.4] Given 実 DB で、同じ役割・週に 2 度保存した判断メモ When 読む Then 後の文だけが、週の順・小売店からの順で返る") {
+        val fx = fixture()
+        val game = fx.start("notes")
+        fx.saveNote(game, Role.WHOLESALER, 2, "卸の第 2 週")
+        fx.saveNote(game, Role.RETAILER, 2, "小売の第 2 週")
+        fx.saveNote(game, Role.FACTORY, 1, "最初の文")
+        fx.saveNote(game, Role.FACTORY, 1, "書き直した文")
+
+        fx.notes(game) shouldBe
+            listOf(
+                DecisionNoteEntry(Role.FACTORY, 1, "書き直した文"),
+                DecisionNoteEntry(Role.RETAILER, 2, "小売の第 2 週"),
+                DecisionNoteEntry(Role.WHOLESALER, 2, "卸の第 2 週"),
+            )
+        fx.count("decision_notes WHERE game_id = ?", game.gameId.value) shouldBe 3
+    }
+
+    test("[B21/AC7.3.4] Given 実 DB で保存した判断メモ When 空のメモで保存し直す Then 行が消える") {
+        val fx = fixture()
+        val game = fx.start("notes-clear")
+        fx.saveNote(game, Role.RETAILER, 1, "消す文")
+
+        fx.saveNote(game, Role.RETAILER, 1, "  ")
+
+        fx.notes(game) shouldBe emptyList()
+        fx.count("decision_notes WHERE game_id = ?", game.gameId.value) shouldBe 0
     }
 }
 

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useNavigate, useParams } from 'react-router';
 import { useApi, useCatchUp } from '../../api/ApiContext';
 import { fetchCaughtUp } from '../../api/catchUp';
 import { ApiError } from '../../api/errors';
@@ -8,16 +8,26 @@ import type { GameState, Role, SessionState } from '../../api/types';
 import { ErrorNotice } from '../../components/ErrorNotice';
 import { PageHeading } from '../../components/PageHeading';
 import {
+    EXPERIENCE_ROLE_LABELS,
     ROLE_LABELS,
     WEEK_SEPARATOR,
     decisionFieldLabel,
     editorName,
+    experienceChainText,
+    experienceCommitText,
     formatClock,
+    waitingRolesText,
 } from '../../labels';
+import { RoleChoice } from '../experience/RoleChoice';
 import { ConflictNotice, type Conflict } from './ConflictNotice';
+import { DecisionNoteField, NOTE_MAX_LENGTH, StoryCueRegion, noteLength } from './ExperienceStory';
+import { isTutorialGame } from '../tutorial/tutorialMarker';
+import { BookOrderFill, TutorialGuide } from '../tutorial/TutorialPanels';
 import { StatusTable } from './StatusTable';
 
 const STEPS = ['1. 状況を確認', '2. 入力', '3. 確定待ち'] as const;
+
+const NOTE_TOO_LONG = `判断メモは ${NOTE_MAX_LENGTH} 文字以内にしてください。`;
 
 /** プレイ中に、状態を取り直す間隔（ミリ秒）。終了後は取り直さない。 */
 export const PLAY_POLL_MS = 3000;
@@ -63,6 +73,9 @@ export function PlayPage() {
     const [slow, setSlow] = useState(false);
     const [busy, setBusy] = useState(false);
     const [conflict, setConflict] = useState<Conflict | null>(null);
+    // 判断メモ（体験のゲームだけ。B21）。週が進んだら空にする。保存し直すと上書きされる（終了まで本人にも返らない）
+    const [note, setNote] = useState('');
+    const [noteError, setNoteError] = useState<string | null>(null);
 
     // 週が変わったときの判定に、描画の値でなく最新の値を使う
     const sessionRef = useRef<SessionState | null>(null);
@@ -79,6 +92,8 @@ export function PlayPage() {
             setCarried(typed === '' ? null : { week: previous.week, value: typed });
             setDraft('');
             setFieldError(null);
+            setNote('');
+            setNoteError(null);
             setConflict(null); // 競合は、その週の入力の話。週が進んだら閉じる
         }
         sessionRef.current = next;
@@ -108,9 +123,16 @@ export function PlayPage() {
     // 自動更新: 一定の間隔で、黙って状態を取り直す（ゲーム全体の状態と、自分の役割の状況）。
     // 保存中は取り直さない（保存の応答の取り直しと競合させない）。失敗は表示を消さず、次の回へ回す。終了後は取り直さない。
     const loaded = game !== null;
+    const experienceGame = game?.settingsKind === 'SCENARIO';
     const ended = session?.status === 'ENDED' || (session === null && game?.status === 'ENDED');
     const busyRef = useRef(false);
     busyRef.current = busy;
+    // 体験のゲームは、最終週の確定で全員の画面が振り返りへ進む（AC7.5.1。B20）。体験でないゲームは、終了の案内のリンクで進む
+    const navigate = useNavigate();
+    const experienceEnded = ended && game?.scenario !== undefined;
+    useEffect(() => {
+        if (experienceEnded) void navigate(`/games/${gameId}/review`);
+    }, [experienceEnded, gameId, navigate]);
     useEffect(() => {
         if (ended || !loaded) return undefined;
         let cancelled = false;
@@ -152,10 +174,13 @@ export function PlayPage() {
         if (session === null || session.roleStatus === undefined) return;
         const role = session.role ?? game?.role;
         if (role === undefined) return;
-        if (!/^\d+$/.test(draft)) {
-            setFieldError(`${decisionFieldLabel(role)}は 0〜1000 の整数で入力してください。`);
-            return;
-        }
+        const quantityOk = /^\d+$/.test(draft);
+        const noteOk = noteLength(note) <= NOTE_MAX_LENGTH;
+        setFieldError(
+            quantityOk ? null : `${decisionFieldLabel(role)}は 0〜1000 の整数で入力してください。`,
+        );
+        setNoteError(noteOk ? null : NOTE_TOO_LONG);
+        if (!quantityOk || !noteOk) return;
         await submit(session, role, Number(draft), session.roleStatus.decisionVersion);
     }
 
@@ -163,16 +188,17 @@ export function PlayPage() {
     async function submit(at: SessionState, role: Role, quantity: number, expectedVersion: number) {
         setBusy(true);
         setFieldError(null);
+        setNoteError(null);
         setFailure(null);
         setAdvancedWeek(null);
         setSlow(false);
         const sessionId = at.sessionId;
         try {
-            const result = await api.saveDecision(
-                sessionId,
-                { week: at.week, quantity },
-                expectedVersion,
-            );
+            // 判断メモは体験のゲームだけ送る（空の文は、保存済みのメモを消す）
+            const request = experienceGame
+                ? { week: at.week, quantity, note }
+                : { week: at.week, quantity };
+            const result = await api.saveDecision(sessionId, request, expectedVersion);
             // 応答は versions だけ。表示は、追いついた取得の結果から作る
             const { snapshot, caughtUp } = await fetchCaughtUp(
                 () => api.getSessionState(sessionId),
@@ -213,6 +239,12 @@ export function PlayPage() {
             error.errors.some((e) => e.field === 'quantity')
         ) {
             setFieldError(`${decisionFieldLabel(role)}は 0〜1000 の整数で入力してください。`);
+        } else if (
+            error instanceof ApiError &&
+            error.status === 422 &&
+            error.errors.some((e) => e.field === 'note')
+        ) {
+            setNoteError(NOTE_TOO_LONG);
         } else if (error instanceof ApiError && error.code === 'session.week_advanced') {
             setAdvancedWeek(at.week);
             try {
@@ -247,6 +279,8 @@ export function PlayPage() {
     const role = session?.role ?? game?.role;
     const status = session?.status ?? (game?.status === 'ENDED' ? 'ENDED' : undefined);
     const roleStatus = session?.roleStatus;
+    // 体験（体験シナリオ。B17）は、立場を物語の名前で示し、自動の立場をチェーンの中に示す
+    const experience = experienceGame;
 
     return (
         <>
@@ -256,7 +290,9 @@ export function PlayPage() {
                 手動更新
             </button>
 
-            {session === null || role === undefined ? (
+            {experience && game?.status === 'PREPARING' ? (
+                <RoleChoice gameId={gameId} current={role} onChosen={refresh} />
+            ) : session === null || role === undefined ? (
                 <p role="status">進行役が開始するまでお待ちください。</p>
             ) : (
                 <>
@@ -268,7 +304,20 @@ export function PlayPage() {
                             <p>{`第 ${session.week} 週が始まっています。最新の状況を表示しました。`}</p>
                         </section>
                     ) : null}
-                    <p>{`第 ${session.week} 週${WEEK_SEPARATOR}${ROLE_LABELS[role]}`}</p>
+                    {experience ? (
+                        <>
+                            <p>{`第 ${session.week} 週${WEEK_SEPARATOR}あなたは ${EXPERIENCE_ROLE_LABELS[role]}`}</p>
+                            <p>{experienceChainText(role, game?.autoRoles ?? {})}</p>
+                            <p>{experienceCommitText(game?.autoRoles ?? {})}</p>
+                            {session.waitingRoles && session.waitingRoles.length > 0 ? (
+                                <p>{waitingRolesText(session.waitingRoles)}</p>
+                            ) : null}
+                            {isTutorialGame(gameId) ? <TutorialGuide week={session.week} /> : null}
+                            {session.storyCue ? <StoryCueRegion id={session.storyCue.id} /> : null}
+                        </>
+                    ) : (
+                        <p>{`第 ${session.week} 週${WEEK_SEPARATOR}${ROLE_LABELS[role]}`}</p>
+                    )}
                     {coHoldersText(session.coHolders) ? (
                         <p>{coHoldersText(session.coHolders)}</p>
                     ) : null}
@@ -347,6 +396,24 @@ export function PlayPage() {
                                         </p>
                                     ) : null}
                                 </div>
+                                {isTutorialGame(gameId) ? (
+                                    <BookOrderFill
+                                        week={session.week}
+                                        disabled={status === 'PAUSED'}
+                                        onFill={(quantity) => {
+                                            setDraft(String(quantity));
+                                            setFieldError(null);
+                                        }}
+                                    />
+                                ) : null}
+                                {experience ? (
+                                    <DecisionNoteField
+                                        value={note}
+                                        error={noteError}
+                                        disabled={status === 'PAUSED'}
+                                        onChange={setNote}
+                                    />
+                                ) : null}
                                 <button type="submit" disabled={busy || status === 'PAUSED'}>
                                     発注を保存
                                 </button>

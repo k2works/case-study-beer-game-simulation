@@ -16,6 +16,7 @@ pub type Step = fn(event_type: &str, payload: Value) -> Value;
 pub const STEPS: &[(i32, Step)] = &[];
 
 /// ペイロードを現行の版へ変換する。
+/// @tour event-sourcing 60 事実を残す | 古い版で残した事実を、読むときに現行の形へ変換する。残した事実は書き換えず、形の変更は版と変換の列で吸収する
 ///
 /// # Errors
 /// 版が 1 未満、または現行より新しいとき。

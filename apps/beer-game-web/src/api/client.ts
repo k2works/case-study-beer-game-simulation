@@ -9,6 +9,8 @@ import type {
     ExportFormat,
     GameState,
     CreateGameResponse,
+    CreateExperienceRequest,
+    CreateExperienceResponse,
     InviteObserverResponse,
     JoinGameRequest,
     JoinObserverRequest,
@@ -30,6 +32,8 @@ import type {
 /** 画面から見た API の窓口。コンポーネントのテストでは、これを差し替える（ApiContext）。 */
 export interface ApiClient {
     createGame(request: CreateGameRequest): Promise<CreateGameResult>;
+    /** 一人で体験を始める（作成・割り当て・開始を 1 回で。B17）。体験者の資格は Set-Cookie で発行される。 */
+    createExperience(request: CreateExperienceRequest): Promise<CreateExperienceResponse>;
     getGameState(gameId: string): Promise<GameState>;
     getLobby(gameId: string): Promise<Lobby>;
     /** 終了後の振り返り（全役割の全週の結果）。終了前は 409（game.not_ended）。 */
@@ -47,6 +51,10 @@ export interface ApiClient {
     /** 観察用の招待コードで、観察者として参加する。ブラウザセッションは Set-Cookie で発行される（復帰資格は無い）。 */
     joinAsObserver(request: JoinObserverRequest): Promise<JoinObserverResponse>;
     assignRole(gameId: string, participantId: string, role: Role): Promise<CommandResponse>;
+    /** 体験のゲームの参加者が、準備中に自分の立場を選ぶ（みんなで体験。B18）。一次卸は選べない。 */
+    chooseRole(gameId: string, role: Role): Promise<CommandResponse>;
+    /** 進行役（部屋の作成者）。人の立場を、その週から自動プレイヤーに切り替える（B18。取り消さない）。 */
+    switchRoleToAuto(sessionId: string, role: Role): Promise<CommandResponse>;
     joinGame(request: JoinGameRequest): Promise<JoinResponse>;
     /**
      * 開発用。応答の Cookie を受け取らずに参加する（credentials: omit）。進行役のブラウザで参加者を作っても、
@@ -217,6 +225,11 @@ export function createHttpApiClient(options: HttpApiClientOptions = {}): ApiClie
             }
             return { ...(await commandResponse<CreateGameResponse>(response)), gameId };
         },
+        async createExperience(request) {
+            return commandResponse<CreateExperienceResponse>(
+                await command('POST', '/experiences', request),
+            );
+        },
         getGameState: (gameId) => query<GameState>(`/games/${gameId}/state`),
         getLobby: (gameId) => query<Lobby>(`/games/${gameId}/lobby`),
         getReview: (gameId) => query<Review>(`/games/${gameId}/review`),
@@ -253,6 +266,14 @@ export function createHttpApiClient(options: HttpApiClientOptions = {}): ApiClie
                 await command('PUT', `/games/${gameId}/participants/${participantId}/role`, {
                     role,
                 }),
+            );
+        },
+        async chooseRole(gameId, role) {
+            return commandResponse(await command('PUT', `/games/${gameId}/my-role`, { role }));
+        },
+        async switchRoleToAuto(sessionId, role) {
+            return commandResponse(
+                await command('POST', `/sessions/${sessionId}/roles/${role}/auto`, undefined),
             );
         },
         async joinGame(request) {

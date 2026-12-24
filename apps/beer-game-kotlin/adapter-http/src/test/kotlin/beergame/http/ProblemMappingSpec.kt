@@ -188,6 +188,18 @@ class ProblemMappingSpec :
             body shouldNotContain "events.append"
             body shouldNotContain "SQLSTATE"
             body shouldNotContain "uq_events_stream_version"
+            problem.diagnostic shouldBe "永続化の失敗: events.append"
+        }
+
+        test("[US6.1/AC6.1.2] Given SQLSTATE の分かる永続化の失敗 When 写す Then ログだけに載せる診断は、操作名と SQLSTATE（メッセージは載せない）") {
+            val problem =
+                AppFailure
+                    .Persistence(
+                        PersistenceFailure("attempts.charge", "SQLSTATE=XX000 secret", "XX000"),
+                    ).toProblem()
+
+            problem.diagnostic shouldBe "永続化の失敗: attempts.charge XX000"
+            problem.toJson(CORRELATION).toString() shouldNotContain "XX000"
         }
 
         test("Given どの失敗も When problem+json にする Then type は /problems/{code} で、code と相関 ID を持つ") {

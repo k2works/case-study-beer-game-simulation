@@ -11,6 +11,9 @@ import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import java.lang.reflect.InvocationTargetException
+import java.lang.reflect.Proxy
+import java.sql.Connection
 import java.sql.SQLException
 import java.time.Instant
 import java.time.OffsetDateTime
@@ -148,6 +151,60 @@ private fun FunSpec.attemptSharedStateContract(fixture: () -> Fixture) {
             other.close()
         }
     }
+
+    test(
+        "[5.1 契約] Given 窓の境目 When charge の行の作成と加算の間に、新しい窓の掃除（purge）が行を消す " +
+            "Then 失敗せず、行を作り直して数える",
+    ) {
+        val fx = fixture()
+        val window = newWindow()
+        fx.charge(window)
+        fx.refund(window)
+
+        // 加算の UPDATE の直前に、別のトランザクション（新しい窓の最初の charge）が、この窓の行を消して確定する
+        val counted =
+            fx.dataSource.connection.use { connection ->
+                connection.autoCommit = false
+                val racing = purgingBeforeIncrement(connection) { fx.purgeNow(window.start.plusSeconds(60)) }
+                val result = JdbcAttemptStore().port().charge(JdbcTx(racing), window)
+                connection.commit()
+                result
+            }
+
+        counted.orFail() shouldBe 1
+        fx.storedCount(window) shouldBe listOf(1)
+    }
+}
+
+/** 別の接続で、[before] より前の窓を消して確定する（新しい窓の最初の charge の掃除と同じ）。 */
+private fun Fixture.purgeNow(before: Instant) {
+    execute(
+        "DELETE FROM participation_attempts WHERE window_start < ?",
+        OffsetDateTime.ofInstant(before, ZoneOffset.UTC),
+    )
+}
+
+/** 加算の UPDATE を準備する直前に、1 度だけ [race] を実行する接続（競合の順序を決定的に起こす）。 */
+private fun purgingBeforeIncrement(
+    connection: Connection,
+    race: () -> Unit,
+): Connection {
+    var raced = false
+    return Proxy.newProxyInstance(
+        Connection::class.java.classLoader,
+        arrayOf(Connection::class.java),
+    ) { _, method, args ->
+        val sql = args?.firstOrNull() as? String
+        if (!raced && method.name == "prepareStatement" && sql.orEmpty().contains("failure_count + 1")) {
+            raced = true
+            race()
+        }
+        try {
+            method.invoke(connection, *(args ?: emptyArray()))
+        } catch (e: InvocationTargetException) {
+            throw e.targetException
+        }
+    } as Connection
 }
 
 private fun FunSpec.attemptSchemaContract(fixture: () -> Fixture) {

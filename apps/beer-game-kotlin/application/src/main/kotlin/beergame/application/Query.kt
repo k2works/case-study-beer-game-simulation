@@ -74,7 +74,8 @@ suspend fun Ports.review(
         ensure(verified.gameId == gameId) { AppFailure.Unauthorized }
         ensure(verified.actor !is Actor.Anonymous) { AppFailure.Unauthorized }
         val game = ensureNotNull(reader.read(gameId).bind()) { AppFailure.Unauthorized }
-        Disclosure.forReview(game).mapLeft(AppFailure::Domain).bind()
+        val review = Disclosure.forReview(game).mapLeft(AppFailure::Domain).bind()
+        withNotes(review).bind()
     }
 
 /**
@@ -93,5 +94,5 @@ suspend fun Ports.observe(
         ensure(verified.actor is Actor.Observer || verified.actor is Actor.Facilitator) { AppFailure.Unauthorized }
         val head = ensureNotNull(reader.read(gameId).bind()) { AppFailure.Unauthorized }
         val rows = ensureNotNull(observation.read(gameId).bind()) { AppFailure.Unauthorized }
-        Disclosure.forObservation(gameId, head.disclosure, rows, head.versions)
+        Disclosure.forObservation(head, rows)
     }

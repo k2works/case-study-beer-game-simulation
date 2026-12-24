@@ -58,6 +58,8 @@ pub trait EventCodec<E>: Sync {
     }
 }
 
+/// 導いた投影の文を、追記と同じトランザクションで実行する。
+/// @tour cqrs 60 イベントと投影 | 導いた行の変更を、追記と同じトランザクションで書く（同期投影）。追記と投影が一緒に確定するので、読み取りが古い表示を返すことが無い
 async fn run_statement(tx: &mut PgTx, statement: &Statement) -> Result<(), AppFailure> {
     run_on(&mut tx.0, statement).await
 }
@@ -85,6 +87,8 @@ async fn run_on(conn: &mut sqlx::PgConnection, statement: &Statement) -> Result<
 pub struct PgTx(Transaction<'static, Postgres>);
 
 /// 1 本のストリーム `(game_id, stream_type)` のイベントストア。
+/// @tour cqrs 40 イベントと投影 | 事実を events に追記する。ストリームごとの版の一意制約で、同時の更新のうち片方だけを通す。追記した事実が、投影の元になる
+/// @tour event-sourcing 40 事実を残す | 事実を追記専用で残す実装。書き換えず消さず、同じ版への同時の追記は一意制約の違反で検出して片方だけを成功させる
 /// @landmark architecture 副作用 | イベントストアの実装。追記専用で、同じ版への同時の追記は一意制約の違反で検出して一方だけを成功させる（楽観的並行制御）
 pub struct PgEventStore<E, C> {
     pool: PgPool,

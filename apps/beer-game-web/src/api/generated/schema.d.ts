@@ -24,6 +24,81 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/experiences': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 体験を始める。一人で（US7.1・B17）か、みんなで体験する部屋を作る（US7.2・B18）
+         * @description `mode` で遊び方を選ぶ（省略は `SOLO`）。`TOGETHER` は「みんなで体験」の部屋を作る（下の段落）。`SOLO` の説明は次のとおり。
+         *
+         *     認可は誰でも可（匿名）。体験シナリオ「ラバーズ・ビール」（BR-20）のゲームを作り、選んだ立場の役割に作成者を割り当て、ほかの役割を自動プレイヤーに任せて、
+         *     開始済みにする（作成・参加・割り当て・自動の割り当て・開始を 1 回で行う）。立場と役割の対応は D12（小売業者＝`RETAILER`、卸売業者＝`WHOLESALER`、
+         *     ビール工場＝`FACTORY`）。一次卸（`DISTRIBUTOR`）は立場に選べず、常に自動の「中継」（`PASS_THROUGH`）が担う（BR-18。立場の誤りは 422、field は `perspective`）。
+         *     体験のゲームは自動確定で進み、手動確定には変えられない（`session.scenario_requires_auto_commit`）。自動の役割へは代理入力できない（`session.role_is_auto`）。
+         *
+         *     **`TOGETHER`（みんなで体験。B18）**: 体験シナリオのゲームを**準備中**で作り、一次卸を自動の「中継」にし、観戦用の招待を同時に発行する。`perspective` は使わない。
+         *     作成者は**進行役**で、進行役の資格（`bg_session` と `bg_recovery`）を Set-Cookie で発行する。参加者は参加コード（`joinGame`）で入り、自分で立場を選ぶ（`chooseRole`）。
+         *     参加コードは、進行役のゲームの状態（`getGameState`）とロビーで読める。開始（`startGame`）のときに、人のいない立場は `autoPolicy` の自動プレイヤーになる。
+         *     人の立場が 1 つも無ければ開始できない（`game.no_human_role_in_experience`、422）。
+         */
+        post: operations['createExperience'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/games/{gameId}/my-role': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * 体験のゲームで、参加者が自分の立場を選ぶ（ChooseRole。game ストリーム。US7.2・B18）
+         * @description 認可は、その体験のゲームの参加者本人。準備中だけ受け付ける（開始後は `game.not_preparing`、409）。立場と役割の対応は D12。
+         *     一次卸（`DISTRIBUTOR`）は選べない（`game.role_not_playable_in_scenario`、422）。体験でないゲームの参加者と進行役は 403（`app.unauthorized`。
+         *     体験でないゲームの割り当ては、進行役の `assignRole`）。同じ立場を複数人が選ぶと共同担当になる。別の立場を選び直すと付け替える（D9 と同じ）。
+         */
+        put: operations['chooseRole'];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/sessions/{sessionId}/roles/{role}/auto': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 体験のゲームで、人の立場をその週から自動プレイヤーに切り替える（SwitchRoleToAuto。session ストリーム。AC7.2.6・B18）
+         * @description 認可は進行役（みんなで体験の作成者）。戻らない参加者の立場を、現在の週から、部屋の `autoPolicy` の自動プレイヤーに任せる。切り替えは取り消さない。
+         *     体験でないゲームは 403（`app.unauthorized`）。すでに自動の役割は `session.role_is_auto`（422）。最後の人の立場は切り替えられない
+         *     （`session.last_human_role`、422。全員が自動になると誰も進められないため）。切り替えたあと、その立場への保存は `session.role_is_auto`。
+         *     当週の残りの人の入力がそろっていれば、同じ操作で週を確定する（自動確定）。切り替えた週は、出力（JSON の `autoSwitches`）に残る。
+         */
+        post: operations['switchRoleToAuto'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/games/{gameId}/lobby': {
         parameters: {
             query?: never;
@@ -143,7 +218,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * 終了後の振り返り（全役割の全週の結果。B4）
+         * 終了後の振り返り（全役割の全週の結果。B4。体験のゲームには体験の振り返りが付く。B20）
          * @description 認可は進行役・参加者・観察者（B9。終了後は、他の役割の値を含む。学習の振り返りのため）。**ゲームが終了するまでは開示しない**（`game.not_ended`。409。AC4.2.2）。
          *     資格が無い・別のゲーム・存在しないゲームは、資格の失敗と同じ 403。需要は、小売店の `orders`（顧客からの注文）と同じ値。
          */
@@ -623,6 +698,11 @@ export interface components {
             | 'game.credential_not_revoked'
             | 'game.not_ended'
             | 'game.invitation_not_found'
+            | 'game.role_not_playable_in_scenario'
+            | 'game.no_human_role_in_experience'
+            | 'session.role_is_auto'
+            | 'session.last_human_role'
+            | 'session.scenario_requires_auto_commit'
             | 'validation.invalid_input'
             | 'app.retry_exhausted'
             | 'app.idempotency_key_reused'
@@ -642,6 +722,9 @@ export interface components {
             code: components['schemas']['ErrorCode'];
             correlationId: string;
         };
+        /** @description 入力検証の誤り（`ValidationProblemBody`）か、業務の規則の違反（`Problem`）。 */
+        RuleProblemBody:
+            components['schemas']['ValidationProblemBody'] | components['schemas']['Problem'];
         ValidationProblemBody: components['schemas']['Problem'] & {
             /** @description 項目ごとの誤り（誤りはすべて集める）。項目の形は未決（設計書は配列で返すことだけを定める）。AC1.1.2 は、需要系列の誤りに対象週と修正内容を含める。 */
             errors: {
@@ -833,9 +916,65 @@ export interface components {
         };
         /**
          * @description 設定の種別。キットの値と同じなら `KIT`、違えば `CUSTOM`（最終週と需要系列は、ASM-01 が確定するまで判定に含めない）。
+         *     体験シナリオから作ったゲームは `SCENARIO`（B17。値はシナリオの定数で、`changedSettings` は空）。
          * @enum {string}
          */
-        SettingsKind: 'KIT' | 'CUSTOM';
+        SettingsKind: 'KIT' | 'CUSTOM' | 'SCENARIO';
+        /**
+         * @description 体験シナリオ（B17）。`LOVERS_BEER` は「ラバーズ・ビール」（BR-20）。設定の種別が `SCENARIO` のときだけ付く。
+         * @enum {string}
+         */
+        ScenarioId: 'LOVERS_BEER';
+        /**
+         * @description 自動プレイヤーの方針（BR-19。B17）。`PASS_THROUGH`（中継。受注と同じ数を発注）、`RESTORE_INVENTORY`（在庫を戻す。
+         *     受注 + 0.5 ×（12 − 週初の在庫 + 週初の受注残）を四捨五入し、0〜1000 に収める。発注済みで未着の分は見ない）。
+         * @enum {string}
+         */
+        AutoPlayerPolicy: 'PASS_THROUGH' | 'RESTORE_INVENTORY';
+        /**
+         * @description 体験の立場（D12）。小売業者＝`RETAILER`、卸売業者＝`WHOLESALER`、ビール工場＝`FACTORY`。一次卸（`DISTRIBUTOR`）は選べない。
+         * @enum {string}
+         */
+        Perspective: 'RETAILER' | 'WHOLESALER' | 'FACTORY';
+        /** @description 自動プレイヤーが担う役割と方針（B17）。自動の役割が無いゲームでは空のオブジェクト。 */
+        AutoRoles: {
+            [key: string]: components['schemas']['AutoPlayerPolicy'];
+        };
+        /** @description `mode` が `SOLO`（省略時）なら `perspective` が必須。`TOGETHER` では `perspective` を使わない。 */
+        CreateExperienceRequest: {
+            /**
+             * @description 遊び方。一人で（`SOLO`。既定）か、みんなで体験する部屋を作る（`TOGETHER`。B18）。
+             * @enum {string}
+             */
+            mode?: 'SOLO' | 'TOGETHER';
+            perspective?: components['schemas']['Perspective'];
+            /** @description 一次卸以外の自動の役割の方針。一次卸は、この値にかかわらず `PASS_THROUGH`。 */
+            autoPolicy: components['schemas']['AutoPlayerPolicy'];
+            /** @description `TOGETHER` だけ（`SOLO` で送ると 422）。観戦の公開範囲（B19）。省略時は `TEAM_TOTAL`。作成後は変えられない。 */
+            disclosure?: components['schemas']['ExperienceDisclosure'];
+            /** @description 物語の手がかり（US7.3。B21）を示すか。省略時は示す。作成後は変えられない。 */
+            storyCues?: boolean;
+        };
+        /**
+         * @description みんなで体験の部屋の観戦の公開範囲（B19）。`TEAM_TOTAL` はチーム合計のみ（観察と同じ）、`ALL_ROLES_LIVE` は全立場を見せる
+         *     （観察者と進行役に、役割別の在庫・受注残・自分が出した発注と、その推移を見せる）。カスタム条件の `disclosurePolicy` では選べない。
+         * @enum {string}
+         */
+        ExperienceDisclosure: 'TEAM_TOTAL' | 'ALL_ROLES_LIVE';
+        /** @description 体験の作成の応答。`versions` に加え、ゲームの ID と、進行役の復帰コードを一度だけ示す。 */
+        CreateExperienceResponse: components['schemas']['CommandResponse'] & {
+            /** Format: uuid */
+            gameId: string;
+            /** @description 進行役の復帰コード。作成のときに一度だけ示す。保存はダイジェストだけで、再表示しない。ログ・URL に含めない。 */
+            facilitatorRecoveryCode: string;
+            /** @description `TOGETHER` だけ。観戦用の招待コード（`joinAsObserver`）。作成のときに一度だけ示す。 */
+            invitationCode?: string;
+            /**
+             * Format: date-time
+             * @description `TOGETHER` だけ。観戦用の招待の期限。
+             */
+            invitationExpiresAt?: string;
+        };
         /**
          * @description キットの値から変えた項目。
          * @enum {string}
@@ -861,6 +1000,12 @@ export interface components {
             /** @description 保存する週（`requestedWeek` と同様の扱いか未決。設計書は SaveDecision の本文を定めていない）。 */
             week: number;
             quantity: number;
+            /**
+             * @description 判断メモ（AC7.3.4。B21）。体験のゲームだけ（それ以外で空でない文を送ると 422、項目は `note`）。
+             *     前後の空白を除いて 140 文字（コードポイント）以内。省略・null はメモを変えず、空の文はメモを消す。
+             *     終了までは本人にも返さず、終了後の振り返り（`ExperienceReview.notes`）でだけ見せる。イベントには入れない。
+             */
+            note?: string | null;
         };
         CommitWeekRequest: {
             requestedWeek: number;
@@ -958,10 +1103,10 @@ export interface components {
         };
         ObservationTotals: {
             /**
-             * @description 公開範囲（ゲームの作成時に決める）。
+             * @description 公開範囲（ゲームの作成時に決める）。`ALL_ROLES_LIVE` はみんなで体験の部屋だけ（B19）。
              * @enum {string}
              */
-            policy: 'TEAM_TOTAL' | 'NONE';
+            policy: 'TEAM_TOTAL' | 'NONE' | 'ALL_ROLES_LIVE';
             /**
              * @description 合計を出さない理由。公開範囲が `NONE` のときだけ付く（`weeks` は空）。
              * @enum {string}
@@ -970,8 +1115,10 @@ export interface components {
             weeks: components['schemas']['ObservationWeek'][];
         };
         /**
-         * @description 観察の内容（B9）。現在週・完了状況（入力済みの役割数）・チーム合計だけ。役割別の値・将来の需要・参加コード・入力者を含まない。
+         * @description 観察の内容（B9）。現在週・完了状況（入力済みの役割数）・チーム合計。将来の需要・参加コード・入力者を含まない。
          *     `sessionStatus`・`week`・`submittedRoleCount` は、ゲームの開始後だけ付く。
+         *     公開範囲が `ALL_ROLES_LIVE`（観戦。B19）のときだけ、`roles`・`history`・`submittedRoles` が付く。役割別の値は、在庫・受注残・
+         *     自分が出した発注だけで、受けた注文（小売店では消費者の需要そのもの）と入荷は、どの公開範囲でも含まない。
          */
         Observation: {
             /** Format: uuid */
@@ -985,6 +1132,31 @@ export interface components {
             submittedRoleCount?: number;
             totals: components['schemas']['ObservationTotals'];
             versions: components['schemas']['StreamVersions'];
+            /** @description `ALL_ROLES_LIVE` だけ。役割ごとの現在の値（小売店・二次卸・一次卸・工場の順）。 */
+            roles?: components['schemas']['SpectateRole'][];
+            /** @description `ALL_ROLES_LIVE` だけ。確定した週ごと・役割ごとの、自分が出した発注の推移（週の順、週の中は小売店から工場の順）。 */
+            history?: components['schemas']['SpectateOrder'][];
+            /** @description `ALL_ROLES_LIVE` だけ。当週に入力済みの人の立場の名前（自動の役割を含まない。入力の値は含まない）。 */
+            submittedRoles?: components['schemas']['Role'][];
+        };
+        /** @description 観戦の 1 役割の値（B19）。受けた注文と入荷は含まない。 */
+        SpectateRole: {
+            role: components['schemas']['Role'];
+            /** @description 自動プレイヤーが受け持つ役割か。 */
+            auto: boolean;
+            /** @description 現在の在庫。 */
+            inventory: number;
+            /** @description 現在の受注残。 */
+            backlog: number;
+            /** @description 最後に確定した週に、この役割が出した発注。確定した週がまだ無ければ付かない。 */
+            lastOrder?: number;
+        };
+        /** @description 観戦の発注の推移の 1 点（B19）。 */
+        SpectateOrder: {
+            week: number;
+            role: components['schemas']['Role'];
+            /** @description この役割が、この週に出した発注。 */
+            order: number;
         };
         /** @description 終了後の振り返り（B4）。全役割の全週の結果を、週・役割の順に並べる。需要は、小売店の `orders` と同じ値。 */
         Review: {
@@ -996,6 +1168,50 @@ export interface components {
             commitMode: components['schemas']['CommitMode'];
             results: components['schemas']['RoleWeekResult'][];
             versions: components['schemas']['StreamVersions'];
+            experience?: components['schemas']['ExperienceReview'];
+        };
+        /**
+         * @description 体験の振り返り（US7.5。B20）。体験シナリオのゲームの振り返りにだけ付く（キット準拠・カスタムには付かない）。
+         *     需要は小売店の受けた注文と同じ値。書籍の参考値は計算に使わず、並べるだけ（単位は書籍のまま。ASM-07）。
+         */
+        ExperienceReview: {
+            scenario: components['schemas']['ScenarioId'];
+            /** @description 週の順の消費者需要（AC7.5.1）。 */
+            demand: components['schemas']['WeekDemand'][];
+            /** @description 役割ごとの増幅の倍率（AC7.5.2）。小売店・二次卸・一次卸・工場の順。 */
+            amplification: components['schemas']['Amplification'][];
+            /** @description 書籍の参考値（AC7.5.3）。立場ごとに週の昇順。一次卸（物語に無い）は含まない。 */
+            bookReferences: components['schemas']['BookReference'][];
+            /** @description 判断メモ（AC7.5.4。B21）。週の順、同じ週は小売店・二次卸・一次卸・工場の順。記入者は含めない。無ければ空。 */
+            notes: components['schemas']['DecisionNote'][];
+        };
+        DecisionNote: {
+            role: components['schemas']['Role'];
+            week: number;
+            /** @description 前後の空白を除いた、140 文字（コードポイント）以内の文。 */
+            note: string;
+        };
+        /**
+         * @description 物語の手がかりの識別子（B21）。小売店の第 4 週と、二次卸の第 6 週。
+         * @enum {string}
+         */
+        StoryCueId: 'RETAILER_WEEK_4' | 'WHOLESALER_WEEK_6';
+        WeekDemand: {
+            week: number;
+            quantity: number;
+        };
+        Amplification: {
+            role: components['schemas']['Role'];
+            /** @description この役割の注文の最大値。 */
+            maxOrder: number;
+            /** @description 注文の最大値 ÷ 需要の最大値（小数第 1 位で四捨五入）。需要の最大値が 0 なら null。 */
+            ratio: number | null;
+        };
+        BookReference: {
+            role: components['schemas']['Role'];
+            week: number;
+            /** @description 書籍の図から読み取った在庫（マイナスは受注残）。単位は書籍のまま。 */
+            inventory: number;
         };
         /** @description 呼び出した人ごとの投影。進行役は `joinCode`・`finalWeek`、参加者は `participantId`・`role` を受け取る。 */
         GameState: {
@@ -1012,6 +1228,8 @@ export interface components {
             /** @description キットの値から変えた項目（`settingsKind` が `KIT` なら空）。進行役・参加者のどちらにも返す（値そのものは返さない）。 */
             changedSettings: components['schemas']['SettingsField'][];
             commitMode: components['schemas']['CommitMode'];
+            scenario?: components['schemas']['ScenarioId'];
+            autoRoles?: components['schemas']['AutoRoles'];
             /** @description 進行役だけ。 */
             joinCode?: string;
             /** @description 進行役だけ。 */
@@ -1079,6 +1297,7 @@ export interface components {
                 /** @description キットの値から変えた項目（`kind` が `KIT` なら空）。 */
                 changes: components['schemas']['SettingsField'][];
                 commitMode: components['schemas']['CommitMode'];
+                scenario?: components['schemas']['ScenarioId'];
             };
             /** @description 1 週 × 1 役割ごとの記録（週の昇順、役割は上流から下流）。 */
             records: {
@@ -1156,6 +1375,18 @@ export interface components {
             /** @description 進行役だけ。 */
             finalWeek?: number;
             roleStatus?: components['schemas']['RoleStatus'];
+            /**
+             * @description 参加者だけ、体験のゲームだけ（AC7.2.3。B18）。当週の入力を待っている人の立場（自動の役割は含めない）。終了後は付けない。
+             *     立場の名前だけで、値は含めない。
+             */
+            waitingRoles?: components['schemas']['Role'][];
+            /**
+             * @description 参加者だけ、体験のゲームだけ（AC7.3.1〜7.3.3。B21）。自分の立場の当週の物語の手がかり。無い週・作成時に切ったゲーム・終了後は付けない。
+             *     識別子だけで、文は画面の定数が持つ（数量を含まない）。
+             */
+            storyCue?: {
+                id: components['schemas']['StoryCueId'];
+            };
             /** @description 参加者だけ（B6 の提案）。同じ役割の共同担当（自分を含む。入れ替えで外れた旧担当者は含めない）。他の役割の担当者は含めない。 */
             coHolders?: components['schemas']['CoHolder'][];
             /** @description 進行役だけ。役割ごとの状況。 */
@@ -1192,6 +1423,19 @@ export interface components {
             };
             content: {
                 'application/problem+json': components['schemas']['ValidationProblemBody'];
+            };
+        };
+        /**
+         * @description 入力検証の誤り（`validation.invalid_input`。項目ごとの `errors` を持つ）か、業務の規則の違反（体験の立場・自動の役割の規則など。
+         *     `game.role_not_playable_in_scenario`、`session.role_is_auto`、`session.last_human_role`、`session.scenario_requires_auto_commit`。`errors` を持たない）。
+         */
+        RuleProblem: {
+            headers: {
+                'x-correlation-id': components['headers']['CorrelationId'];
+                [name: string]: unknown;
+            };
+            content: {
+                'application/problem+json': components['schemas']['RuleProblemBody'];
             };
         };
         /** @description 入力の競合・確定の根拠の変化・週の進行（409）。code に応じた詳細を、拡張メンバーで添える（`session.week_advanced`、`session.decision_conflict`、`session.decisions_changed`）。 */
@@ -1288,6 +1532,122 @@ export interface operations {
             409: components['responses']['Problem'];
             413: components['responses']['Problem'];
             422: components['responses']['ValidationProblem'];
+            429: components['responses']['Problem'];
+            500: components['responses']['Problem'];
+            503: components['responses']['Problem'];
+        };
+    };
+    createExperience: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 変更系は必須。同じキーで本文が違う要求は `app.idempotency_key_reused`（409）。 */
+                'Idempotency-Key': components['parameters']['IdempotencyKey'];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['CreateExperienceRequest'];
+            };
+        };
+        responses: {
+            /**
+             * @description 作成した（`SOLO` は開始まで済ませた）。`TOGETHER` の資格と招待は、上の説明と `CreateExperienceResponse` を参照。
+             *     `SOLO`: ゲームの ID は本文の `gameId` と Location で返す。**作成者の参加者の資格**（ブラウザセッション `bg_session` と復帰資格 `bg_recovery`）を
+             *     Set-Cookie で発行する（画面は参加者として動く）。進行役の資格は、本文の `facilitatorRecoveryCode` で一度だけ示す（`recoverParticipation` で進行役として復帰できる。
+             *     保存はダイジェストだけで、再表示しない）。
+             */
+            201: {
+                headers: {
+                    /** @description 作成したゲームの状態の URL（`/api/v1/games/{gameId}/state`） */
+                    Location?: string;
+                    'Set-Cookie': components['headers']['SetCookie'];
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['CreateExperienceResponse'];
+                };
+            };
+            400: components['responses']['Problem'];
+            409: components['responses']['Problem'];
+            413: components['responses']['Problem'];
+            422: components['responses']['ValidationProblem'];
+            429: components['responses']['Problem'];
+            500: components['responses']['Problem'];
+            503: components['responses']['Problem'];
+        };
+    };
+    chooseRole: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 変更系は必須。同じキーで本文が違う要求は `app.idempotency_key_reused`（409）。 */
+                'Idempotency-Key': components['parameters']['IdempotencyKey'];
+            };
+            path: {
+                gameId: components['parameters']['GameId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['AssignRoleRequest'];
+            };
+        };
+        responses: {
+            /** @description 選んだ（同じ立場の選び直しは変化なし）。 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['CommandResponse'];
+                };
+            };
+            400: components['responses']['Problem'];
+            403: components['responses']['Problem'];
+            404: components['responses']['Problem'];
+            409: components['responses']['Problem'];
+            413: components['responses']['Problem'];
+            422: components['responses']['RuleProblem'];
+            429: components['responses']['Problem'];
+            500: components['responses']['Problem'];
+            503: components['responses']['Problem'];
+        };
+    };
+    switchRoleToAuto: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 変更系は必須。同じキーで本文が違う要求は `app.idempotency_key_reused`（409）。 */
+                'Idempotency-Key': components['parameters']['IdempotencyKey'];
+            };
+            path: {
+                /** @description 未決：session ストリームの ID が gameId と同じか別かは、設計書のエンドポイント表から確定できない。 */
+                sessionId: components['parameters']['SessionId'];
+                role: components['schemas']['Role'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 切り替えた */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['CommandResponse'];
+                };
+            };
+            400: components['responses']['Problem'];
+            403: components['responses']['Problem'];
+            404: components['responses']['Problem'];
+            409: components['responses']['Problem'];
+            413: components['responses']['Problem'];
+            422: components['responses']['RuleProblem'];
             429: components['responses']['Problem'];
             500: components['responses']['Problem'];
             503: components['responses']['Problem'];
@@ -1684,7 +2044,7 @@ export interface operations {
             404: components['responses']['Problem'];
             409: components['responses']['ConflictProblem'];
             413: components['responses']['Problem'];
-            422: components['responses']['ValidationProblem'];
+            422: components['responses']['RuleProblem'];
             429: components['responses']['Problem'];
             500: components['responses']['Problem'];
             503: components['responses']['Problem'];
@@ -1797,7 +2157,7 @@ export interface operations {
             404: components['responses']['Problem'];
             409: components['responses']['Problem'];
             413: components['responses']['Problem'];
-            422: components['responses']['ValidationProblem'];
+            422: components['responses']['RuleProblem'];
             429: components['responses']['Problem'];
             500: components['responses']['Problem'];
             503: components['responses']['Problem'];
@@ -1871,7 +2231,7 @@ export interface operations {
             404: components['responses']['Problem'];
             409: components['responses']['ConflictProblem'];
             413: components['responses']['Problem'];
-            422: components['responses']['ValidationProblem'];
+            422: components['responses']['RuleProblem'];
             429: components['responses']['Problem'];
             500: components['responses']['Problem'];
             503: components['responses']['Problem'];

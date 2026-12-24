@@ -8,6 +8,9 @@ import { expectNoStructuralA11yViolations } from '../../testing/a11y';
 import { GAME_ID, fakeApi, gameState, roleStatus, versions } from '../../testing/fakeApi';
 import { renderApp } from '../../testing/render';
 import { PLAY_POLL_MS } from './PlayPage';
+import { STORY_CUE_TEXTS } from './storyCues';
+import { markTutorialGame } from '../tutorial/tutorialMarker';
+import { WEEK_GUIDES } from '../tutorial/tutorialSteps';
 
 type Overrides = Partial<SessionState> & { status?: SessionState['status'] };
 
@@ -724,5 +727,244 @@ describe('S05 プレイ（共同入力）', () => {
         await conflictedScreen({ kind: 'PARTICIPANT', isSelf: false, displayName: '鈴木' });
         await screen.findByRole('region', { name: '他の人が先に保存しました。' });
         expectNoStructuralA11yViolations();
+    });
+
+    describe('体験（体験シナリオ。B17）', () => {
+        const experience = gameState({
+            role: 'RETAILER',
+            participantId: 'p-1',
+            settingsKind: 'SCENARIO',
+            scenario: 'LOVERS_BEER',
+            commitMode: 'AUTO',
+            autoRoles: {
+                WHOLESALER: 'RESTORE_INVENTORY',
+                DISTRIBUTOR: 'PASS_THROUGH',
+                FACTORY: 'RESTORE_INVENTORY',
+            },
+        });
+
+        it('立場を物語の名前（小売業者）で示し、チェーンの中の自分と自動の立場を示す', async () => {
+            const api = fakeApi({
+                getGameState: () => Promise.resolve(experience),
+                getSessionState: () => Promise.resolve(playerState('RETAILER')),
+            });
+            renderApp(api, PATH);
+
+            expect(await screen.findByText(/^第 3 週\s+あなたは 小売業者$/)).toBeInTheDocument();
+            expect(
+                screen.getByText(
+                    'チェーン: 小売業者（あなた）→ 卸売業者（自動）→ 一次卸（自動）→ ビール工場（自動）',
+                ),
+            ).toBeInTheDocument();
+            expect(
+                screen.getByText('発注を保存すると、すぐに週が確定します。'),
+            ).toBeInTheDocument();
+        });
+
+        it('[AC7.5.1] 体験のゲームが終了すると、振り返りの画面へ自動で進む', async () => {
+            const api = fakeApi({
+                getGameState: () => Promise.resolve({ ...experience, status: 'ENDED' }),
+                getSessionState: () =>
+                    Promise.resolve(playerState('RETAILER', { status: 'ENDED' })),
+                getReview: () => new Promise(() => undefined),
+            });
+            renderApp(api, PATH);
+
+            expect(await screen.findByText('振り返りを読み込み中…')).toBeInTheDocument();
+            expect(api.getReview).toHaveBeenCalledWith(GAME_ID);
+        });
+
+        it('[AC7.3.1] 手がかりのある週は、見出しつきの「今週の出来事」に文を示す（読み上げの通知にはしない）', async () => {
+            const api = fakeApi({
+                getGameState: () => Promise.resolve(experience),
+                getSessionState: () =>
+                    Promise.resolve(
+                        playerState('RETAILER', { week: 4, storyCue: { id: 'RETAILER_WEEK_4' } }),
+                    ),
+            });
+            renderApp(api, PATH);
+
+            const cue = await screen.findByRole('region', { name: '今週の出来事' });
+            expect(cue).toHaveTextContent(STORY_CUE_TEXTS.RETAILER_WEEK_4);
+            expect(cue).not.toHaveAttribute('aria-live');
+        });
+
+        it('[AC7.6.3] チュートリアルのゲームは、案内のある週に見出しつきの「案内」を示す', async () => {
+            const secondWeek = WEEK_GUIDES[2] ?? {
+                title: '（第 2 週の案内が無い）',
+                paragraphs: [],
+            };
+            markTutorialGame(GAME_ID);
+            const api = fakeApi({
+                getGameState: () => Promise.resolve(experience),
+                getSessionState: () => Promise.resolve(playerState('RETAILER', { week: 2 })),
+            });
+            renderApp(api, PATH);
+
+            const guide = await screen.findByRole('region', { name: '案内' });
+            expect(
+                within(guide).getByRole('heading', { name: secondWeek.title }),
+            ).toBeInTheDocument();
+            expect(guide).toHaveTextContent(secondWeek.paragraphs.join(''));
+            sessionStorage.clear();
+        });
+
+        it('[AC7.6.3] チュートリアルのゲームでも、案内の無い週は「案内」を出さない', async () => {
+            markTutorialGame(GAME_ID);
+            const api = fakeApi({
+                getGameState: () => Promise.resolve(experience),
+                getSessionState: () => Promise.resolve(playerState('RETAILER', { week: 7 })),
+            });
+            renderApp(api, PATH);
+
+            await screen.findByText(/^第 7 週\s+あなたは 小売業者$/);
+            expect(screen.queryByRole('region', { name: '案内' })).toBeNull();
+            sessionStorage.clear();
+        });
+
+        it('[AC7.6.6] チュートリアルのおまかせ入力は、書籍の値を発注数に入れるだけで、保存は「発注を保存」で行う', async () => {
+            const user = userEvent.setup();
+            markTutorialGame(GAME_ID);
+            const api = fakeApi({
+                getGameState: () => Promise.resolve(experience),
+                getSessionState: () => Promise.resolve(playerState('RETAILER', { week: 2 })),
+                saveDecision: () => Promise.resolve({ versions: versions(5) }),
+            });
+            renderApp(api, PATH);
+
+            await user.click(
+                await screen.findByRole('button', { name: 'おまかせ入力（書籍の値）' }),
+            );
+            expect(screen.getByLabelText('発注数')).toHaveValue('8');
+            expect(api.saveDecision).not.toHaveBeenCalled();
+            await user.click(screen.getByRole('button', { name: '発注を保存' }));
+
+            expect(api.saveDecision).toHaveBeenCalledWith(
+                GAME_ID,
+                { week: 2, quantity: 8, note: '' },
+                0,
+            );
+            sessionStorage.clear();
+        });
+
+        it('[AC7.6.6] 書籍に数字の無い第 6 週は、推定の値だと示す', async () => {
+            markTutorialGame(GAME_ID);
+            const api = fakeApi({
+                getGameState: () => Promise.resolve(experience),
+                getSessionState: () => Promise.resolve(playerState('RETAILER', { week: 6 })),
+            });
+            renderApp(api, PATH);
+
+            await screen.findByRole('button', { name: 'おまかせ入力（書籍の値）' });
+            expect(
+                screen.getByText(/第 6 週は書籍に数字が無いため、前後の週からの推定（16）です。/),
+            ).toBeInTheDocument();
+            sessionStorage.clear();
+        });
+
+        it('[AC7.6.6] 第 9 週からはおまかせ入力を出さず、書籍の値が第 8 週までだと示す', async () => {
+            markTutorialGame(GAME_ID);
+            const api = fakeApi({
+                getGameState: () => Promise.resolve(experience),
+                getSessionState: () => Promise.resolve(playerState('RETAILER', { week: 9 })),
+            });
+            renderApp(api, PATH);
+
+            expect(
+                await screen.findByText(
+                    '書籍の値は第 8 週までです。ここからはご自身で決めてください。',
+                ),
+            ).toBeInTheDocument();
+            expect(screen.queryByRole('button', { name: 'おまかせ入力（書籍の値）' })).toBeNull();
+            sessionStorage.clear();
+        });
+
+        it('[AC7.6.6] チュートリアルでない体験には、おまかせ入力を出さない', async () => {
+            const api = fakeApi({
+                getGameState: () => Promise.resolve(experience),
+                getSessionState: () => Promise.resolve(playerState('RETAILER', { week: 2 })),
+            });
+            renderApp(api, PATH);
+
+            await screen.findByText(/^第 2 週\s+あなたは 小売業者$/);
+            expect(screen.queryByRole('button', { name: 'おまかせ入力（書籍の値）' })).toBeNull();
+        });
+
+        it('[AC7.6.3] チュートリアルでない体験には、「案内」を出さない', async () => {
+            const api = fakeApi({
+                getGameState: () => Promise.resolve(experience),
+                getSessionState: () => Promise.resolve(playerState('RETAILER', { week: 2 })),
+            });
+            renderApp(api, PATH);
+
+            await screen.findByText(/^第 2 週\s+あなたは 小売業者$/);
+            expect(screen.queryByRole('region', { name: '案内' })).toBeNull();
+        });
+
+        it('手がかりの無い週は、「今週の出来事」を出さない', async () => {
+            const api = fakeApi({
+                getGameState: () => Promise.resolve(experience),
+                getSessionState: () => Promise.resolve(playerState('RETAILER')),
+            });
+            renderApp(api, PATH);
+
+            await screen.findByText(/^第 3 週\s+あなたは 小売業者$/);
+            expect(screen.queryByRole('region', { name: '今週の出来事' })).toBeNull();
+        });
+
+        it('[AC7.3.4] 判断メモ（任意）を付けて発注を保存できる。欄に、終了まで他の人に見えないことと残りの文字数を示す', async () => {
+            const user = userEvent.setup();
+            const api = fakeApi({
+                getGameState: () => Promise.resolve(experience),
+                getSessionState: () => Promise.resolve(playerState('RETAILER')),
+                saveDecision: () => Promise.resolve({ versions: versions(5) }),
+            });
+            renderApp(api, PATH);
+
+            const note = await screen.findByRole('textbox', { name: '判断メモ（任意、140 文字）' });
+            expect(note).toHaveAccessibleDescription(/終了まで他の人には見えません/);
+            await user.type(screen.getByLabelText('発注数'), '8');
+            await user.type(note, '様子を見る');
+            expect(screen.getByText('残り 135 文字')).toBeInTheDocument();
+            await user.click(screen.getByRole('button', { name: '発注を保存' }));
+
+            expect(api.saveDecision).toHaveBeenCalledWith(
+                GAME_ID,
+                { week: 3, quantity: 8, note: '様子を見る' },
+                0,
+            );
+        });
+
+        it('[AC7.3.4] 141 文字の判断メモは保存せず、欄に誤りを示す', async () => {
+            const api = fakeApi({
+                getGameState: () => Promise.resolve(experience),
+                getSessionState: () => Promise.resolve(playerState('RETAILER')),
+            });
+            renderApp(api, PATH);
+
+            fireEvent.change(await screen.findByLabelText('発注数'), { target: { value: '8' } });
+            const note = screen.getByRole('textbox', { name: '判断メモ（任意、140 文字）' });
+            fireEvent.change(note, { target: { value: '考'.repeat(141) } });
+            fireEvent.click(screen.getByRole('button', { name: '発注を保存' }));
+
+            expect(
+                await screen.findByText('判断メモは 140 文字以内にしてください。'),
+            ).toBeInTheDocument();
+            expect(note).toHaveAttribute('aria-invalid', 'true');
+            expect(api.saveDecision).not.toHaveBeenCalled();
+        });
+
+        it('体験でないゲームには、チェーンの行を出さない', async () => {
+            const api = fakeApi({
+                getGameState: () =>
+                    Promise.resolve(gameState({ role: 'RETAILER', participantId: 'p-1' })),
+                getSessionState: () => Promise.resolve(playerState('RETAILER')),
+            });
+            renderApp(api, PATH);
+
+            expect(await screen.findByText(/^第 3 週\s+小売店$/)).toBeInTheDocument();
+            expect(screen.queryByText(/^チェーン:/)).not.toBeInTheDocument();
+            expect(screen.queryByRole('textbox', { name: /判断メモ/ })).toBeNull();
+        });
     });
 });

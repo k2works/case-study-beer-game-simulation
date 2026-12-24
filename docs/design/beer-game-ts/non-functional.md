@@ -217,5 +217,5 @@ v1 の差分（12 件）への対応です。**すべて v2 の要件として�
 - [非機能要件定義ガイド](../../reference/非機能要件定義ガイド.md)
 - `aidlc/spaces/default/intents/261027-beer-game-development/construction/u1-walking-skeleton` 〜 `u5-accessible-experience` の `nfr-requirements/`
 - [バックエンドアーキテクチャ](./architecture-backend.md)、[インフラストラクチャ](./architecture-infrastructure.md)、[テスト戦略](./test-strategy.md)、[UI 設計](./ui-design.md)
-- v1 の実装: `apps/beer-game/src`、`infra/main.tf`
+- v1 の実装: `apps/beer-game-ai-dlc-classic/src`、`infra/main.tf`
 - 実測: 2026-11-09 の `npm run load:u5`、`vitest run … --coverage`

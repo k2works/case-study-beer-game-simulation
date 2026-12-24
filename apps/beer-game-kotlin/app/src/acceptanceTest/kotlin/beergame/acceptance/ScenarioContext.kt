@@ -83,6 +83,64 @@ class ScenarioContext : AutoCloseable {
         return response
     }
 
+    /**
+     * 一人で体験を始める（US7.1）。成功したら、進行役の資格（応答の復帰コードで復帰して得る）と、体験者を控えて [games] に足す。
+     * 体験者は [GameContext.participants] の唯一の参加者で、選んだ立場の役割を受け持つ。
+     */
+    fun createExperience(
+        perspective: String,
+        policy: String?,
+        storyCues: Boolean? = null,
+    ): ApiResponse {
+        val response = api.createExperience(perspective, policy, storyCues = storyCues)
+        if (response.status == HTTP_CREATED) {
+            val id = response.json.text("gameId")
+            val player = checkNotNull(response.credential()) { "体験者の資格が発行されていない" }
+            val code = response.json.text("facilitatorRecoveryCode")
+            val recovered = api.recover(id, recoveryCode = code)
+            check(recovered.status == HTTP_OK) { "進行役として復帰できない: ${recovered.status} ${recovered.text}" }
+            val facilitator = checkNotNull(recovered.credential()) { "進行役のセッションが発行されていない" }
+            val state = api.gameState(id, player).json
+            val role = Role.entries.first { it.apiName == state.text("role") }
+            val game = GameContext(id, facilitator, api.gameState(id, facilitator).json.text("joinCode"), null, code)
+            game.participants +=
+                Participant("体験者", player, state.text("participantId"), role, response.recoveryCredential())
+            games += game
+        }
+        return response
+    }
+
+    /** 観戦用の招待コード（みんなで体験の部屋の作成で、一度だけ示される）。 */
+    var invitationCode: String? = null
+
+    /** 観戦者のブラウザセッション（B19。観戦と、手がかり・判断メモの否定のステップが共有する）。 */
+    var spectator: String? = null
+
+    /** みんなで体験する部屋を作る（US7.2）。成功したら、作成者（進行役）の資格と参加コードを控えて [games] に足す。 */
+    fun createRoom(
+        policy: String,
+        disclosure: String? = null,
+    ): ApiResponse {
+        val response = api.createRoom(policy, disclosure)
+        if (response.status == HTTP_CREATED) {
+            val body = response.json
+            val facilitator = checkNotNull(response.credential()) { "作成者の資格が発行されていない" }
+            invitationCode = body.text("invitationCode")
+            val gameId = body.text("gameId")
+            // 参加コードは応答に含めない（進行役のゲームの状態で読む）
+            val joinCode = api.gameState(gameId, facilitator).json.text("joinCode")
+            games +=
+                GameContext(
+                    gameId,
+                    facilitator,
+                    joinCode,
+                    response.recoveryCredential(),
+                    body.text("facilitatorRecoveryCode"),
+                )
+        }
+        return response
+    }
+
     /** 参加する。成功したら、参加者として控える（役割は未割当て）。 */
     fun join(
         game: GameContext,

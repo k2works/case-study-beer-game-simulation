@@ -190,6 +190,7 @@ async fn run_at(
 }
 
 /// 投影の行と進んだ版の記録を消し、イベントから作り直す。
+/// @tour event-sourcing 90 状態を取り戻す | 投影が壊れたら、残した事実を最初から読み直して、同じ文で投影を作り直す。事実が正本なので、読み取りモデルはいつでも再構築できる
 async fn rebuild_in(conn: &mut PgConnection, game: Uuid) -> Result<Rebuilt, AppFailure> {
     let rows = sqlx::query(
         "SELECT stream_type, stream_version, event_type, schema_version, payload, \

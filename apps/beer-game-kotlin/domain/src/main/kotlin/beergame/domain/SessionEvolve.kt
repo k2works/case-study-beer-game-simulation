@@ -26,6 +26,7 @@ private fun SessionState.started(event: SessionEvent.SessionStarted): SessionSta
                     decisions = emptyMap(),
                     decisionVersions = RoleMap.all(DecisionVersion.ZERO),
                     commitMode = event.commitMode,
+                    autoRoles = event.autoRoles,
                 ),
                 version.next(),
             )
@@ -126,5 +127,9 @@ fun evolveSession(
 
         is SessionEvent.RoleHolderReplaced -> {
             state.updateData { it.withHolderReplaced(event.role, event.removed, event.added) }
+        }
+
+        is SessionEvent.RoleSwitchedToAuto -> {
+            state.updateData { it.copy(autoRoles = event.autoRoles) }
         }
     }

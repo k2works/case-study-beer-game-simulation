@@ -25,7 +25,7 @@
 | [`apps/beer-game-web`](apps/beer-game-web)         | 共有の画面（React + Vite）と、画面の受け入れ（Cucumber-JS + Playwright。`@ui`）                  |
 | [`apps/beer-game-contracts`](apps/beer-game-contracts) | 共有の API 契約（OpenAPI。`/api/v1`）                                                         |
 | [`apps/beer-game-features`](apps/beer-game-features) | 共有の受け入れの仕様（Gherkin）                                                                 |
-| `apps/beer-game`、`apps/beer-game3`                | 旧い版・別の試み（参照用）                                                                        |
+| `apps/beer-game-ai-dlc-classic`、`apps/beer-game-ai-dlc-v2`                | 旧い版・別の試み（参照用）                                                                        |
 
 TS 版のバックエンドで共有の画面を動かす手順は、[`apps/beer-game-ts/README.md`](apps/beer-game-ts/README.md) を参照してください。
 

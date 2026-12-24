@@ -6,6 +6,8 @@ import type { Review, Role, RoleWeekResult } from '../../api/types';
 import { expectNoStructuralA11yViolations } from '../../testing/a11y';
 import { GAME_ID, fakeApi, versions } from '../../testing/fakeApi';
 import { renderApp } from '../../testing/render';
+import { markTutorialGame } from '../tutorial/tutorialMarker';
+import { SUMMARY_STEPS } from '../tutorial/tutorialSteps';
 
 const PATH = `/games/${GAME_ID}/review`;
 const ROLES: Role[] = ['RETAILER', 'WHOLESALER', 'DISTRIBUTOR', 'FACTORY'];
@@ -185,5 +187,144 @@ describe('S08 振り返り（役割別）', () => {
         renderApp(fakeApi({ getReview: () => Promise.resolve(review()) }), PATH);
         await screen.findByRole('table', { name: '週次推移の表' });
         expectNoStructuralA11yViolations();
+    });
+});
+
+/** 体験シナリオのゲームの振り返り（B20）。需要は第 1 週 4、第 2・3 週 8。 */
+function experienceReview(notes: NonNullable<Review['experience']>['notes'] = []): Review {
+    return review({
+        settingsKind: 'SCENARIO',
+        commitMode: 'AUTO',
+        scenario: 'LOVERS_BEER',
+        experience: {
+            scenario: 'LOVERS_BEER',
+            demand: [
+                { week: 1, quantity: 4 },
+                { week: 2, quantity: 8 },
+                { week: 3, quantity: 8 },
+            ],
+            amplification: [
+                { role: 'RETAILER', maxOrder: 13, ratio: 1.6 },
+                { role: 'WHOLESALER', maxOrder: 23, ratio: 2.9 },
+                { role: 'DISTRIBUTOR', maxOrder: 33, ratio: 4.1 },
+                { role: 'FACTORY', maxOrder: 0, ratio: null },
+            ],
+            bookReferences: [
+                { role: 'RETAILER', week: 2, inventory: 8 },
+                { role: 'FACTORY', week: 3, inventory: 135 },
+            ],
+            notes,
+        },
+    } as Partial<Review>);
+}
+
+describe('S15 体験の振り返り（US7.5。B20）', () => {
+    it('冒頭に需要の要約、倍率（数字）、書籍の参考値と自分たちの在庫、3 つの問いを示す', async () => {
+        renderApp(fakeApi({ getReview: () => Promise.resolve(experienceReview()) }), PATH);
+
+        const section = await screen.findByRole('region', { name: '体験の振り返り' });
+        expect(section).toHaveTextContent(
+            '実際の消費者需要: 第 1 週は 4、第 2 週に 8 に増え、その後は最後まで 8 のままでした。',
+        );
+        const ratios = within(screen.getByRole('table', { name: '増幅の倍率' }))
+            .getAllByRole('row')
+            .slice(1)
+            .map((row) => row.textContent);
+        expect(ratios).toEqual([
+            '小売業者131.6 倍',
+            '卸売業者232.9 倍',
+            '一次卸334.1 倍',
+            'ビール工場0—',
+        ]);
+        const references = within(screen.getByRole('table', { name: '書籍の参考値の表' }))
+            .getAllByRole('row')
+            .slice(1)
+            .map((row) => row.textContent);
+        // 自分たちの在庫は 在庫 − 受注残（小売店の週 2: 112 − 212、工場の週 3: 143 − 243）
+        expect(references).toEqual(['小売業者28-100', 'ビール工場3135-100']);
+        expect(
+            within(screen.getByRole('list', { name: '考えるための問い' })).getAllByRole('listitem'),
+        ).toHaveLength(3);
+        // 既存の役割別の推移（需要 + 4 役割）も、その下に残る
+        expect(screen.getByRole('table', { name: '週次推移の表' })).toBeVisible();
+    });
+
+    it('[AC7.5.4] 判断メモは、立場を選ぶと週の順に並ぶ。最初はメモのある最初の立場を示す', async () => {
+        const user = userEvent.setup();
+        const notes = [
+            { role: 'RETAILER' as const, week: 1, note: '最初は様子見' },
+            { role: 'FACTORY' as const, week: 2, note: '生産を増やす' },
+            { role: 'RETAILER' as const, week: 3, note: '在庫が減ってきた' },
+        ];
+        renderApp(fakeApi({ getReview: () => Promise.resolve(experienceReview(notes)) }), PATH);
+
+        const list = await screen.findByRole('list', { name: '判断メモ' });
+        expect(
+            within(list)
+                .getAllByRole('listitem')
+                .map((item) => item.textContent),
+        ).toEqual(['第 1 週: 最初は様子見', '第 3 週: 在庫が減ってきた']);
+        const select = screen.getByLabelText('判断メモの立場');
+        expect(
+            within(select)
+                .getAllByRole('option')
+                .map((option) => option.textContent),
+        ).toEqual(['小売業者', 'ビール工場']);
+        await user.selectOptions(select, 'FACTORY');
+        expect(
+            within(screen.getByRole('list', { name: '判断メモ' }))
+                .getAllByRole('listitem')
+                .map((item) => item.textContent),
+        ).toEqual(['第 2 週: 生産を増やす']);
+    });
+
+    it('[AC7.5.4] 判断メモが 1 件も無ければ、その旨を示す', async () => {
+        renderApp(fakeApi({ getReview: () => Promise.resolve(experienceReview()) }), PATH);
+
+        await screen.findByRole('region', { name: '体験の振り返り' });
+        expect(screen.getByText('判断メモはありません。')).toBeInTheDocument();
+        expect(screen.queryByRole('list', { name: '判断メモ' })).toBeNull();
+    });
+
+    it('体験でないゲームには、体験の振り返りを出さない', async () => {
+        renderApp(fakeApi({ getReview: () => Promise.resolve(review()) }), PATH);
+
+        await screen.findByRole('table', { name: '週次推移の表' });
+        expect(screen.queryByRole('region', { name: '体験の振り返り' })).toBeNull();
+    });
+});
+
+describe('S15 チュートリアルのまとめ（US7.6。B22）', () => {
+    it('[AC7.6.4][AC7.6.5] チュートリアルのゲームは、振り返りの先頭に、需要・上流の物語・教訓のまとめと、次の体験への導線を示す', async () => {
+        markTutorialGame(GAME_ID);
+        renderApp(fakeApi({ getReview: () => Promise.resolve(experienceReview()) }), PATH);
+
+        const summary = await screen.findByRole('region', { name: 'チュートリアルのまとめ' });
+        expect(
+            within(summary)
+                .getAllByRole('heading', { level: 3 })
+                .map((heading) => heading.textContent),
+        ).toEqual(SUMMARY_STEPS.map((step) => step.title));
+        expect(within(summary).getByRole('link', { name: '立場を選んで体験する' })).toHaveAttribute(
+            'href',
+            '/experience',
+        );
+        expect(within(summary).getByRole('link', { name: 'みんなで体験する' })).toHaveAttribute(
+            'href',
+            '/experience#together-heading',
+        );
+        // まとめは、体験の振り返り（需要の要約・倍率・問い）より前に置く
+        const experience = screen.getByRole('region', { name: '体験の振り返り' });
+        expect(
+            summary.compareDocumentPosition(experience) & Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+        sessionStorage.clear();
+    });
+
+    it('[AC7.6.4] チュートリアルでない体験の振り返りには、まとめを出さない', async () => {
+        renderApp(fakeApi({ getReview: () => Promise.resolve(experienceReview()) }), PATH);
+
+        await screen.findByRole('region', { name: '体験の振り返り' });
+        expect(screen.queryByRole('region', { name: 'チュートリアルのまとめ' })).toBeNull();
     });
 });

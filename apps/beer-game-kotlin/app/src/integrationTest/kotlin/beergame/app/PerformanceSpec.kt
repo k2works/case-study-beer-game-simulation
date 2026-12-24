@@ -1,12 +1,10 @@
 package beergame.app
 
-import beergame.http.beerGameModule
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.comparables.shouldBeLessThanOrEqualTo
 import io.kotest.matchers.shouldBe
 import io.ktor.client.HttpClient
 import io.ktor.http.HttpMethod
-import io.ktor.server.testing.runTestApplication
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -72,8 +70,7 @@ class PerformanceSpec :
         }
 
         test("[B15/NF-P1・P7・P13・C1] 15 ゲーム・75 の並行の利用（保存・状態の取得・確定。確定後の新しい週の取得）") {
-            runTestApplication {
-                application { beerGameModule(env.deps) }
+            env.runApp {
                 val tables =
                     concurrently((1..scale.loadGames).toList()) {
                         client.newTable("load-$it", scale.loadWeeks + scale.spreadWeeks + 1)
@@ -145,8 +142,7 @@ class PerformanceSpec :
         }
 
         test("[B15/NF-C2] バースト: 全 60 役割が 10 秒の窓の中で保存する（エラー率 1% 未満。再試行の枯渇を含む）") {
-            runTestApplication {
-                application { beerGameModule(env.deps) }
+            env.runApp {
                 val outcomes = Latencies()
                 repeat(scale.burstRounds) { round ->
                     val tables = concurrently((1..scale.loadGames).toList()) { client.newTable("burst-$round-$it", 2) }
@@ -167,8 +163,7 @@ class PerformanceSpec :
         }
 
         test("[B15/NF-P6・P14] 停止・再開（p95 500 ms）と自動確定（最後の保存から確定まで p95 1 秒）") {
-            runTestApplication {
-                application { beerGameModule(env.deps) }
+            env.runApp {
                 val tables =
                     concurrently((1..scale.loadGames).toList()) {
                         client.newTable(
@@ -227,8 +222,7 @@ class PerformanceSpec :
         }
 
         test("[B15/NF-P8・P10] 終了したゲームの振り返り・観察・保持状態の取得（15 ゲーム・90 読み手）") {
-            runTestApplication {
-                application { beerGameModule(env.deps) }
+            env.runApp {
                 val tables = concurrently((1..scale.loadGames).toList()) { client.newTable("read-$it", 3) }
                 concurrently(tables) { client.playWeeks(it, 1..3, 1, Latencies(), Latencies()) }
                 val reviews = Latencies()
@@ -270,8 +264,7 @@ class PerformanceSpec :
         }
 
         test("[B15/NF-P9] 50 週 × 4 役割の出力（CSV・JSON）。静かなときと、75 の並行の読み取りの下で") {
-            runTestApplication {
-                application { beerGameModule(env.deps) }
+            env.runApp {
                 val table = client.newTable("export", KIT_FINAL_WEEK)
                 client.playWeeks(table, 1..KIT_FINAL_WEEK, 1, Latencies(), Latencies())
                 val quiet = Latencies()

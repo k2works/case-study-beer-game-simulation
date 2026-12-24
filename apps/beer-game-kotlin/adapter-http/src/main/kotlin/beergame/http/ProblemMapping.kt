@@ -23,13 +23,36 @@ private const val RETRY_AFTER_SECONDS = 1
 
 internal fun AppFailure.toProblem(): Problem =
     when (this) {
-        is AppFailure.Invalid -> validationProblem(errors.map { it.toFieldError() })
-        is AppFailure.Domain -> error.toProblem(detail)
-        is AppFailure.ConcurrencyConflict, is AppFailure.RetryExhausted -> retryExhaustedProblem()
-        is AppFailure.IdempotencyKeyReused -> idempotencyKeyReusedProblem()
-        is AppFailure.Unauthorized -> unauthorizedProblem()
-        is AppFailure.RateLimited -> rateLimitedProblem(retryAfterSeconds)
-        is AppFailure.Persistence -> internalProblem()
+        is AppFailure.Invalid -> {
+            validationProblem(errors.map { it.toFieldError() })
+        }
+
+        is AppFailure.Domain -> {
+            error.toProblem(detail)
+        }
+
+        is AppFailure.ConcurrencyConflict, is AppFailure.RetryExhausted -> {
+            retryExhaustedProblem()
+        }
+
+        is AppFailure.IdempotencyKeyReused -> {
+            idempotencyKeyReusedProblem()
+        }
+
+        is AppFailure.Unauthorized -> {
+            unauthorizedProblem()
+        }
+
+        is AppFailure.RateLimited -> {
+            rateLimitedProblem(retryAfterSeconds)
+        }
+
+        // 値を含みうるメッセージは載せず、操作名と原因の手がかり（SQLSTATE かクラス名）だけをログに残す
+        is AppFailure.Persistence -> {
+            internalProblem().withDiagnostic(
+                listOfNotNull("永続化の失敗: ${failure.operation}", failure.code).joinToString(" "),
+            )
+        }
     }
 
 /** 再試行の上限。`Retry-After` を付け、`type` を持つ（LB の 503 と区別するため）。 */
@@ -48,7 +71,7 @@ private fun idempotencyKeyReusedProblem(): Problem =
         title = "同じ冪等キーで、内容の違う要求が送られました。",
     )
 
-/** 利用者へは、相関 ID だけを返す（内部の操作名・メッセージは、ログにだけ残す）。 */
+/** 利用者へは、相関 ID だけを返す（内部の操作名・SQLSTATE は、[Problem.diagnostic] としてログにだけ残す）。 */
 internal fun internalProblem(): Problem =
     Problem(
         status = HttpStatusCodes.INTERNAL,

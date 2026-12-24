@@ -93,7 +93,7 @@ DB 統合のテストは、環境変数（`GAME_TEST_DATABASE_URL`、`RETENTION_
 
 - **TDD**: 失敗するテストを書き、失敗を確認してから、最小限を実装する（TDD の三原則）。変更は、テストで守られた状態で行う。
 - **BDD**: 受入条件は、Given / When / Then の形で、テスト名に表す。既存のテストの多くは、この形式です（例: `Given a running game When review requested Then disclosure is denied`）。
-- **配置**: `apps/beer-game/tests/` に、デリバリーの単位（`u1`〜`u5`）ごとに置く。今後は、レベルと機能が分かる名前を使う。
+- **配置**: `apps/beer-game-ai-dlc-classic/tests/` に、デリバリーの単位（`u1`〜`u5`）ごとに置く。今後は、レベルと機能が分かる名前を使う。
 - **契約としての受入条件**: ユーザーストーリーの受入条件が、受入テストの元になる（後述のトレーサビリティ）。
 
 ## カバレッジ目標
@@ -241,6 +241,6 @@ stop
 
 - [テスト戦略ガイド](../../reference/テスト戦略ガイド.md)、[ユーザーストーリー](../../requirements/beer-game/user_story.md)
 - [バックエンドアーキテクチャ](./architecture-backend.md)、[フロントエンドアーキテクチャ](./architecture-frontend.md)、[技術スタック](./tech-stack.md)
-- 実装: `apps/beer-game/tests/`、`vitest.config.ts`、`playwright.config.ts`、`performance/`
+- 実装: `apps/beer-game-ai-dlc-classic/tests/`、`vitest.config.ts`、`playwright.config.ts`、`performance/`
 - `.github/workflows/beer-game-u1.yml`
 - 実測: 2026-11-09 の `vitest run … --coverage` と `npm run load:u5`

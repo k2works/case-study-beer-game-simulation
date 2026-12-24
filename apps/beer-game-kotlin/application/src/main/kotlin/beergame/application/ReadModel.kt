@@ -7,6 +7,8 @@ import beergame.domain.InvitationId
 import beergame.domain.ObserverId
 import beergame.domain.ParticipantId
 import beergame.domain.Role
+import beergame.domain.ScenarioId
+import beergame.domain.StoryCueId
 import java.time.Instant
 
 /*
@@ -101,14 +103,26 @@ data class ProjectedObservation(
     val teamTotals: List<ProjectedTeamTotal>,
 )
 
-/** 設定の種別（`KIT`・`CUSTOM`）と、キットの値から変えた項目の名前（B7）。 */
+/** 設定の種別（`KIT`・`CUSTOM`・`SCENARIO`）と、キットの値から変えた項目の名前（B7）。 */
 data class SettingsSummary(
     val kind: String,
     val changes: List<String>,
     /** 確定方式（`MANUAL`・`AUTO`。B8）。 */
     val commitMode: String = "MANUAL",
+    /** 自動プレイヤーが受け持つ役割と、方針の種別（`PASS_THROUGH`・`RESTORE_INVENTORY`。B17）。 */
+    val autoRoles: Map<Role, String> = emptyMap(),
+    /** 物語の手がかりを示すか（B21）。作成時に切ったときだけ false。体験でないゲームでは使わない。 */
+    val storyCues: Boolean = true,
 ) {
+    /**
+     * 体験シナリオ。投影はシナリオの ID を持たないので、種別から導く（シナリオがラバーズ・ビールの 1 つだけの間の制約。
+     * シナリオを増やすときは、投影に ID の列を足す）。
+     */
+    val scenario: ScenarioId? get() = if (kind == SCENARIO_KIND) ScenarioId.LOVERS_BEER else null
+
     companion object {
+        private const val SCENARIO_KIND = "SCENARIO"
+
         val KIT = SettingsSummary("KIT", emptyList())
     }
 }
@@ -265,6 +279,13 @@ sealed interface SnapshotView {
         val role: Role?,
         val status: RoleStatus?,
         val coHolders: List<CoHolderView> = emptyList(),
+        /**
+         * 体験のゲームで、当週の入力を待っている人の立場（上流から下流の順。AC7.2.3）。名前だけで、値は持たない。
+         * 自動の役割は含めない。体験でないゲーム、進行中・一時停止中でないときは null（件数だけを示す従来の形）。
+         */
+        val waitingRoles: List<Role>? = null,
+        /** 自分の立場の当週の手がかり（AC7.3.1〜7.3.3。B21）。識別子だけで、数量を運ばない。無ければ null。 */
+        val storyCue: StoryCueId? = null,
     ) : SnapshotView
 
     /** 進行役: 全役割の状況と入力、参加コード、ロビー、確定した週の結果、観察用の招待と観察者（B9）。 */
@@ -295,4 +316,6 @@ data class Review(
     val settings: SettingsSummary,
     val results: List<WeekResultView>,
     val versions: Versions,
+    /** 体験の振り返り（US7.5。B20）。体験シナリオのゲームだけ。 */
+    val experience: ExperienceReview? = null,
 )

@@ -157,9 +157,9 @@ export interface CommitResult {
  * ユースケース。読み込み → 集約の呼び出し → 保存だけを行い、ルールは持たない。
  * 1 回の操作は 1 つのトランザクション（UnitOfWork）で行う。
  *
- * @guidedTour walking-skeleton 40 ユースケース。1 回の操作を `UnitOfWork`（1 つのトランザクション）の中で行い、資格を確認し、集約を呼び、保存する。**ルールはここに書かない**（層の依存は lint で守られる）。次は、集約のルール。
+ * @guidedTour walking-skeleton 40 ユースケース 1 回の操作を `UnitOfWork`（1 つのトランザクション）の中で行い、資格を確認し、集約を呼び、保存する。**ルールはここに書かない**（層の依存は lint で守られる）。次は、集約のルール。
  *
- * @landmark ユースケース層の入口。1 回の操作は 1 つのトランザクション。ルールを持たず、認証 → 集約の呼び出し → 保存の順に進めるだけ。
+ * @landmark architecture 境界 ユースケース層の入口。1 回の操作は 1 つのトランザクション。ルールを持たず、認証 → 集約の呼び出し → 保存の順に進めるだけ。
  */
 export function createApplication(deps: Dependencies) {
   const { uow, ids, credentials, reviews, exports, clock } = deps;
@@ -294,6 +294,11 @@ export function createApplication(deps: Dependencies) {
   const nameOf = (names: Record<string, string>, savedBy: string) =>
     savedBy === PROXY_OPERATOR ? '進行役' : (names[savedBy] ?? '');
 
+  /**
+   * 進行の集約を読み込む。
+   *
+   * @guidedTour event-sourcing 60 状態を取り戻す 現在の状態は、事実の再生ではなく、集約の行（週・役割別の状態・意思決定・履歴）をそのまま読み戻して得る。事実は、状態の復元には使わない。
+   */
   async function loadSession(repos: Repositories, gameId: string) {
     const session = await repos.sessions.findByGame(gameId);
     if (!session) throw new NotFoundError('ゲームはまだ開始されていません');
@@ -883,6 +888,13 @@ export function createApplication(deps: Dependencies) {
       );
     },
 
+    /**
+     * 意思決定の保存（コマンド）。認証 → 集約の読み込み → 規則の判断 → 保存と事実の追記を、1 つのトランザクションで行う。
+     *
+     * @guidedTour cqrs 20 コマンド側 コマンドの共通の流れ。認証して集約を読み、規則（ドメイン）に判断させ、保存と事実の追記を同じトランザクションで行う。共同入力の競合は、最新の値と保存者を添えて返す。
+     *
+     * @guidedTour event-sourcing 30 事実を残す 判断で得た集約の保存と、事実の追記を、同じトランザクションで行う。事実だけを残して集約を残さない、あるいはその逆は、起きない。
+     */
     saveDecision(input: {
       token: string;
       gameId: string;
@@ -1663,7 +1675,11 @@ export function createApplication(deps: Dependencies) {
       });
     },
 
-    /** 振り返り。ゲームが終了してから、そのゲームの進行役・参加者・観察者に開示する（終了前は値を一切返さない） */
+    /**
+     * 振り返り。ゲームが終了してから、そのゲームの進行役・参加者・観察者に開示する（終了前は値を一切返さない）
+     *
+     * @guidedTour cqrs 80 問い合わせ側 振り返りの問い合わせ。書き込みのモデル（集約）を経由せず、開示してよいか（終了後だけ）を判定してから、読み取り専用の経路で役割別の週結果を読む。コマンドの経路とは別。
+     */
     async getReview(input: { token: string; gameId: string }) {
       const { game, session } = await uow.run(async (repos) => {
         await authenticate(repos, input.token, input.gameId);

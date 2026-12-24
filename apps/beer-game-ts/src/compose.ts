@@ -36,7 +36,11 @@ export function createMetrics(config: Config) {
   });
 }
 
-/** 本番のアプリケーションの組み立て（API と定期のタスクで共通） */
+/**
+ * 本番のアプリケーションの組み立て（API と定期のタスクで共通）
+ *
+ * @landmark architecture 組み立て 本物の実装（PostgreSQL・HMAC の資格・計測）を束ねて、ユースケースの境界を満たす唯一の場所。他の層は、ここを知らない。
+ */
 export function composeApplication(config: Config, pool: pg.Pool) {
   const reviews = new PgReviewReader(pool);
   return createApplication({

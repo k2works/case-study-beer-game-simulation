@@ -34,9 +34,9 @@ generated: { by: claude-code/claude-sonnet-5-5, at: 2026-11-09T07:45:25Z }
 
 ### 変更箇所
 
-- `apps/beer-game/src/retention/*`（`retention-service.ts`、`postgres-retention.ts`、`sqs-worker.ts`、`owner-deletion.ts`、`worker-main.ts`）
-- `apps/beer-game/migrations/004_u4_retention.sql`
-- `apps/beer-game/infra/main.tf`（SQS、EventBridge、ECS タスク）
+- `apps/beer-game-ai-dlc-classic/src/retention/*`（`retention-service.ts`、`postgres-retention.ts`、`sqs-worker.ts`、`owner-deletion.ts`、`worker-main.ts`）
+- `apps/beer-game-ai-dlc-classic/migrations/004_u4_retention.sql`
+- `apps/beer-game-ai-dlc-classic/infra/main.tf`（SQS、EventBridge、ECS タスク）
 
 ### 代替案
 

@@ -156,6 +156,8 @@ pub enum SessionCommand {
     },
 }
 
+/// 進行（session）ストリームの事実。
+/// @tour event-sourcing 20 事実を決める | 進行で起きた事実の一覧。過去形の名前で、起きたことだけを表す。状態の正本はこの事実の列で、現在の状態はここから畳み込んで得る
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum SessionEvent {
     /// @event EV-S01 | StartGame（game ストリームの GameStarted と同一トランザクション）
@@ -543,6 +545,8 @@ fn commit_week_events(
 
 /// 進行の規則のすべてがここに集まる（`evolve` は事実を採用するだけ）。
 /// @core 進行 | 進行の規則のすべてが集まる場所。入力の保存・代理入力・停止と再開・手動と自動の確定の可否を決め、事実（イベント）だけを返す。共同入力と自動確定の整合性もここで守る
+/// @tour cqrs 30 コマンド側 | 進行の規則を判断し、事実（イベント）の列か誤りを返す純粋関数。状態を変えず、副作用も無い。返した事実が、次に追記される
+/// @tour event-sourcing 10 事実を決める | 規則を判断して、起きた事実（イベント）を決める。状態は書き換えず、事実だけを返す
 /// @landmark ddd 戦術的設計 | 集約の規則。状態とコマンドから、事実（イベント）か誤りを返す。状態は書き換えない
 /// @landmark architecture 核 | 進行の規則の全部。入出力も時計も持たない純粋関数なので、規則を表にして網羅的に試せる
 ///
@@ -609,6 +613,7 @@ fn update_active(
 /// イベントを状態へ畳み込む。全域。`WeekCommitted` の `next_states` はそのまま採用し、`simulate_week` を呼ばない（D5）。
 /// @core 進行 | 事実（イベント）を状態へ畳み込む。規則を持たず、確定済みの結果を採用するだけなので、あとから再生しても同じ状態に戻る（イベントソーシングの土台）
 /// decide が作らない列は、状態を変えずに `Ignored` で返す。
+/// @tour event-sourcing 80 状態を取り戻す | 1 つの事実を状態に採用する純粋関数。規則を持たず、確定済みの結果をそのまま採用する。再生しても、追記したときと同じ状態になる
 #[must_use]
 pub fn evolve_session(state: SessionState, event: &SessionEvent) -> Evolution<SessionState> {
     match event {
@@ -702,6 +707,7 @@ pub fn evolve_session(state: SessionState, event: &SessionEvent) -> Evolution<Se
 }
 
 /// イベント列を状態へ畳み込み、`Ignored` だったイベントの位置を返す。
+/// @tour event-sourcing 70 状態を取り戻す | 事実の列を最初から畳み込んで、現在の状態を取り戻す。状態を保存せずに、いつでも再現できる。採用できなかった事実の位置も返す
 #[must_use]
 pub fn replay_session(events: &[SessionEvent]) -> (SessionState, Vec<usize>) {
     events.iter().enumerate().fold(

@@ -11,7 +11,7 @@ generated: { by: claude-code/claude-sonnet-5-5, at: 2026-11-09T07:36:59Z }
 
 ## 概要
 
-本書は、ビールゲームシミュレーションのデータモデルを、概念データモデルから論理データモデルへ段階的に定義します。**`docs/` を設計の正本**とし、実装済みのスキーマ（`apps/beer-game/migrations/001`〜`005`）と永続化の実装（`infrastructure/postgres-game-repository.ts`、`retention/`）を突き合わせて記述します。
+本書は、ビールゲームシミュレーションのデータモデルを、概念データモデルから論理データモデルへ段階的に定義します。**`docs/` を設計の正本**とし、実装済みのスキーマ（`apps/beer-game-ai-dlc-classic/migrations/001`〜`005`）と永続化の実装（`infrastructure/postgres-game-repository.ts`、`retention/`）を突き合わせて記述します。
 
 - ドメインモデルは [ドメインモデル設計](./domain-model.md) を参照してください。用語はそこで定義したユビキタス言語に従います。
 - データベースは PostgreSQL です。スキーマは SQL マイグレーションで管理しており、ORM は使っていません。
@@ -437,9 +437,9 @@ entity "learning_consumer_cursors" as learning_consumer_cursors {
 
 - [ドメインモデル設計](./domain-model.md)
 - [要件定義](../../requirements/beer-game/requirements_definition.md)（情報モデル）
-- `apps/beer-game/migrations/001_u1_walking_skeleton.sql` 〜 `005_u5_shared_game_store.sql`
-- `apps/beer-game/src/infrastructure/postgres-game-repository.ts`
-- `apps/beer-game/src/retention/postgres-retention.ts`、`owner-deletion.ts`
+- `apps/beer-game-ai-dlc-classic/migrations/001_u1_walking_skeleton.sql` 〜 `005_u5_shared_game_store.sql`
+- `apps/beer-game-ai-dlc-classic/src/infrastructure/postgres-game-repository.ts`
+- `apps/beer-game-ai-dlc-classic/src/retention/postgres-retention.ts`、`owner-deletion.ts`
 
 ## 未確定事項
 

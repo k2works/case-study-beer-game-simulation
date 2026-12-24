@@ -351,5 +351,5 @@ v1 の差分（11 件）への対応です。**すべて v2 の要件として�
 - [非機能要件定義](./non-functional.md)、[インフラストラクチャアーキテクチャ](./architecture-infrastructure.md)、[技術スタック](./tech-stack.md)
 - [運用要件定義ガイド](../../reference/運用要件定義ガイド.md)
 - `aidlc/spaces/default/intents/261027-beer-game-development/construction/`（`u1-walking-skeleton`、`u4-retention-operations`、`u5-accessible-experience` の `infrastructure-design/`）
-- v1 の実装と設定: `apps/beer-game/infra/main.tf`、`src/api/app.ts`（`/health`）、`.github/workflows/`
+- v1 の実装と設定: `apps/beer-game-ai-dlc-classic/infra/main.tf`、`src/api/app.ts`（`/health`）、`.github/workflows/`
 - [インフラ（v2）](./architecture-infrastructure.md)、[バックエンド（v2）](./architecture-backend.md)、[ADR-007](../../adr/beer-game-ts/007-cascade-deletion-without-queues.md)、[ADR-009](../../adr/beer-game-ts/009-credential-key-versions.md)、[ADR-012](../../adr/beer-game-ts/012-delivery-pipeline-and-terraform.md)

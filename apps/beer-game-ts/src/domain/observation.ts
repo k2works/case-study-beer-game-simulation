@@ -44,7 +44,7 @@ function stepOf(session: Session): Step {
 /**
  * 開示の判定（DisclosurePolicy）。公開範囲と寄与者の数だけから、観察に出してよい集計を決める（純粋関数）。
  *
- * @landmark 観察者への開示の判定。役割別の値と需要を出さず、合計は寄与者が 2 役割以上のときだけ出す。参加者には開かせない（自分の値から相手の値を逆算できるため）。
+ * @landmark ddd 戦略的設計 観察者への開示の判定。役割別の値と需要を出さず、合計は寄与者が 2 役割以上のときだけ出す。参加者には開かせない（自分の値から相手の値を逆算できるため）。
  */
 export function observe(session: Session): Observation {
   const submitted = Object.fromEntries(

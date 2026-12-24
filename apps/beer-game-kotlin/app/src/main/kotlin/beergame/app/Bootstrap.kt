@@ -166,6 +166,7 @@ fun startApi(
                     allowedOrigins = config.allowedOrigins,
                     cookieSecure = config.app.env != AppEnv.Local,
                     webRoot = config.webRoot,
+                    rateLimitPerMinute = config.rateLimitPerMinute,
                 ),
             logs = logs,
         )

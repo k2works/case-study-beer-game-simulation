@@ -13,6 +13,7 @@ import { SettingsNote } from '../../components/SettingsNote';
 import { useLoad } from '../../components/useLoad';
 import { ROLE_LABELS, ROLE_ORDER, SESSION_STATUS_LABELS, WEEK_SEPARATOR } from '../../labels';
 import { DummyQuantityField } from './DummyQuantityField';
+import { AutoSwitchPanel } from '../experience/AutoSwitchPanel';
 
 interface ConsoleData {
     game: GameState;
@@ -324,6 +325,20 @@ export function ConsolePage() {
                     );
                 })}
             </ul>
+
+            {game.settingsKind === 'SCENARIO' && session.status !== 'ENDED' ? (
+                <AutoSwitchPanel
+                    sessionId={sessionId}
+                    week={session.week}
+                    autoRoles={game.autoRoles ?? {}}
+                    onSwitched={async () =>
+                        setData({
+                            game: await api.getGameState(gameId),
+                            session: await api.getSessionState(sessionId),
+                        })
+                    }
+                />
+            ) : null}
 
             {session.status === 'ACTIVE' ? (
                 <>

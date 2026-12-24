@@ -46,7 +46,8 @@ async fn healthcheck() -> ExitCode {
     }
 }
 
-/// SIGTERM（コンテナの停止）か Ctrl-C を待つ。受けたら、新しい要求の受付を止め、処理中の要求の完了を待って終了する。
+/// Unix では SIGTERM（コンテナの停止）か Ctrl-C、それ以外では Ctrl-C を待って、処理中の要求の完了を待つ。
+#[cfg(unix)]
 async fn shutdown_signal() {
     use tokio::signal::unix::{SignalKind, signal};
     let term = signal(SignalKind::terminate());
@@ -61,6 +62,11 @@ async fn shutdown_signal() {
             drop(tokio::signal::ctrl_c().await);
         }
     }
+}
+
+#[cfg(not(unix))]
+async fn shutdown_signal() {
+    drop(tokio::signal::ctrl_c().await);
 }
 
 #[tokio::main]

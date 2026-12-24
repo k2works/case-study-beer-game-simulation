@@ -91,6 +91,12 @@ internal fun Snapshot.toSessionStateJson(): JsonObject =
                 current.status?.let { put("roleStatus", roleStatusJson(it)) }
                 // 同じ役割の共同担当（自分を含む）。役割が無い参加者には付けない
                 if (current.role != null) put("coHolders", JsonArray(current.coHolders.map(::coHolderJson)))
+                // 体験のゲームだけ: 入力を待っている人の立場の名前（値は含めない。AC7.2.3）
+                current.waitingRoles?.let { roles ->
+                    put("waitingRoles", JsonArray(roles.map { JsonPrimitive(it.name) }))
+                }
+                // 体験のゲームだけ: 自分の立場の当週の手がかり。識別子だけで、文は画面の定数（AC7.3.1・7.3.2）
+                current.storyCue?.let { cue -> put("storyCue", buildJsonObject { put("id", cue.name) }) }
             }
 
             is SnapshotView.Facilitator -> {
@@ -117,6 +123,7 @@ internal fun Snapshot.toGameStateJson(): JsonObject =
         put("sessionId", if (status == GameStatus.PREPARING) JsonNull else JsonPrimitive(gameId.value.toString()))
         put("status", status.name)
         putSettings(settings)
+        putExperience(settings)
         when (val current = view) {
             is SnapshotView.Participant -> {
                 put("participantId", current.participantId.value.toString())
@@ -130,6 +137,22 @@ internal fun Snapshot.toGameStateJson(): JsonObject =
         }
         put("versions", versions.toJson())
     }
+
+/** 体験シナリオと、自動プレイヤーが受け持つ役割の方針（B17）。体験のゲームだけが持つ。 */
+private fun JsonObjectBuilder.putExperience(settings: SettingsSummary) {
+    settings.scenario?.let { put("scenario", it.name) }
+    if (settings.autoRoles.isNotEmpty()) {
+        put(
+            "autoRoles",
+            JsonObject(
+                settings.autoRoles.entries.associate { (role, policy) ->
+                    role.name to
+                        JsonPrimitive(policy)
+                },
+            ),
+        )
+    }
+}
 
 /** 設定の種別と、変更した項目（B7）。 */
 internal fun JsonObjectBuilder.putSettings(settings: SettingsSummary) {

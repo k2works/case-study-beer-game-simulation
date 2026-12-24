@@ -8,26 +8,34 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { join, relative, resolve, sep } from "node:path";
 import {
+  asksForHelp,
   type AuditShardEvent,
   attemptEventAfterFrontier,
   ENGINE_DIR,
   attemptEventDefinitelyBefore,
   auditBlockField,
+  backwardJumpBoundary,
   changesSinceLastReview,
   constructionCheckpointsApply,
+  effectiveUnitGateRhythm,
   errorMessage,
   extractMarkdownSection,
+  approvesTogetherStages,
   findStageBySlug,
+  getField,
+  isAutonomousConstructionGate,
   isTeamUnitOwnership,
   isUnreadableFindingsTableFinding,
   pairedReviewCompletions,
   pairedReviewRecordForCompletion,
   parseReviewSection,
   parseReviewerFindingsReport,
+  printUsageAndExit,
   readFindingsTable,
   readAuditShardEvents,
   readUnitSourceSnapshot,
   recordDir,
+  runRecordDir,
   reviewRecordDerivedFindings,
   resolveAuditProjectPath,
   resolveBoltDag,
@@ -46,14 +54,20 @@ import {
   reviewRecordFindings,
   reviewSectionVerdict,
   sortAttemptEvents,
+  type StageEntry,
   stateFilePath,
   maximalAttemptEvents,
   toPosix,
+  type UnitGateScope,
+  unitMajorConstructionStageSlugs,
   unreadableFindingsTableFinding,
   validateUnitName,
   writeRecordFileNoFollow,
 } from "./aidlc-lib.js";
+import { aidlcDispatcherInvocation } from "./aidlc-runtime-paths.ts";
+import { unitsBuiltHereGateOpen } from "./aidlc-unit-teams.ts";
 import {
+  checkpointGateStages,
   constructionCheckpointKind,
   resolveConstructionCheckpoint,
 } from "./aidlc-construction-checkpoints.js";
@@ -79,6 +93,9 @@ export interface ReviewArtifactContext {
   reviewerResolvedCount?: number;
   // The latest review is the retried incomplete fallback: it re-checked nothing.
   incompleteReview?: boolean;
+  // The gate brief's open findings, by ID, that Approve records as `Changed
+  // after review` (reviewedWorkChanged).
+  changedAfterReview?: string[];
 }
 
 export interface ReviewFindingDisposition {
@@ -87,11 +104,18 @@ export interface ReviewFindingDisposition {
   fingerprint: string;
   status:
     | "Accepted risk"
+    | "Changed after review"
+    | "Approved autonomously"
+    | "Fix requested"
     | `Rejected: ${string}`
     | `Reopened: ${string}`;
   decided_at_severity?: string;
   reviewed_record?: { path: string; digest: string };
 }
+
+// Who gave an approval: the person, or nobody (Construction they let run on
+// its own).
+export type ApprovalDecider = "person" | "nobody";
 
 interface ReviewFindingDispositionEnvelope {
   version: 1;
@@ -583,6 +607,18 @@ function parsedDispositions(block: string): ReviewFindingDisposition[] {
   );
 }
 
+// The Units a gate row names: a Unit's checkpoint or team gate names its
+// `Unit`, a swarm batch its `Units`. A stage's own gate names none and covers
+// every Unit.
+function gateUnits(event: AuditShardEvent): string[] | null {
+  const unit = auditBlockField(event.block, "Unit");
+  if (unit !== null) return [unit];
+  const units = auditBlockField(event.block, "Units");
+  return units === null
+    ? null
+    : units.split(",").map((entry) => entry.trim()).filter(Boolean);
+}
+
 function gateAppliesToScope(
   event: AuditShardEvent,
   stageSlug: string,
@@ -601,8 +637,8 @@ function gateAppliesToScope(
   ) {
     return false;
   }
-  const eventUnit = auditBlockField(event.block, "Unit");
-  return unit === undefined || eventUnit === null || eventUnit === unit;
+  const units = gateUnits(event);
+  return unit === undefined || units === null || units.includes(unit);
 }
 
 // Redo from scratch begins a new list for the scope it covers. The row carries
@@ -633,9 +669,14 @@ function findingIsOpen(finding: ReviewFinding): boolean {
   return finding.status === "New" || finding.status === "Unresolved";
 }
 
+// The statuses that are a decision on a finding: the person accepted it or
+// rejected it. Every other disposition leaves it open for the next review.
+function dispositionIsDecision(status: string): boolean {
+  return status === "Accepted risk" || status.startsWith("Rejected: ");
+}
+
 function findingIsDecided(finding: ReviewFinding): boolean {
-  return finding.status === "Accepted risk" ||
-    finding.status.startsWith("Rejected: ");
+  return dispositionIsDecision(finding.status);
 }
 
 // What one review said about a finding (its note, not re-checked mark, and
@@ -737,8 +778,9 @@ function applyDisposition(
     return;
   }
   if (!findingIsOpen(finding)) return;
-  const status = disposition.status === "Accepted risk" ||
-      disposition.status.startsWith("Rejected: ")
+  // `Changed after review`, `Approved autonomously` and `Fix requested` are no
+  // decision: the finding stays open, so the next review re-checks it.
+  const status = dispositionIsDecision(disposition.status)
     ? disposition.status as ReviewFindingStatus
     : null;
   if (status === null) return;
@@ -1160,6 +1202,9 @@ function parseDispositionField(
       /^sha256:[0-9a-f]{64}$/.test(row.fingerprint ?? "") &&
       (
         row.status === "Accepted risk" ||
+        row.status === "Changed after review" ||
+        row.status === "Approved autonomously" ||
+        row.status === "Fix requested" ||
         /^Rejected: \S[\s\S]*$/.test(row.status ?? "") ||
         /^Reopened: \S[\s\S]*$/.test(row.status ?? "")
       ) &&
@@ -1178,6 +1223,39 @@ function parseDispositionField(
       )
     );
   });
+}
+
+// The open findings an approval recorded on the documents under one folder
+// (`construction/<unit>/<stage>/`); a disposition names its document by its
+// path in the project.
+function approvalDispositionsOn(block: string, documents: string): ReviewFindingDisposition[] {
+  return parseDispositionField(auditBlockField(block, REVIEW_FINDING_DISPOSITIONS_FIELD))
+    .filter((disposition) =>
+      disposition.artifact.startsWith(documents) || disposition.artifact.includes(`/${documents}`)
+    );
+}
+
+// Whether an approval decided every open finding it recorded on those
+// documents. A finding the person asked to have fixed, or whose work changed
+// after its review, is still open; an approval that records none stands for
+// its own decision.
+export function approvalDecidesOpenFindings(block: string, documents: string): boolean {
+  return approvalDispositionsOn(block, documents)
+    .every((disposition) => dispositionIsDecision(disposition.status));
+}
+
+// The findings an approval recorded open on those documents, as the merge
+// gate's evidence names them: id, the severity it was approved at, and what
+// the approval recorded for it.
+export function approvalOpenFindings(
+  block: string,
+  documents: string,
+): Array<{ id: string; severity?: string; status: string }> {
+  return approvalDispositionsOn(block, documents).map((disposition) => ({
+    id: disposition.id,
+    ...(disposition.decided_at_severity ? { severity: disposition.decided_at_severity } : {}),
+    status: disposition.status,
+  }));
 }
 
 export function readReviewFindingDispositions(
@@ -1278,8 +1356,14 @@ export function hydrateReviewArtifactContexts(
             }
           : finding;
       }
-      const status = disposition.status === "Accepted risk" ||
-          disposition.status.startsWith("Rejected: ")
+      if (
+        disposition.status === "Changed after review" ||
+        disposition.status === "Approved autonomously" ||
+        disposition.status === "Fix requested"
+      ) {
+        return finding;
+      }
+      const status = dispositionIsDecision(disposition.status)
         ? disposition.status as ReviewFindingStatus
         : finding.status;
       return {
@@ -1292,48 +1376,517 @@ export function hydrateReviewArtifactContexts(
   }));
 }
 
-export function acceptedRiskDispositionField(
+interface UnitApproval {
+  // What it recorded for the Unit's findings; null when it carries no field.
+  recorded: ReviewFindingDisposition[] | null;
+  decider: ApprovalDecider;
+  row: AuditShardEvent;
+}
+
+// Whether the review a Unit's list was last read from finished before `row`.
+// A list a legacy `## Review` section seeded names no review: that section is
+// from before review records, so it stands with the approval as it did.
+function reviewedBefore(
   projectDir: string,
-  stages: ReviewDispositionStages,
-  unit?: string,
-): string | undefined {
-  const dispositions = dispositionStages(stages).flatMap((stage) => {
-    if (!stage.reviewer) return [];
-    return readReviewArtifactContexts(projectDir, stage, unit).flatMap((context) =>
-      context.findings
-        .filter((finding) =>
-          finding.status === "New" || finding.status === "Unresolved"
-        )
-        .map((finding): ReviewFindingDisposition => ({
-          artifact: finding.artifact,
-          id: finding.id,
-          fingerprint: finding.fingerprint,
-          status: "Accepted risk",
-          decided_at_severity: finding.severity,
-          ...(context.reviewRecord
-            ? { reviewed_record: context.reviewRecord }
-            : {}),
-        }))
+  stage: ReviewFingerprintStage,
+  context: ReviewArtifactContext,
+  row: AuditShardEvent,
+): boolean {
+  const ref = context.reviewRecord;
+  if (ref === undefined) return true;
+  const review = pairedReviews(projectDir, stage, context.unit).find((pair) =>
+    pair.ref.path === ref.path && pair.ref.digest === ref.digest
+  );
+  return review !== undefined && attemptEventDefinitelyBefore(review.event, row);
+}
+
+// Whether the stage lists an open finding the one answer for several stages
+// never saw open: open now, and not open on the list each Unit's review held when
+// the gate that answer came at opened (`opened`), that gate's brief listing every
+// covered stage's open findings; or raised in severity since, the engine's rule
+// for asking again. One shown as fixed that applies again since was not shown open.
+export function findingNeverShown(
+  projectDir: string,
+  stage: ReviewFingerprintStage,
+  opened: AuditShardEvent,
+): boolean {
+  const raised = (now: string, then: string): boolean => {
+    const [a, b] = [findingSeverityRank(now), findingSeverityRank(then)];
+    return a !== null && b !== null ? a > b : now !== then;
+  };
+  return readReviewArtifactContexts(projectDir, stage).some((context) => {
+    const before = pairedReviews(projectDir, stage, context.unit)
+      .filter((pair) => attemptEventDefinitelyBefore(pair.event, opened)).at(-1);
+    const shown = (before ? reviewRecordDerivedFindings(before.record, context.artifact) ?? [] : []).filter(findingIsOpen);
+    return context.findings.some((finding) =>
+      findingIsOpen(finding) &&
+      !shown.some((was) =>
+        was.artifact === finding.artifact && was.id === finding.id && was.fingerprint === finding.fingerprint &&
+        !raised(finding.severity, was.severity)
+      )
     );
   });
-  return serializeReviewFindingDispositions(dispositions);
 }
+
+// The Unit's own latest approval of a stage: its checkpoint or team gate, or
+// the swarm batch it was in.
+function latestUnitApproval(
+  approvals: readonly AuditShardEvent[],
+  stageSlug: string,
+  unit: string,
+): UnitApproval | null {
+  const row = approvals.findLast((event) =>
+    gateAppliesToScope(event, stageSlug, unit) &&
+    gateUnits(event)?.includes(unit) === true
+  );
+  if (row === undefined) return null;
+  return {
+    recorded: auditBlockField(row.block, REVIEW_FINDING_DISPOSITIONS_FIELD) === null
+      ? null
+      : parsedDispositions(row.block),
+    decider: auditBlockField(row.block, "User Input") !== null &&
+        auditBlockField(row.block, "Autonomous") !== "true"
+      ? "person"
+      : "nobody",
+    row,
+  };
+}
+
+// Whether the work a context's review covered changed after that review and no
+// finished review has seen the change: Approve then records its open findings
+// as `Changed after review`, and the gate's brief shows them that way.
+function reviewedWorkChanged(
+  projectDir: string,
+  stage: ReviewFingerprintStage,
+  context: ReviewArtifactContext,
+): boolean {
+  return acceptedReviewChanges(
+    projectDir,
+    stage.slug,
+    stage.for_each === "unit-of-work" ? context.unit : undefined,
+  ).length > 0;
+}
+
+interface ReviewedContext {
+  stage: ReviewFingerprintStage;
+  context: ReviewArtifactContext;
+}
+
+interface GateFinding {
+  context: ReviewArtifactContext;
+  finding: ReviewFinding;
+}
+
+// The stages one team Unit gate's Approve decides: the stage alone under the
+// per-stage rhythm; at the end-of-Unit gate every active per-Unit Construction
+// stage of the Unit's walk, in order, the gate's own last. The approval records
+// these stages' open findings (aidlc-state.ts teamGateContext) and the gate's
+// brief shows them, both from this one list. A Unit the lead built alone before
+// teams, its checkpoint still open, has its one gate at its end, whatever the
+// rhythm (unitsBuiltHereGateOpen).
+export function teamUnitGateStages(
+  projectDir: string,
+  stateContent: string,
+  stage: StageEntry,
+  unit?: string,
+): { scope: UnitGateScope; stages: StageEntry[] } {
+  const stages = unitMajorConstructionStageSlugs(getField(stateContent, "Scope") ?? "", stateContent, true)
+    .map((slug) => findStageBySlug(slug))
+    .filter((entry): entry is StageEntry => entry !== undefined);
+  const builtAlone = unit !== undefined && stages.length > 0 &&
+    unitsBuiltHereGateOpen(projectDir, stateContent, stages[stages.length - 1].slug).has(unit);
+  if (!builtAlone && effectiveUnitGateRhythm(projectDir, stateContent) === "per-stage") {
+    return { scope: "per-stage", stages: [stage] };
+  }
+  return { scope: "unit-end", stages };
+}
+
+// The stages a team Unit's end-of-Unit gate decides when this stage's gate is
+// that gate; null at any other gate, or with no state to read.
+function endOfUnitGateStages(projectDir: string, stage: ReviewFingerprintStage, unit: string): StageEntry[] | null {
+  try {
+    const state = readFileSync(stateFilePath(projectDir), "utf-8");
+    const entry = findStageBySlug(stage.slug);
+    if (!isTeamUnitOwnership(state) || entry === undefined) return null;
+    const gate = teamUnitGateStages(projectDir, state, entry, unit);
+    return gate.scope === "unit-end" && gate.stages.at(-1)?.slug === stage.slug ? gate.stages : null;
+  } catch {
+    return null;
+  }
+}
+
+// The current lists of a gate's reviewed stages, for the Units it covers. The
+// gate's brief also keeps a review that did not finish (keepUnfinished), to
+// say so; the approval reads reviews only.
+function reviewedContexts(
+  projectDir: string,
+  stages: ReviewDispositionStages,
+  scopes: ReadonlyArray<string | undefined>,
+  keepUnfinished = false,
+): ReviewedContext[] {
+  return dispositionStages(stages).flatMap((stage) =>
+    stage.reviewer
+      ? scopes.flatMap((unit) => readReviewArtifactContexts(projectDir, stage, unit, keepUnfinished))
+        .map((context) => ({ stage, context }))
+      : []
+  );
+}
+
+function gateFindings(reviewed: readonly ReviewedContext[]): GateFinding[] {
+  return reviewed.flatMap(({ context }) =>
+    context.findings.map((finding) => ({ context, finding }))
+  );
+}
+
+// The open findings the person asked to have fixed as they approved
+// (--fix-finding), by key. Only a person's approval asks for one.
+function fixRequestedKeys(
+  reviewed: readonly ReviewedContext[],
+  specs: readonly string[],
+  decider: ApprovalDecider,
+): Set<string> {
+  if (specs.length === 0) return new Set();
+  if (decider === "nobody") {
+    throw new Error(
+      "Cannot record --fix-finding: Construction is approving this gate on its own, so no person asked for a fix. " +
+        "Run the approval without it.",
+    );
+  }
+  const findings = gateFindings(reviewed);
+  return new Set(specs.map((raw) => dispositionKey(fixableFinding(findings, raw))));
+}
+
+// The open finding a --fix-finding names among a gate's findings.
+function fixableFinding(findings: readonly GateFinding[], raw: string): ReviewFinding {
+  const { finding } = selectGateFinding(findings, raw, "fix").selected;
+  if (!findingIsOpen(finding)) {
+    throw new Error(
+      `Cannot ask a fix for ${finding.artifact}#${finding.id}: current status is ${finding.status}.`,
+    );
+  }
+  return finding;
+}
+
+// Which of the stages one answer approves (`slugs`, the first stage's own
+// first) each --fix-finding names, read before anything is approved. One the
+// first stage's own findings select is its own, as at any gate; any other is
+// read over every listed stage's findings at once, so one that names two, a
+// closed one, or none is refused here, before any approval, in the words the
+// approval itself uses.
+export function fixFindingsByStage(
+  projectDir: string,
+  slugs: readonly string[],
+  specs: readonly string[],
+): Map<string, string[]> {
+  const listed = slugs.flatMap((slug) => {
+    const stage = findStageBySlug(slug);
+    return stage === undefined ? [] : gateFindings(reviewedContexts(projectDir, stage, [undefined])).map((found) => ({ slug, found }));
+  });
+  const own = listed.filter(({ slug }) => slug === slugs[0]).map(({ found }) => found);
+  const byStage = new Map<string, string[]>(slugs.map((slug) => [slug, []]));
+  for (const spec of specs) {
+    let owner = slugs[0];
+    try {
+      selectGateFinding(own, spec, "fix");
+    } catch {
+      const finding = fixableFinding(listed.map(({ found }) => found), spec);
+      owner = listed.find(({ found }) => found.finding === finding)?.slug ?? owner;
+      // Passed on whole, so that stage's approval reads it as this finding only.
+      byStage.get(owner)?.push(`${finding.artifact}#${finding.id}`);
+      continue;
+    }
+    byStage.get(owner)?.push(spec);
+  }
+  return byStage;
+}
+
+// What an approval records for each open finding: `Accepted risk` when the
+// person approved, `Approved autonomously` when nobody did, and, whoever
+// approved, `Changed after review` when the work its review covered changed
+// afterwards and no finished review has seen the change (the change the brief
+// names), so a finding the work was changed to fix never reads as a risk the
+// person accepted. A finding the person asked to have fixed (`fixRequested`,
+// the --fix-finding selectors) is `Fix requested` whatever else holds. Only
+// `Accepted risk` is a decision: under the others the finding stays open for
+// the next review.
+// `units` are the Units a Unit's own approval covers. A stage's approval
+// nobody gave leaves each Unit's findings to the Unit's own approval: it
+// records nothing for a finding that approval recorded as it is now, and a
+// Unit approval that records none (an earlier release wrote it, or nothing was
+// open) stands for its own decision only on a finding whose review finished
+// before it. One a review raised afterwards, such as a reviewer that finished
+// after the person approved the Unit as it is, nobody saw.
+export function approvalDispositionField(
+  projectDir: string,
+  stages: ReviewDispositionStages,
+  units: string | readonly string[] | undefined,
+  decider: ApprovalDecider,
+  fixRequested: readonly string[] = [],
+): string | undefined {
+  return serializeReviewFindingDispositions(
+    approvalDecisions(projectDir, stages, units, decider, fixRequested).map(({ disposition }) => disposition),
+  );
+}
+
+// One finding's disposition, with the finding, its stage and its Unit, so the
+// gate can say which findings Approve accepts in the words the review used.
+interface ApprovalDecision {
+  disposition: ReviewFindingDisposition;
+  finding: ReviewFinding;
+  stage: ReviewFingerprintStage;
+  unit: string | undefined;
+}
+
+function approvalDecisions(
+  projectDir: string,
+  stages: ReviewDispositionStages,
+  units: string | readonly string[] | undefined,
+  decider: ApprovalDecider,
+  fixRequested: readonly string[],
+): ApprovalDecision[] {
+  const scopes: ReadonlyArray<string | undefined> = units === undefined
+    ? [undefined]
+    : typeof units === "string"
+      ? [units]
+      : units;
+  let approvals: AuditShardEvent[] | undefined;
+  const unitApprovals = (): AuditShardEvent[] => {
+    approvals ??= sortAttemptEvents(readAuditShardEvents(projectDir))
+      .filter((event) => event.event === "GATE_APPROVED");
+    return approvals;
+  };
+  const reviewed = reviewedContexts(projectDir, stages, scopes);
+  const fixKeys = fixRequestedKeys(reviewed, fixRequested, decider);
+  return reviewed.flatMap(({ stage, context }) => {
+    const open = context.findings.filter((finding) =>
+      finding.status === "New" || finding.status === "Unresolved"
+    );
+    if (open.length === 0) return [];
+    const changed = reviewedWorkChanged(projectDir, stage, context);
+    const own = units === undefined && decider === "nobody" &&
+        stage.for_each === "unit-of-work" && context.unit !== undefined
+      ? latestUnitApproval(unitApprovals(), stage.slug, context.unit)
+      : null;
+    const decidedBy = own !== null && own.recorded === null &&
+        reviewedBefore(projectDir, stage, context, own.row)
+      ? own.decider
+      : decider;
+    return open.flatMap((finding): ApprovalDecision[] => {
+      if (
+        own?.recorded?.some((recorded) =>
+          recorded.artifact === finding.artifact &&
+          recorded.id === finding.id &&
+          recorded.fingerprint === finding.fingerprint
+        )
+      ) {
+        return [];
+      }
+      const disposition: ReviewFindingDisposition = {
+        artifact: finding.artifact,
+        id: finding.id,
+        fingerprint: finding.fingerprint,
+        status: fixKeys.has(dispositionKey(finding))
+          ? "Fix requested"
+          : changed
+            ? "Changed after review"
+            : decidedBy === "person"
+              ? "Accepted risk"
+              : "Approved autonomously",
+        decided_at_severity: finding.severity,
+        ...(context.reviewRecord
+          ? { reviewed_record: context.reviewRecord }
+          : {}),
+      };
+      return [{ disposition, finding, stage, unit: context.unit }];
+    });
+  });
+}
+
+// What a finding says, short enough to sit beside its id in one line; its
+// full text is in the findings above the line.
+const FINDING_GIST_MAX = 80;
+function findingGist(text: string): string {
+  const plain = text.replace(/\s+/g, " ").trim().replace(/[.\s]+$/, "");
+  if (plain.length <= FINDING_GIST_MAX) return plain;
+  const cut = plain.slice(0, FINDING_GIST_MAX - 3);
+  const word = cut.lastIndexOf(" ");
+  return `${(word > 0 ? cut.slice(0, word) : cut).replace(/[\s,;:]+$/, "")}...`;
+}
+
+// The other ways to decide an open finding, in plain words the person answers
+// in their own (no exact words to type): a fix asked as they approve is
+// --fix-finding on the approval, and a rejection is --reject-finding on a
+// change request, whose gate comes back with the review as it stands when
+// nothing else changed (unchangedChangeRequest). A rejection carries their
+// reason, so it asks for one. `{it}` is the finding, or one of them.
+const DECIDE_ONE_WAYS = ["approve and ask for {it} to be fixed", "reject {it} as not applying, saying why"] as const;
+
+// The #2099 line: the open findings a person's Approve at this stage's gate
+// records as `Accepted risk` (the builder approve writes through, so a finding
+// it records as `Changed after review` is not named), and DECIDE_ONE_WAYS.
+// Each Unit's and each stage's review numbers from R-01, so when the findings
+// named span Units or stages each is labelled with its own. Null when none is
+// named, or when Construction approves the gate on its own. With the stages the
+// one approval covers after this one (approvesTogetherStages) it names theirs
+// too, each by its stage. At a team Unit's end-of-Unit gate (`unitGate`)
+// it names what that Unit's one Approve records over every stage it decides,
+// the same call the approval makes, labelled by stage when the gate shows
+// open findings on more than one (`labelStages`).
+function approveAcceptsLine(
+  projectDir: string,
+  stage: ReviewFingerprintStage,
+  unitGate?: { stages: StageEntry[]; unit: string; labelStages: boolean },
+): string | null {
+  const acceptedRisk = (of: ReviewDispositionStages, unit?: string): ApprovalDecision[] =>
+    approvalDecisions(projectDir, of, unit, "person", [])
+      .filter(({ disposition }) => disposition.status === "Accepted risk");
+  let followers: StageEntry[] = [];
+  if (unitGate === undefined) {
+    try {
+      const state = readFileSync(stateFilePath(projectDir), "utf-8");
+      if (isAutonomousConstructionGate(state, stage, projectDir)) return null;
+    } catch {
+      // No state to read: nothing is approving on its own or with this stage.
+    }
+    followers = togetherFollowers(projectDir, stage).filter((follower) => follower.reviewer !== undefined);
+  }
+  const later = followers.flatMap((follower) => acceptedRisk(follower));
+  const accepted = unitGate === undefined
+    ? [...acceptedRisk(stage), ...later]
+    : acceptedRisk(unitGate.stages, unitGate.unit);
+  if (accepted.length === 0) return null;
+  const byUnit = new Set(accepted.map(({ unit }) => unit)).size > 1;
+  const byStage = unitGate?.labelStages === true || later.length > 0 ||
+    new Set(accepted.map(({ stage: of }) => of.slug)).size > 1;
+  const label = ({ finding, stage: of, unit }: ApprovalDecision): string =>
+    [
+      ...(byStage ? [findStageBySlug(of.slug)?.name ?? of.slug] : []),
+      ...(byUnit && unit !== undefined ? [unit] : []),
+      finding.id,
+    ].join(" ");
+  const named = accepted.map((decision) => `${label(decision)} (${findingGist(decision.finding.finding)})`);
+  const one = named.length === 1;
+  const list = one ? named[0] : `${named.slice(0, -1).join(", ")} and ${named.at(-1)}`;
+  // A rejection is a change request at this stage's gate, which reaches only
+  // this stage's findings; a fix asked as they approve reaches each listed stage's.
+  const ways = (later.length > 0 ? DECIDE_ONE_WAYS.slice(0, 1) : DECIDE_ONE_WAYS)
+    .map((way) => way.replace("{it}", one ? "it" : "one"));
+  const also = ways.length === 1 ? ways[0] : `${ways.slice(0, -1).join(", ")}, or ${ways.at(-1)}`;
+  return `Approve accepts the open review finding${one ? "" : "s"} ${list} as risk; you can also ${also}.`;
+}
+
+// Whose reviews a gate shows. A Unit's own approval shows only that Unit's
+// review (`contextUnit`); the stage's final gate shows every Unit's, the
+// findings its approval accepts. A team Unit's end-of-Unit Approve decides
+// every stage of the Unit's walk (`endOfUnit`), so its gate shows each earlier
+// stage's review with an open finding, or that did not finish (`earlier`),
+// ahead of this stage's own, read as the approval reads them. So does the
+// Construction checkpoint of a Unit worked alone, at its walk's last stage
+// (`atCheckpoint`): its approval decides the stages unitOwnApproval names.
+function gateReviewScope(
+  projectDir: string,
+  stage: ReviewFingerprintStage,
+  unit: string | undefined,
+): {
+  contextUnit: string | undefined;
+  endOfUnit: StageEntry[] | null;
+  earlier: ReviewedContext[];
+  atCheckpoint: boolean;
+  together: ReviewedContext[];
+} {
+  const own = stage.for_each === "unit-of-work" && unit ? unitOwnApproval(projectDir, unit) : null;
+  const contextUnit = stage.for_each === "unit-of-work" && own === null ? undefined : unit;
+  const checkpoint = Array.isArray(own) && own.at(-1) === stage.slug
+    ? own.flatMap((slug) => findStageBySlug(slug) ?? [])
+    : null;
+  const endOfUnit = contextUnit === undefined ? null : endOfUnitGateStages(projectDir, stage, contextUnit) ?? checkpoint;
+  const openOrUnfinished = ({ context }: ReviewedContext): boolean =>
+    context.incompleteReview === true || context.findings.some(findingIsOpen);
+  const earlier = endOfUnit === null
+    ? []
+    : reviewedContexts(projectDir, endOfUnit.slice(0, -1), [contextUnit], true).filter(openOrUnfinished);
+  // The later stages this gate's one answer approves too (approvesTogetherStages):
+  // each one's review with an open finding, or that did not finish, so the person
+  // sees before that answer what it accepts.
+  const together = contextUnit === undefined
+    ? reviewedContexts(projectDir, togetherFollowers(projectDir, stage), [undefined], true).filter(openOrUnfinished)
+    : [];
+  return { contextUnit, endOfUnit, earlier, atCheckpoint: endOfUnit !== null && endOfUnit === checkpoint, together };
+}
+
+function togetherFollowers(projectDir: string, stage: ReviewFingerprintStage): StageEntry[] {
+  try {
+    const state = readFileSync(stateFilePath(projectDir), "utf-8");
+    return (approvesTogetherStages(state, stage.slug) ?? []).slice(1).flatMap((slug) => findStageBySlug(slug) ?? []);
+  } catch {
+    return [];
+  }
+}
+
+// The #2099 line for the gate the brief with the same `unit` opens: a stage's
+// final gate, or a team Unit's end-of-Unit gate, labelled by stage when that
+// gate shows open findings on more than one. The step that shows the gate
+// carries it to the person as a line they must hear (change_notices), so an
+// agent retelling the brief never loses it; null where the brief's Approve
+// option says what it records.
+export function gateApproveAcceptsLine(
+  projectDir: string,
+  stage: ReviewFingerprintStage,
+  unit?: string,
+): string | null {
+  const { contextUnit, endOfUnit, earlier, atCheckpoint } = gateReviewScope(projectDir, stage, unit);
+  if (contextUnit === undefined) return approveAcceptsLine(projectDir, stage);
+  // A checkpoint's own step says no such line; its brief's Approve option says what it records.
+  if (endOfUnit === null || atCheckpoint) return null;
+  const ownOpen = readReviewArtifactContexts(projectDir, stage, contextUnit, true)
+    .some((context) => context.incompleteReview === true || context.findings.some(findingIsOpen));
+  const openStages = new Set([...earlier.map(({ stage: of }) => of.slug), ...(ownOpen ? [stage.slug] : [])]);
+  return approveAcceptsLine(projectDir, stage, { stages: endOfUnit, unit: contextUnit, labelStages: openStages.size > 1 });
+}
+
+// The flags that name a gate's findings. A fix asked for carries no reason:
+// the person's words are already on the approval row.
+const FINDING_FLAGS = {
+  reject: {
+    flag: "--reject-finding",
+    verb: "reject",
+    listed: "rejectable",
+    none: "This gate has no New or Unresolved review findings to reject.",
+  },
+  reopen: {
+    flag: "--reopen-finding",
+    verb: "reopen",
+    listed: "reopenable",
+    none: "This gate has no Resolved (reviewer) findings to reopen.",
+  },
+  fix: {
+    flag: "--fix-finding",
+    verb: "ask a fix for",
+    listed: "open",
+    none: "This gate has no New or Unresolved review findings to fix.",
+  },
+} as const;
+
+type FindingFlagKind = keyof typeof FINDING_FLAGS;
 
 function parseFindingDispositionSpec(
   spec: string,
-  flag: "--reject-finding" | "--reopen-finding",
+  kind: FindingFlagKind,
 ): { artifact: string; id: string; reason: string } {
-  const match = /^(?:(.*)#)?(R-[0-9]+)=(\S[\s\S]*)$/.exec(spec.trim());
+  const match = kind === "fix"
+    ? /^(?:(.*)#)?(R-[0-9]+)$/.exec(spec.trim())
+    : /^(?:(.*)#)?(R-[0-9]+)=(\S[\s\S]*)$/.exec(spec.trim());
   if (!match) {
     throw new Error(
-      `Invalid ${flag} ${JSON.stringify(spec)}. Expected <review-artifact>#R-NN=<human reason>; ` +
+      `Invalid ${FINDING_FLAGS[kind].flag} ${JSON.stringify(spec)}. ` +
+        `Expected <review-artifact>#R-NN${kind === "fix" ? "" : "=<human reason>"}; ` +
         "the artifact may be its file name, or left out when one current finding carries the id.",
     );
   }
   return {
     artifact: toPosix((match[1] ?? "").trim()),
     id: match[2],
-    reason: match[3].trim(),
+    reason: (match[3] ?? "").trim(),
   };
 }
 
@@ -1345,11 +1898,89 @@ function selectorNamesArtifact(selector: string, artifact: string): boolean {
   return artifact === file || artifact.endsWith(`/${file}`);
 }
 
+// A selector is resolved to its finding before anything is compared or
+// recorded, so the file name and the full path name the same finding once.
+// One current finding matching is the one meant; two are named back.
+function selectGateFinding(
+  findings: readonly GateFinding[],
+  raw: string,
+  kind: FindingFlagKind,
+): { spec: ReturnType<typeof parseFindingDispositionSpec>; selected: GateFinding } {
+  const { verb, listed, none } = FINDING_FLAGS[kind];
+  const spec = parseFindingDispositionSpec(raw, kind);
+  const asked = spec.artifact ? `${spec.artifact}#${spec.id}` : spec.id;
+  const exact = findings.find(({ finding }) =>
+    finding.artifact === spec.artifact && finding.id === spec.id
+  );
+  const matches = exact ? [exact] : findings.filter(({ finding }) =>
+    finding.id === spec.id && selectorNamesArtifact(spec.artifact, finding.artifact)
+  );
+  if (matches.length > 1) {
+    throw new Error(
+      `Cannot ${verb} ${asked}: it names ${matches.length} current review findings at this gate: ` +
+        `${matches.map(({ finding }) => `${finding.artifact}#${finding.id}`).sort().join(", ")}. ` +
+        "Pass the one that is meant.",
+    );
+  }
+  const selected = matches[0];
+  if (!selected) {
+    // Name the accepted selectors: a stem-vs-full-path mismatch is otherwise invisible.
+    const available = findings
+      .filter(({ finding }) =>
+        kind === "reopen" ? finding.resolvedByReviewer === true : findingIsOpen(finding)
+      )
+      .map(({ finding }) => `${finding.artifact}#${finding.id}`)
+      .sort();
+    throw new Error(
+      `Cannot ${verb} ${asked}: it is not a current review finding for this gate. ` +
+        (available.length > 0
+          ? `Current ${listed} findings: ${available.join(", ")}.`
+          : findings.length > 0
+            ? none
+            : "This gate has no current review findings."),
+    );
+  }
+  return { spec, selected };
+}
+
+// A rejection asked at the one question for several stages that names a later
+// listed stage's open finding: its change request is this stage's and cannot
+// decide it, but the question's brief showed it, so the refusal says the two ways
+// that answer decides it (as the gate's line does) and nothing untrue. The question
+// stays open: the state tool hands it to the agent as a decision not made.
+export class LaterStageFindingRejection extends Error {}
+
+function laterStageRejection(
+  projectDir: string,
+  stage: ReviewFingerprintStage,
+  raw: string,
+  own: readonly GateFinding[],
+): void {
+  const later = reviewedContexts(projectDir, togetherFollowers(projectDir, stage), [undefined]);
+  // Read with this gate's own findings, so a selector that names two of them
+  // keeps the refusal it has.
+  let finding: ReviewFinding;
+  try {
+    finding = selectGateFinding([...own, ...gateFindings(later)], raw, "reject").selected.finding;
+  } catch {
+    return;
+  }
+  if (!findingIsOpen(finding)) return;
+  const of = later.find(({ context }) => context.findings.includes(finding))?.stage;
+  const name = (of === undefined ? undefined : findStageBySlug(of.slug)?.name) ?? "a later stage";
+  const { artifact, id } = parseFindingDispositionSpec(raw, "reject");
+  throw new LaterStageFindingRejection(
+    `Cannot reject ${artifact ? `${artifact}#${id}` : id}: it is a finding of ${name}, which this question's one ` +
+      `approval decides with the rest. An approval accepts it as risk; to have it fixed, pass --fix-finding ` +
+      `${JSON.stringify(`${finding.artifact}#${finding.id}`)} on the approval instead. Nothing was recorded.`,
+  );
+}
+
 export function rejectedFindingDispositionField(
   projectDir: string,
   stages: ReviewDispositionStages,
   specs: string[],
-  unit?: string,
+  units?: string | readonly string[],
   reopenSpecs: string[] = [],
 ): string | undefined {
   if (specs.length === 0 && reopenSpecs.length === 0) return undefined;
@@ -1363,63 +1994,17 @@ export function rejectedFindingDispositionField(
         `the ${stageList.length === 1 ? "stage" : "gate"} has no reviewer.`,
     );
   }
-  const findings = stageList.flatMap((stage) => {
-    if (!stage.reviewer) return [];
-    return readReviewArtifactContexts(projectDir, stage, unit).flatMap(
-      (context) => context.findings.map((finding) => ({ context, finding })),
-    );
+  const scopes = units === undefined || typeof units === "string" ? [units] : units;
+  const findings = gateFindings(reviewedContexts(projectDir, stageList, scopes));
+  const rejected = specs.map((raw) => {
+    try {
+      return selectGateFinding(findings, raw, "reject");
+    } catch (e) {
+      if (stageList.length === 1 && units === undefined) laterStageRejection(projectDir, stageList[0], raw, findings);
+      throw e;
+    }
   });
-  // A selector is resolved to its finding before anything is compared or
-  // recorded, so the file name and the full path name the same finding once.
-  // One current finding matching is the one meant; two are named back.
-  const select = (
-    raw: string,
-    kind: "reject" | "reopen",
-  ): { spec: ReturnType<typeof parseFindingDispositionSpec>; selected: (typeof findings)[number] } => {
-    const flag = kind === "reject"
-      ? "--reject-finding"
-      : "--reopen-finding";
-    const spec = parseFindingDispositionSpec(raw, flag);
-    const asked = spec.artifact ? `${spec.artifact}#${spec.id}` : spec.id;
-    const exact = findings.find(({ finding }) =>
-      finding.artifact === spec.artifact && finding.id === spec.id
-    );
-    const matches = exact ? [exact] : findings.filter(({ finding }) =>
-      finding.id === spec.id && selectorNamesArtifact(spec.artifact, finding.artifact)
-    );
-    if (matches.length > 1) {
-      throw new Error(
-        `Cannot ${kind} ${asked}: it names ${matches.length} current review findings at this gate: ` +
-          `${matches.map(({ finding }) => `${finding.artifact}#${finding.id}`).sort().join(", ")}. ` +
-          "Pass the one that is meant.",
-      );
-    }
-    const selected = matches[0];
-    if (!selected) {
-      // Name the accepted selectors: a stem-vs-full-path mismatch is otherwise invisible.
-      const available = findings
-        .filter(({ finding }) =>
-          kind === "reject"
-            ? finding.status === "New" || finding.status === "Unresolved"
-            : finding.resolvedByReviewer === true
-        )
-        .map(({ finding }) => `${finding.artifact}#${finding.id}`)
-        .sort();
-      throw new Error(
-        `Cannot ${kind} ${asked}: it is not a current review finding for this gate. ` +
-          (available.length > 0
-            ? `Current ${kind === "reject" ? "rejectable" : "reopenable"} findings: ${available.join(", ")}.`
-            : findings.length > 0
-              ? kind === "reject"
-                ? "This gate has no New or Unresolved review findings to reject."
-                : "This gate has no Resolved (reviewer) findings to reopen."
-              : "This gate has no current review findings."),
-      );
-    }
-    return { spec, selected };
-  };
-  const rejected = specs.map((raw) => select(raw, "reject"));
-  const reopened = reopenSpecs.map((raw) => select(raw, "reopen"));
+  const reopened = reopenSpecs.map((raw) => selectGateFinding(findings, raw, "reopen"));
   const duplicate = (finding: { artifact: string; id: string }): never => {
     throw new Error(
       `Finding ${finding.artifact}#${finding.id} cannot appear more than once across ` +
@@ -1435,7 +2020,7 @@ export function rejectedFindingDispositionField(
   const dispositions: ReviewFindingDisposition[] = [];
   const seen = new Set<string>();
   const addDisposition = (
-    { spec, selected }: ReturnType<typeof select>,
+    { spec, selected }: ReturnType<typeof selectGateFinding>,
     kind: "reject" | "reopen",
   ): void => {
     const { context, finding } = selected;
@@ -1446,7 +2031,7 @@ export function rejectedFindingDispositionField(
     if (kind === "reject" && finding.resolvedByReviewer) {
       throw new Error(
         `Cannot reject ${named}: the reviewer marked it fixed. ` +
-          `If it is not fixed, pass --reopen-finding "${named}=<reason>" instead.`,
+          `If it is not fixed, pass --reopen-finding '${named}=<reason>' instead.`,
       );
     }
     if (
@@ -1529,9 +2114,22 @@ export function renderFindingsContext(
   if (contexts.length === 0) return "_No review findings were recorded._";
   const reviewer = audience === "reviewer";
   const lines: string[] = reviewer ? [PRIOR_FINDINGS_AS_DATA, ""] : [];
-  for (const context of contexts) {
-    lines.push(`**Review artifact:** \`${context.artifact}\``);
-    lines.push("");
+  // At the gate the file a review is filed under (Code Generation's is its
+  // plan, not the code it read) heads only a review that lists findings: there
+  // it tells the tables apart and is the name the finding flags take. A review
+  // that found nothing asks nothing of the person, so it shows no table of its
+  // own; when none lists anything, one No findings table says so.
+  const listsFindings = (context: ReviewArtifactContext): boolean =>
+    context.findings.length > 0 || context.findingsText !== undefined;
+  const shown = audience !== "gate"
+    ? contexts
+    : contexts.some(listsFindings)
+      ? contexts.filter(listsFindings)
+      : contexts.slice(0, 1);
+  for (const context of shown) {
+    if (audience !== "gate" || listsFindings(context)) {
+      lines.push(`**Review artifact:** \`${context.artifact}\``, "");
+    }
     if (reviewer) {
       const open = context.findings.filter((finding) =>
         finding.status === "New" || finding.status === "Unresolved"
@@ -1595,7 +2193,11 @@ export function renderFindingsContext(
         ? `${finding.finding} (worse than ${finding.relatedFindingId})`
         : finding.finding;
     const displayStatus = (finding: ReviewFinding): string =>
-      finding.resolvedByReviewer ? "Resolved (reviewer)" : finding.status;
+      finding.resolvedByReviewer
+        ? "Resolved (reviewer)"
+        : context.changedAfterReview?.includes(finding.id)
+          ? "Changed after review"
+          : finding.status;
     if (audience === "copy") {
       lines.push(
         "| ID | Severity | Location | Finding | Required action | Status |",
@@ -1623,16 +2225,20 @@ export function renderFindingsContext(
         lines.push("| - | - | - | No findings |");
       }
       // A place or status too long for its cell (the person's own reason for
-      // a decision, say) is written out in full here, so nothing is cut.
+      // a decision, say) is written out in full here, so nothing is cut. A
+      // Minor point in a review that says ready is a suggestion.
       for (const finding of context.findings) {
         const where = whereText(finding.location);
         const status = displayStatus(finding);
+        const action = context.verdict === "READY" && findingSeverityRank(finding.severity) === 0
+          ? "Suggested change"
+          : "Required action";
         lines.push(
           "",
           `> ${finding.id} Finding: ${markdownCell(displayFinding(finding))}`,
           ...(where.length > SHORT_CELL_MAX ? ["", `> ${finding.id} Where: ${markdownCell(where)}`] : []),
           "",
-          `> ${finding.id} Required action: ${markdownCell(finding.requiredAction)}`,
+          `> ${finding.id} ${action}: ${markdownCell(finding.requiredAction)}`,
           ...(status.length > SHORT_CELL_MAX ? ["", `> ${finding.id} Status: ${markdownCell(status)}`] : []),
         );
       }
@@ -1948,13 +2554,8 @@ export function reviewInvalidationDetails(
   // A backward jump is itself an attempt boundary. Remove downstream paths
   // whose own stage gate has since consumed them, while preserving the changed
   // upstream source as context for stages that still require re-check.
-  const boundary = attemptFrontier.length === 1
-    ? attemptFrontier[0]
-    : undefined;
-  if (
-    boundary?.event === "STAGE_JUMPED" &&
-    auditBlockField(boundary.block, "Direction") === "BACKWARD"
-  ) {
+  const boundary = backwardJumpBoundary(attemptFrontier);
+  if (boundary) {
     const jumpChanged = parseAuditPathArray(
       auditBlockField(boundary.block, "Changed Upstream Artifacts"),
     );
@@ -2020,8 +2621,7 @@ export function reviewInvalidationDetails(
 export function acceptedReviewChanges(
   projectDir: string,
   stageSlug: string,
-  // A Unit's own approval: only that Unit's changes. Each was already said once
-  // when it was kept, so another Unit's change is not said again here.
+  // A Unit's own approval: only that Unit's changes.
   unit?: string,
 ): Array<{ notice: string; changed: string[] | null }> {
   const attemptView = reviewInvalidationAttemptView(
@@ -2050,21 +2650,31 @@ export function acceptedReviewChanges(
   return accepted;
 }
 
-// Whether the approval a per-Unit stage's brief comes before is the Unit's own:
-// its team gate, or its Construction checkpoint before the person approves it.
-// The stage's one final gate covers every Unit, so a Unit named there is only
-// the execution cursor. Unreadable state is that final gate.
-function unitOwnApproval(projectDir: string, unit: string): boolean {
+// The approval a per-Unit stage's brief comes before, when it is the Unit's
+// own: its team gate ("team"), or its Construction checkpoint before the person
+// approves it, given as the stages that approval decides (checkpointGateStages,
+// the same snapshot the approval reads, so the brief and the record share one
+// list). The walk asks a Unit at its own checkpoint only as the skeleton or in
+// a Unit-by-Unit walk, as constructionCheckpointGaps reads it; any other Unit's
+// stages are decided at their own gates or its swarm batch's, so it gets no
+// stages (an empty list) and its brief shows its own review alone. The stage's
+// one final gate covers every Unit, so a Unit named there is only the execution
+// cursor (null). Unreadable state is that final gate.
+function unitOwnApproval(projectDir: string, unit: string): "team" | string[] | null {
   try {
     const state = readFileSync(stateFilePath(projectDir), "utf-8");
-    if (isTeamUnitOwnership(state)) return true;
-    if (!constructionCheckpointsApply(state)) return false;
+    if (isTeamUnitOwnership(state)) return "team";
+    if (!constructionCheckpointsApply(state)) return null;
     const dag = resolveBoltDag(projectDir);
-    if (dag.state !== "ok" || !dag.units.includes(unit)) return false;
+    if (dag.state !== "ok" || !dag.units.includes(unit)) return null;
     const kind = constructionCheckpointKind(state, unit, dag.units);
-    return !resolveConstructionCheckpoint(projectDir, unit, kind, state).approved;
+    const checkpoint = resolveConstructionCheckpoint(projectDir, unit, kind, state);
+    if (checkpoint.approved) return null;
+    return kind === "skeleton" || getField(state, "Construction Iteration") === "unit-major"
+      ? checkpointGateStages(checkpoint, state)
+      : [];
   } catch {
-    return false;
+    return null;
   }
 }
 
@@ -2084,19 +2694,22 @@ export function renderReviewBrief(
   unit?: string,
   fallbackFinding?: string,
 ): string {
-  // A Unit's own approval shows only that Unit's review; the stage's final gate
-  // shows every Unit's, the findings its approval accepts.
-  const contextUnit = stage.for_each === "unit-of-work" && !(unit && unitOwnApproval(projectDir, unit))
-    ? undefined
-    : unit;
-  let contexts = readReviewArtifactContexts(projectDir, stage, contextUnit, true);
+  const { contextUnit, earlier, together } = gateReviewScope(projectDir, stage, unit);
+  // An open finding on work kept after its review (relaxed or off) shows as
+  // Approve records it. The change itself was said once, as change_notices,
+  // when it was recorded, so the brief does not say it again. Marked before the
+  // brief adds its own finding below, which no approval records.
+  const marked = ({ stage: of, context }: ReviewedContext): ReviewArtifactContext =>
+    reviewedWorkChanged(projectDir, of, context)
+      ? { ...context, changedAfterReview: context.findings.filter(findingIsOpen).map((finding) => finding.id) }
+      : context;
   // The incomplete fallback re-checked nothing: the record says the review did
   // not finish, and the conductor's --fallback-finding, given only when what
-  // the reviewer returned says why, follows it. A list carried from earlier
-  // reviews shows it under the next unused ID so it never lands on an earlier
-  // decision's ID.
-  const unfinished = unfinishedReviewFinding(fallbackFinding);
-  contexts = contexts.map((context) => {
+  // the reviewer returned says why, follows it; that is this stage's reviewer,
+  // so an earlier stage's says only that it did not finish. A list carried
+  // from earlier reviews shows it under the next unused ID so it never lands
+  // on an earlier decision's ID.
+  const withUnfinished = (said: string) => (context: ReviewArtifactContext): ReviewArtifactContext => {
     if (!context.incompleteReview) return context;
     const finding: ReviewFinding = {
       artifact: context.artifact,
@@ -2104,7 +2717,7 @@ export function renderReviewBrief(
       id: nextFindingId(context.findings),
       severity: "Major",
       location: `${context.artifact} > review completion`,
-      finding: unfinished,
+      finding: said,
       requiredAction: "Request changes and rerun the reviewer.",
       status: "Unresolved",
       fingerprint: "",
@@ -2113,7 +2726,11 @@ export function renderReviewBrief(
       ...context,
       findings: [...context.findings, withFingerprint(finding)],
     };
-  });
+  };
+  const unfinished = unfinishedReviewFinding(fallbackFinding);
+  const earlierContexts = earlier.map(marked).map(withUnfinished(unfinishedReviewFinding()));
+  let contexts = readReviewArtifactContexts(projectDir, stage, contextUnit, true)
+    .map((context) => withUnfinished(unfinished)(marked({ stage, context })));
   if (contexts.length === 0 && fallbackFinding) {
     const entry = reviewArtifactEntries(projectDir, stage, unit)?.[0];
     const artifact = entry
@@ -2138,46 +2755,41 @@ export function renderReviewBrief(
       findings: [finding],
     }];
   }
-  const findings = contexts.flatMap((context) => context.findings);
-  const open = findings.filter((finding) =>
-    finding.status === "New" || finding.status === "Unresolved"
-  );
-  const reviewerResolved = contexts.reduce(
+  const togetherContexts = together.map(marked).map(withUnfinished(unfinishedReviewFinding()));
+  const shown = [...earlierContexts, ...contexts, ...togetherContexts];
+  const findings = shown.flatMap((context) => context.findings);
+  const open = findings.filter(findingIsOpen);
+  const reviewerResolved = shown.reduce(
     (count, context) => count + (context.reviewerResolvedCount ?? 0),
     0,
   );
+  // Minor points in a review that says ready are the person's to weigh, not
+  // concerns that remain.
+  const minorPoints = shown.every((context) => context.verdict === "READY") &&
+    open.every((finding) => findingSeverityRank(finding.severity) === 0);
   const outcome =
     open.length > 0
-      ? "Concerns remain for your decision."
+      ? minorPoints
+        ? `Ready, with ${open.length} minor ${open.length === 1 ? "point" : "points"} to weigh.`
+        : "Concerns remain for your decision."
       : reviewerResolved > 0
         ? `${reviewerResolved} ${
             reviewerResolved === 1 ? "finding" : "findings"
           } marked fixed by the reviewer.`
       : findings.length > 0
         ? "No open findings remain."
-        : contexts.some((context) => context.verdict === "NOT-READY")
+        : shown.some((context) => context.verdict === "NOT-READY")
           ? "The review did not complete with actionable findings."
           : "No blocking concerns were found.";
   // No "why now" label: which pass this is changes nothing the person decides,
   // and the record keeps it (the review rows' iteration and who asked). The
   // reason still selects the stale lines below.
+  const nameOf = ({ stage: of }: ReviewedContext): string => findStageBySlug(of.slug)?.name ?? of.slug;
+  const names = [...new Set([...earlier.map(nameOf), stage.name, ...together.map(nameOf)])];
   const lines = [
-    `**Stage:** ${stage.name}`,
+    names.length === 1 ? `**Stage:** ${stage.name}` : `**Stages:** ${names.join(", ")}`,
     `**Review outcome:** ${outcome}`,
   ];
-  // Reviewed content that changed after the review and was kept under a relaxed
-  // or off Guard Policy, and that no later finished review covered. The verdict
-  // above is the reviewer's; this tells the person what it did not see. The
-  // paths say it; the change's own sentence is said only when there are none.
-  // The final gate of a per-Unit stage omits --unit and says every Unit's change.
-  const changesFor = stage.for_each === "unit-of-work" ? unit : undefined;
-  for (const accepted of acceptedReviewChanges(projectDir, stage.slug, changesFor)) {
-    lines.push(
-      accepted.changed !== null
-        ? `**Changed after review:** ${accepted.changed.map((path) => `\`${path}\``).join(", ")}`
-        : `**Reviewed content differs:** ${accepted.notice}`,
-    );
-  }
   if (reason === "stale") {
     const invalidation = reviewInvalidationDetails(
       projectDir,
@@ -2204,19 +2816,34 @@ export function renderReviewBrief(
       );
     }
   }
-  lines.push(
-    "",
-    renderFindingsContext(contexts),
-    "",
-    "**Decision options:**",
-    // Approve says what it accepts: open findings only when there are some.
-    contexts.some((context) =>
-        context.findings.some((finding) => finding.status === "New" || finding.status === "Unresolved")
-      )
-      ? "- **Approve** - continue with the open findings accepted."
-      : "- **Approve** - continue; no findings are open.",
-    "- **Request Changes** - return to the listed artifacts so the required actions can be addressed.",
+  // The gate's own question lists the choices, so the brief lists them too
+  // only where Approve records what no other line says: open findings when
+  // the step names none of them, and those on work changed after its review
+  // as that change. At the stage's gate and at a team Unit's end-of-Unit gate
+  // the step that shows the gate says the line naming the ones it accepts
+  // (gateApproveAcceptsLine), so the brief does not say it again: an agent
+  // retelling the brief in its own words lost it. A Unit's Construction
+  // checkpoint and a per-stage team Unit gate keep the list.
+  const acceptsLine = gateApproveAcceptsLine(projectDir, stage, unit);
+  const openChanged = shown.flatMap((context) =>
+    context.findings.filter(findingIsOpen).map((finding) => context.changedAfterReview?.includes(finding.id) === true)
   );
+  const accepted = openChanged.includes(false) && acceptsLine === null;
+  const changed = openChanged.includes(true);
+  lines.push("", renderFindingsContext(shown));
+  if (accepted || changed) {
+    const approve = accepted && changed
+      ? "continue with the open findings accepted and the work as changed after review."
+      : accepted
+        ? "continue with the open findings accepted."
+        : "continue with the work as changed after review.";
+    lines.push(
+      "",
+      "**Decision options:**",
+      `- **Approve** - ${approve}`,
+      "- **Request Changes** - return to the listed artifacts so the required actions can be addressed.",
+    );
+  }
   return lines.join("\n");
 }
 
@@ -2227,7 +2854,7 @@ export function renderSummaryConfirmationBrief(
   unit?: string,
 ): string {
   const absoluteQuestions = resolve(projectDir, questionsFile);
-  const record = recordDir(projectDir);
+  const record = runRecordDir(projectDir);
   if (
     record === null ||
     (
@@ -2240,8 +2867,11 @@ export function renderSummaryConfirmationBrief(
       `Summary confirmation questions file must exist inside the active intent record: ${questionsFile}`,
     );
   }
-  // The questions file is what the person confirms, never one of the files made from it.
-  const entries = (reviewArtifactEntries(projectDir, stage, unit) ?? []).filter((entry) => !entry.summaryInput);
+  // The questions file is what the person confirms, never one of the files made
+  // from it; and the brief names the person's documents, not the agent's own
+  // coverage record (traceability.json).
+  const entries = (reviewArtifactEntries(projectDir, stage, unit) ?? [])
+    .filter((entry) => !entry.summaryInput && entry.logicalPath.endsWith(".md"));
   const artifacts = entries.map((entry) =>
     `\`${workspaceArtifactPath(projectDir, entry)}\``
   );
@@ -2274,6 +2904,8 @@ function parseCliFlags(args: string[]): Record<string, string> {
 // record (`<engine>/reviews/<stage>/stage|units/<unit>/briefs/<sha256>.md`,
 // `latest.json` naming the newest), so the gate-open row can record the digest
 // of what the person was shown and a reader can open exactly that text later.
+// The line the gate's step says after it (gateApproveAcceptsLine) is kept with
+// it, so the approval's record names the text that told them what it accepts.
 // Best effort: a keep failure never costs the brief its print.
 function keepGateBrief(
   projectDir: string,
@@ -2303,8 +2935,38 @@ function keepGateBrief(
   }
 }
 
+const REVIEW_BRIEF_VERBS = ["review", "context", "summary"] as const;
+
+// Each verb's usage, with the flags its branch in main reads (#2449's shape).
+function reviewBriefUsage(verb: string | undefined): string {
+  const invoke = (name: string) => aidlcDispatcherInvocation(`review-brief ${name}`);
+  const usage: Record<(typeof REVIEW_BRIEF_VERBS)[number], string[]> = {
+    review: [
+      `${invoke("review")} --stage <slug> --why <first|revision|stale> [--unit <unit>] [--fallback-finding '<why>']`,
+      "  Prints the Review brief that opens a reviewer-backed approval gate. Required: --stage, --why.",
+    ],
+    context: [
+      `${invoke("context")} --stage <slug> [--unit <unit>]`,
+      "  Prints the findings context a reviewer is sent with. Required: --stage.",
+    ],
+    summary: [
+      `${invoke("summary")} --stage <slug> --questions-file <path> [--unit <unit>]`,
+      "  Prints the summary confirmation brief. Required: --stage, --questions-file.",
+    ],
+  };
+  if (verb !== undefined && verb in usage) return usage[verb as keyof typeof usage].join("\n");
+  return `Usage: aidlc-review-brief <subcommand>\n\n${Object.values(usage).map((lines) => lines.join("\n")).join("\n\n")}`;
+}
+
 export function main(argv: string[]): void {
   const command = argv[0];
+  // The verb is read before any flag, so help, and a flag where the verb goes,
+  // are answered with the verbs instead of a flag error.
+  if (command === undefined || asksForHelp([command])) printUsageAndExit(reviewBriefUsage(undefined));
+  if (!(REVIEW_BRIEF_VERBS as readonly string[]).includes(command)) {
+    throw new Error(`Unknown subcommand: ${command}. Valid: ${REVIEW_BRIEF_VERBS.join(", ")}.`);
+  }
+  if (asksForHelp(argv.slice(1))) printUsageAndExit(reviewBriefUsage(command));
   const flags = parseCliFlags(argv.slice(1));
   const projectDir = resolveProjectDir(flags["project-dir"]);
   const stageSlug = flags.stage;
@@ -2327,7 +2989,8 @@ export function main(argv: string[]): void {
       )
     }\n`;
     process.stdout.write(brief);
-    keepGateBrief(projectDir, stage, flags.unit, reason, brief);
+    const accepts = gateApproveAcceptsLine(projectDir, stage, flags.unit);
+    keepGateBrief(projectDir, stage, flags.unit, reason, accepts === null ? brief : `${brief}\n${accepts}\n`);
     return;
   }
   if (command === "context") {
@@ -2355,9 +3018,6 @@ export function main(argv: string[]): void {
     );
     return;
   }
-  throw new Error(
-    `Unknown subcommand: ${command}. Valid: review, context, summary.`,
-  );
 }
 
 if (import.meta.main) {

@@ -215,6 +215,56 @@ button:disabled {
     color: var(--muted);
 }
 
+/* S14 観戦（B19）。4 つの立場を横に並べ、1024px 未満では縦に積む。文字を 1 段大きくする切り替え（プロジェクター向け） */
+.spectate-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.75rem;
+    margin: 1rem 0;
+}
+
+.spectate-card {
+    border: 1px solid var(--border);
+    border-radius: 0.5rem;
+    padding: 0.5rem 0.75rem;
+}
+
+.spectate-card h2 {
+    font-size: 1.1em;
+    margin: 0 0 0.5rem;
+}
+
+.spectate-card dl {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0.25rem 0.75rem;
+    margin: 0;
+}
+
+.spectate-card dd {
+    margin: 0;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.spectate-large {
+    font-size: 1.25rem;
+}
+
+.inline-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.5rem;
+    padding: 0;
+    list-style: none;
+}
+
+@media (max-width: 1023px) {
+    .spectate-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
 @media (max-width: 40rem) {
     .steps {
         flex-direction: column;

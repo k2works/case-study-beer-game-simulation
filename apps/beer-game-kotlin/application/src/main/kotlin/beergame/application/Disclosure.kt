@@ -86,6 +86,8 @@ object Disclosure {
                         role,
                         role?.let { game.statusOf(it) { editor -> editor.isParticipant(participantId) } },
                         game.coHoldersOf(role, participantId),
+                        game.waitingRoles(),
+                        game.storyCueFor(role),
                     ),
             ).right()
         }
@@ -93,7 +95,7 @@ object Disclosure {
 
     /**
      * 振り返り（AC4.2.1・AC4.2.2）。終了後だけ、全役割の全週の結果を返す（進行役も参加者も同じ）。
-     * 終了前は、値を持たず `game.not_ended`。
+     * 終了前は、値を持たず `game.not_ended`。体験シナリオのゲームには、需要・増幅の倍率・書籍の参考値を付ける（AC7.5.1〜7.5.3。B20）。
      */
     fun forReview(game: ProjectedGame): Either<GameError, Review> =
         if (game.status != GameStatus.ENDED) {
@@ -105,6 +107,7 @@ object Disclosure {
                 settings = game.settings,
                 results = game.results.sortedWith(compareBy({ it.week }, { it.role.ordinal })).map { it.view() },
                 versions = game.versions,
+                experience = game.settings.scenario?.let { experienceReviewOf(it, game.results) },
             ).right()
         }
 
@@ -181,3 +184,12 @@ object Disclosure {
             cumulativeCostMinor,
         )
 }
+
+/**
+ * 体験のゲームの、当週の入力を待っている人の立場（AC7.2.3）。当週の入力の行（`current_decisions`）の有無だけを見て、値は読まない。
+ * 体験でないゲームと、進行中・一時停止中でないときは null。
+ */
+private fun ProjectedGame.waitingRoles(): List<Role>? =
+    session
+        ?.takeIf { settings.scenario != null && it.status != SessionStatus.ENDED }
+        ?.let { Role.entries.filter { role -> role !in settings.autoRoles && role !in decisions } }

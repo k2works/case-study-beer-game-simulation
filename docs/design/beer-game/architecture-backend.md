@@ -11,7 +11,7 @@ generated: { by: claude-code/claude-sonnet-5-5, at: 2026-11-09T07:40:17Z }
 
 ## 概要
 
-本書は、ビールゲームシミュレーションのバックエンドのアーキテクチャを、パターン選択の根拠とあわせて定義します。**`docs/` を設計の正本**とし、実装（`apps/beer-game/src`）で確認できる事実と、設計意図との差分を区別して記述します。
+本書は、ビールゲームシミュレーションのバックエンドのアーキテクチャを、パターン選択の根拠とあわせて定義します。**`docs/` を設計の正本**とし、実装（`apps/beer-game-ai-dlc-classic/src`）で確認できる事実と、設計意図との差分を区別して記述します。
 
 - 業務の構造は [ドメインモデル設計](./domain-model.md)、永続化は [データモデル設計](./data-model.md) を参照してください。
 - フロントエンドは [フロントエンドアーキテクチャ](./architecture-frontend.md)、実行環境は [インフラストラクチャアーキテクチャ](./architecture-infrastructure.md) を参照してください。
@@ -181,4 +181,4 @@ OD ..> DB
 
 - [ドメインモデル設計](./domain-model.md)、[データモデル設計](./data-model.md)
 - [アーキテクチャ設計ガイド](../../reference/アーキテクチャ設計ガイド.md)
-- `apps/beer-game/src/api/app.ts`、`application/game-service.ts`、`infrastructure/postgres-game-repository.ts`、`infrastructure/outbox-dispatcher.ts`
+- `apps/beer-game-ai-dlc-classic/src/api/app.ts`、`application/game-service.ts`、`infrastructure/postgres-game-repository.ts`、`infrastructure/outbox-dispatcher.ts`

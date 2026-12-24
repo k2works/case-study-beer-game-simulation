@@ -31,8 +31,8 @@ generated: { by: claude-code/claude-sonnet-5-5, at: 2026-11-09T07:45:24Z }
 
 ### 変更箇所
 
-- `apps/beer-game/src/domain/simulation-engine.ts`、`types.ts`
-- `apps/beer-game/src/application/game-service.ts`（`commitWeek` が呼び出す）
+- `apps/beer-game-ai-dlc-classic/src/domain/simulation-engine.ts`、`types.ts`
+- `apps/beer-game-ai-dlc-classic/src/application/game-service.ts`（`commitWeek` が呼び出す）
 
 ### 代替案
 

@@ -172,6 +172,25 @@ describe('S07 観察', () => {
         expect(screen.getByText(/1 役割だけの週は、個別の値が分かってしまう/)).toBeInTheDocument();
     });
 
+    it('[AC7.5.1] 観戦（全立場を見せる体験の部屋）は、終了すると振り返りの画面へ自動で進む', async () => {
+        const api = fakeApi({
+            getObservation: () =>
+                Promise.resolve(
+                    observation({
+                        status: 'ENDED',
+                        sessionStatus: 'ENDED',
+                        roles: [],
+                        history: [],
+                    }),
+                ),
+            getReview: () => new Promise(() => undefined),
+        });
+        renderApp(api, PATH);
+
+        expect(await screen.findByText('振り返りを読み込み中…')).toBeInTheDocument();
+        expect(api.getReview).toHaveBeenCalledWith(GAME_ID);
+    });
+
     it('確定した週がなければ、その旨を示す。終了後は振り返りへの導線を出し、取り直しをやめる', async () => {
         vi.useFakeTimers();
         try {

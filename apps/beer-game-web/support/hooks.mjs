@@ -41,8 +41,8 @@ BeforeAll(async function () {
             `バックエンドに接続できません（${apiUrl}）。先に起動してください: ` +
                 'cd apps/beer-game-kotlin && APP_ENV=local DB_KIND=h2 PORT=' +
                 process.env.API_PORT +
-                ` ALLOWED_ORIGINS=${uiUrl} ./gradlew :app:run` +
-                '（画面の Origin を許可するため、ALLOWED_ORIGINS が要る）。' +
+                ` ALLOWED_ORIGINS=${uiUrl} RATE_LIMIT_PER_MINUTE=10000 ./gradlew :app:run` +
+                '（画面の Origin を許可するため ALLOWED_ORIGINS が、全シナリオを続けて流すため要求の上限の引き上げが要る）。' +
                 'TS 版は、cd apps/beer-game-ts && npm run db:up && npm run migrate:local && PORT=' +
                 process.env.API_PORT +
                 ` ALLOWED_ORIGINS=${uiUrl} COOKIE_SECURE=false AUTH_RATE_LIMIT_PER_MINUTE=10000` +

@@ -211,6 +211,8 @@ jobs:
           DB_KIND: h2
           PORT: '3100'
           ALLOWED_ORIGINS: http://localhost:5273
+          # 一つの接続元から全シナリオを続けて流すので、既定（1 分 600 件）では足りない（TS 版の AUTH_RATE_LIMIT_PER_MINUTE と同じ扱い）。
+          RATE_LIMIT_PER_MINUTE: '10000'
         run: nohup ./gradlew :app:run --no-daemon > app.log 2>&1 &
       - name: バックエンドの準備の待機
         run: |

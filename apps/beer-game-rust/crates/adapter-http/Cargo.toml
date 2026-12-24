@@ -9,7 +9,7 @@ publish.workspace = true
 beergame-application = { path = "../application" }
 beergame-domain = { path = "../domain" }
 axum = { version = "0.8.9", default-features = false, features = ["http1", "json", "tokio"] }
-serde_json = "1.0.154"
+serde_json = "1.0.157"
 tokio = { version = "1.54.1", features = ["rt", "time"] }
 tracing = "0.1.44"
 uuid = "1.29.3"

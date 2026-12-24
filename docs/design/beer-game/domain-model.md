@@ -11,7 +11,7 @@ generated: { by: claude-code/claude-sonnet-5-5, at: 2026-11-09T07:32:24Z }
 
 ## 概要
 
-本書は、ビールゲームシミュレーションのドメインモデルを DDD の戦術的設計パターン（エンティティ・値オブジェクト・集約・ドメインサービス）で定義します。**`docs/` を設計の正本**とし、`aidlc/` 配下の Inception 成果物（`domain-design/components.md`、`decisions.md`）と実装（`apps/beer-game/src`）を突き合わせて、次の 3 点を 1 か所にまとめます。
+本書は、ビールゲームシミュレーションのドメインモデルを DDD の戦術的設計パターン（エンティティ・値オブジェクト・集約・ドメインサービス）で定義します。**`docs/` を設計の正本**とし、`aidlc/` 配下の Inception 成果物（`domain-design/components.md`、`decisions.md`）と実装（`apps/beer-game-ai-dlc-classic/src`）を突き合わせて、次の 3 点を 1 か所にまとめます。
 
 - 業務の専門家と開発者が共有するユビキタス言語
 - 実装済みのモデル（コードで確認できる事実）
@@ -328,7 +328,7 @@ ENDED --> [*]
 - [要件定義](../../requirements/beer-game/requirements_definition.md)（BR-01〜BR-14、情報モデル、状態モデル）
 - `aidlc/spaces/default/intents/261027-beer-game-development/inception/domain-design/components.md`
 - `aidlc/spaces/default/intents/261027-beer-game-development/inception/domain-design/decisions.md`
-- `apps/beer-game/src/domain/`、`application/game-service.ts`、`learning/learning-view.ts`、`retention/retention-service.ts`
+- `apps/beer-game-ai-dlc-classic/src/domain/`、`application/game-service.ts`、`learning/learning-view.ts`、`retention/retention-service.ts`
 
 ## 未確定事項
 

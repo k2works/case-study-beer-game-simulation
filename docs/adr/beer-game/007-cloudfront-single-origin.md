@@ -32,8 +32,8 @@ generated: { by: claude-code/claude-sonnet-5-5, at: 2026-11-09T07:45:24Z }
 
 ### 変更箇所
 
-- `apps/beer-game/infra/main.tf`（`aws_cloudfront_distribution`、`aws_cloudfront_origin_request_policy`、`aws_lb` ほか）
-- `apps/beer-game/vite.config.ts`（開発時のプロキシ）
+- `apps/beer-game-ai-dlc-classic/infra/main.tf`（`aws_cloudfront_distribution`、`aws_cloudfront_origin_request_policy`、`aws_lb` ほか）
+- `apps/beer-game-ai-dlc-classic/vite.config.ts`（開発時のプロキシ）
 
 ### 代替案
 

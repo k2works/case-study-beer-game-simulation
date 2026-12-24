@@ -48,13 +48,29 @@ struct TourDef {
     intro: &'static str,
 }
 
-const TOURS: &[TourDef] = &[TourDef {
-    id: "walking-skeleton",
-    file: "walking-skeleton-tour.md",
-    title: "ウォーキングスケルトン",
-    description: "最初の縦の切片（1 ゲーム・4 役割・1 週）を、入口の関数からイベントと状態の表示まで、操作の順にたどる案内。コードの走査から生成する。手で編集しない。",
-    intro: "最初の縦の切片（1 ゲーム・4 役割・1 週）を、準備（作成・参加・割り当て・開始）とプレイ（入力・確定・状態の表示）の操作の順に案内する。",
-}];
+const TOURS: &[TourDef] = &[
+    TourDef {
+        id: "walking-skeleton",
+        file: "walking-skeleton-tour.md",
+        title: "ウォーキングスケルトン",
+        description: "最初の縦の切片（1 ゲーム・4 役割・1 週）を、入口の関数からイベントと状態の表示まで、操作の順にたどる案内。コードの走査から生成する。手で編集しない。",
+        intro: "最初の縦の切片（1 ゲーム・4 役割・1 週）を、準備（作成・参加・割り当て・開始）とプレイ（入力・確定・状態の表示）の操作の順に案内する。",
+    },
+    TourDef {
+        id: "cqrs",
+        file: "cqrs-tour.md",
+        title: "CQRS",
+        description: "コマンド側・イベントと投影・問い合わせ側の流れを、注釈 @tour から動的に選び出し、順位の順に案内する。処理の流れを追いたい開発者が、順に読む入口になる。手で編集しない。",
+        intro: "処理の流れを、コマンド側 → イベントと投影 → 問い合わせ側の順に案内する。",
+    },
+    TourDef {
+        id: "event-sourcing",
+        file: "event-sourcing-tour.md",
+        title: "イベントソーシング",
+        description: "事実（イベント）を決め、残し、状態を取り戻すまでの流れを、注釈 @tour から動的に選び出し、順位の順に案内する。状態の正本が事実の列であることを追う開発者の入口になる。手で編集しない。",
+        intro: "事実（イベント）を中心に、事実を決める → 事実を残す → 状態を取り戻すの順に案内する。",
+    },
+];
 
 /// サイトシーイング・マップの定義（注釈 `@landmark` の最初の語と対応する）。
 struct MapDef {

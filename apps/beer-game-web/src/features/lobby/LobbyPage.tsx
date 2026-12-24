@@ -10,6 +10,7 @@ import { PageHeading } from '../../components/PageHeading';
 import { SettingsNote } from '../../components/SettingsNote';
 import { useLoad } from '../../components/useLoad';
 import { ROLE_LABELS, ROLE_ORDER } from '../../labels';
+import { ExperienceLobby } from './ExperienceLobby';
 import { InvitationsPanel } from './InvitationsPanel';
 import { AssignmentsTable, ParticipantsTable, SummaryTable, nameOf } from './LobbyTables';
 
@@ -74,6 +75,10 @@ export function LobbyPage() {
         );
     }
     const lobby = state.data;
+    // みんなで体験の部屋（B18）は、立場を参加者が選ぶので、割り当ての代わりに体験のロビーを出す
+    if (lobby.settingsKind === 'SCENARIO') {
+        return <ExperienceLobby gameId={gameId} lobby={lobby} onLobby={setData} />;
+    }
 
     const assignedRoles = new Set(lobby.participants.flatMap((p) => (p.role ? [p.role] : [])));
     const missing = ROLE_ORDER.filter((role) => !assignedRoles.has(role));

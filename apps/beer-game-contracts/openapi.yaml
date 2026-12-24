@@ -71,6 +71,121 @@ paths:
         "429": { $ref: "#/components/responses/Problem" }
         "503": { $ref: "#/components/responses/Problem" }
         "500": { $ref: "#/components/responses/Problem" }
+  /experiences:
+    post:
+      tags: [ゲーム]
+      operationId: createExperience
+      summary: 体験を始める。一人で（US7.1・B17）か、みんなで体験する部屋を作る（US7.2・B18）
+      description: |
+        `mode` で遊び方を選ぶ（省略は `SOLO`）。`TOGETHER` は「みんなで体験」の部屋を作る（下の段落）。`SOLO` の説明は次のとおり。
+
+        認可は誰でも可（匿名）。体験シナリオ「ラバーズ・ビール」（BR-20）のゲームを作り、選んだ立場の役割に作成者を割り当て、ほかの役割を自動プレイヤーに任せて、
+        開始済みにする（作成・参加・割り当て・自動の割り当て・開始を 1 回で行う）。立場と役割の対応は D12（小売業者＝`RETAILER`、卸売業者＝`WHOLESALER`、
+        ビール工場＝`FACTORY`）。一次卸（`DISTRIBUTOR`）は立場に選べず、常に自動の「中継」（`PASS_THROUGH`）が担う（BR-18。立場の誤りは 422、field は `perspective`）。
+        体験のゲームは自動確定で進み、手動確定には変えられない（`session.scenario_requires_auto_commit`）。自動の役割へは代理入力できない（`session.role_is_auto`）。
+
+        **`TOGETHER`（みんなで体験。B18）**: 体験シナリオのゲームを**準備中**で作り、一次卸を自動の「中継」にし、観戦用の招待を同時に発行する。`perspective` は使わない。
+        作成者は**進行役**で、進行役の資格（`bg_session` と `bg_recovery`）を Set-Cookie で発行する。参加者は参加コード（`joinGame`）で入り、自分で立場を選ぶ（`chooseRole`）。
+        参加コードは、進行役のゲームの状態（`getGameState`）とロビーで読める。開始（`startGame`）のときに、人のいない立場は `autoPolicy` の自動プレイヤーになる。
+        人の立場が 1 つも無ければ開始できない（`game.no_human_role_in_experience`、422）。
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateExperienceRequest"
+      responses:
+        "201":
+          description: |
+            作成した（`SOLO` は開始まで済ませた）。`TOGETHER` の資格と招待は、上の説明と `CreateExperienceResponse` を参照。
+            `SOLO`: ゲームの ID は本文の `gameId` と Location で返す。**作成者の参加者の資格**（ブラウザセッション `bg_session` と復帰資格 `bg_recovery`）を
+            Set-Cookie で発行する（画面は参加者として動く）。進行役の資格は、本文の `facilitatorRecoveryCode` で一度だけ示す（`recoverParticipation` で進行役として復帰できる。
+            保存はダイジェストだけで、再表示しない）。
+          headers:
+            Location:
+              description: 作成したゲームの状態の URL（`/api/v1/games/{gameId}/state`）
+              schema: { type: string }
+            Set-Cookie: { $ref: "#/components/headers/SetCookie" }
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreateExperienceResponse"
+        "400": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "413": { $ref: "#/components/responses/Problem" }
+        "422": { $ref: "#/components/responses/ValidationProblem" }
+        "429": { $ref: "#/components/responses/Problem" }
+        "503": { $ref: "#/components/responses/Problem" }
+        "500": { $ref: "#/components/responses/Problem" }
+  /games/{gameId}/my-role:
+    put:
+      tags: [ゲーム]
+      operationId: chooseRole
+      summary: 体験のゲームで、参加者が自分の立場を選ぶ（ChooseRole。game ストリーム。US7.2・B18）
+      description: |
+        認可は、その体験のゲームの参加者本人。準備中だけ受け付ける（開始後は `game.not_preparing`、409）。立場と役割の対応は D12。
+        一次卸（`DISTRIBUTOR`）は選べない（`game.role_not_playable_in_scenario`、422）。体験でないゲームの参加者と進行役は 403（`app.unauthorized`。
+        体験でないゲームの割り当ては、進行役の `assignRole`）。同じ立場を複数人が選ぶと共同担当になる。別の立場を選び直すと付け替える（D9 と同じ）。
+      parameters:
+        - $ref: "#/components/parameters/GameId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssignRoleRequest"
+      responses:
+        "200":
+          description: 選んだ（同じ立場の選び直しは変化なし）。
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CommandResponse"
+        "400": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "413": { $ref: "#/components/responses/Problem" }
+        "422": { $ref: "#/components/responses/RuleProblem" }
+        "429": { $ref: "#/components/responses/Problem" }
+        "503": { $ref: "#/components/responses/Problem" }
+        "500": { $ref: "#/components/responses/Problem" }
+  /sessions/{sessionId}/roles/{role}/auto:
+    post:
+      tags: [進行]
+      operationId: switchRoleToAuto
+      summary: 体験のゲームで、人の立場をその週から自動プレイヤーに切り替える（SwitchRoleToAuto。session ストリーム。AC7.2.6・B18）
+      description: |
+        認可は進行役（みんなで体験の作成者）。戻らない参加者の立場を、現在の週から、部屋の `autoPolicy` の自動プレイヤーに任せる。切り替えは取り消さない。
+        体験でないゲームは 403（`app.unauthorized`）。すでに自動の役割は `session.role_is_auto`（422）。最後の人の立場は切り替えられない
+        （`session.last_human_role`、422。全員が自動になると誰も進められないため）。切り替えたあと、その立場への保存は `session.role_is_auto`。
+        当週の残りの人の入力がそろっていれば、同じ操作で週を確定する（自動確定）。切り替えた週は、出力（JSON の `autoSwitches`）に残る。
+      parameters:
+        - $ref: "#/components/parameters/SessionId"
+        - name: role
+          in: path
+          required: true
+          schema: { $ref: "#/components/schemas/Role" }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "200":
+          description: 切り替えた
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CommandResponse"
+        "400": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "413": { $ref: "#/components/responses/Problem" }
+        "422": { $ref: "#/components/responses/RuleProblem" }
+        "429": { $ref: "#/components/responses/Problem" }
+        "503": { $ref: "#/components/responses/Problem" }
+        "500": { $ref: "#/components/responses/Problem" }
   /games/{gameId}/lobby:
     get:
       tags: [ゲーム]
@@ -212,7 +327,7 @@ paths:
     get:
       tags: [ゲーム]
       operationId: getReview
-      summary: 終了後の振り返り（全役割の全週の結果。B4）
+      summary: 終了後の振り返り（全役割の全週の結果。B4。体験のゲームには体験の振り返りが付く。B20）
       description: |
         認可は進行役・参加者・観察者（B9。終了後は、他の役割の値を含む。学習の振り返りのため）。**ゲームが終了するまでは開示しない**（`game.not_ended`。409。AC4.2.2）。
         資格が無い・別のゲーム・存在しないゲームは、資格の失敗と同じ 403。需要は、小売店の `orders`（顧客からの注文）と同じ値。
@@ -455,7 +570,7 @@ paths:
         "404": { $ref: "#/components/responses/Problem" }
         "409": { $ref: "#/components/responses/ConflictProblem" }
         "413": { $ref: "#/components/responses/Problem" }
-        "422": { $ref: "#/components/responses/ValidationProblem" }
+        "422": { $ref: "#/components/responses/RuleProblem" }
         "429": { $ref: "#/components/responses/Problem" }
         "503": { $ref: "#/components/responses/Problem" }
         "500": { $ref: "#/components/responses/Problem" }
@@ -557,7 +672,7 @@ paths:
         "404": { $ref: "#/components/responses/Problem" }
         "409": { $ref: "#/components/responses/Problem" }
         "413": { $ref: "#/components/responses/Problem" }
-        "422": { $ref: "#/components/responses/ValidationProblem" }
+        "422": { $ref: "#/components/responses/RuleProblem" }
         "429": { $ref: "#/components/responses/Problem" }
         "503": { $ref: "#/components/responses/Problem" }
         "500": { $ref: "#/components/responses/Problem" }
@@ -621,7 +736,7 @@ paths:
         "404": { $ref: "#/components/responses/Problem" }
         "409": { $ref: "#/components/responses/ConflictProblem" }
         "413": { $ref: "#/components/responses/Problem" }
-        "422": { $ref: "#/components/responses/ValidationProblem" }
+        "422": { $ref: "#/components/responses/RuleProblem" }
         "429": { $ref: "#/components/responses/Problem" }
         "503": { $ref: "#/components/responses/Problem" }
         "500": { $ref: "#/components/responses/Problem" }
@@ -892,6 +1007,16 @@ components:
         application/problem+json:
           schema:
             $ref: "#/components/schemas/ValidationProblemBody"
+    RuleProblem:
+      description: |
+        入力検証の誤り（`validation.invalid_input`。項目ごとの `errors` を持つ）か、業務の規則の違反（体験の立場・自動の役割の規則など。
+        `game.role_not_playable_in_scenario`、`session.role_is_auto`、`session.last_human_role`、`session.scenario_requires_auto_commit`。`errors` を持たない）。
+      headers:
+        x-correlation-id: { $ref: "#/components/headers/CorrelationId" }
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/RuleProblemBody"
     ConflictProblem:
       description: 入力の競合・確定の根拠の変化・週の進行（409）。code に応じた詳細を、拡張メンバーで添える（`session.week_advanced`、`session.decision_conflict`、`session.decisions_changed`）。
       headers:
@@ -953,6 +1078,11 @@ components:
         - game.credential_not_revoked
         - game.not_ended
         - game.invitation_not_found
+        - game.role_not_playable_in_scenario
+        - game.no_human_role_in_experience
+        - session.role_is_auto
+        - session.last_human_role
+        - session.scenario_requires_auto_commit
         - validation.invalid_input
         - app.retry_exhausted
         - app.idempotency_key_reused
@@ -975,6 +1105,11 @@ components:
         detail: { type: string }
         code: { $ref: "#/components/schemas/ErrorCode" }
         correlationId: { type: string }
+    RuleProblemBody:
+      description: 入力検証の誤り（`ValidationProblemBody`）か、業務の規則の違反（`Problem`）。
+      anyOf:
+        - $ref: "#/components/schemas/ValidationProblemBody"
+        - $ref: "#/components/schemas/Problem"
     ValidationProblemBody:
       allOf:
         - $ref: "#/components/schemas/Problem"
@@ -1256,8 +1391,81 @@ components:
         commitMode: { $ref: "#/components/schemas/CommitMode" }
     SettingsKind:
       type: string
-      enum: [KIT, CUSTOM]
-      description: 設定の種別。キットの値と同じなら `KIT`、違えば `CUSTOM`（最終週と需要系列は、ASM-01 が確定するまで判定に含めない）。
+      enum: [KIT, CUSTOM, SCENARIO]
+      description: |
+        設定の種別。キットの値と同じなら `KIT`、違えば `CUSTOM`（最終週と需要系列は、ASM-01 が確定するまで判定に含めない）。
+        体験シナリオから作ったゲームは `SCENARIO`（B17。値はシナリオの定数で、`changedSettings` は空）。
+    ScenarioId:
+      type: string
+      enum: [LOVERS_BEER]
+      description: 体験シナリオ（B17）。`LOVERS_BEER` は「ラバーズ・ビール」（BR-20）。設定の種別が `SCENARIO` のときだけ付く。
+    AutoPlayerPolicy:
+      type: string
+      enum: [PASS_THROUGH, RESTORE_INVENTORY]
+      description: |
+        自動プレイヤーの方針（BR-19。B17）。`PASS_THROUGH`（中継。受注と同じ数を発注）、`RESTORE_INVENTORY`（在庫を戻す。
+        受注 + 0.5 ×（12 − 週初の在庫 + 週初の受注残）を四捨五入し、0〜1000 に収める。発注済みで未着の分は見ない）。
+    Perspective:
+      type: string
+      enum: [RETAILER, WHOLESALER, FACTORY]
+      description: 体験の立場（D12）。小売業者＝`RETAILER`、卸売業者＝`WHOLESALER`、ビール工場＝`FACTORY`。一次卸（`DISTRIBUTOR`）は選べない。
+    AutoRoles:
+      type: object
+      description: 自動プレイヤーが担う役割と方針（B17）。自動の役割が無いゲームでは空のオブジェクト。
+      additionalProperties: { $ref: "#/components/schemas/AutoPlayerPolicy" }
+    CreateExperienceRequest:
+      type: object
+      required: [autoPolicy]
+      description: "`mode` が `SOLO`（省略時）なら `perspective` が必須。`TOGETHER` では `perspective` を使わない。"
+      if:
+        required: [mode]
+        properties: { mode: { const: TOGETHER } }
+      then: {}
+      else:
+        required: [perspective]
+        properties: { perspective: { $ref: "#/components/schemas/Perspective" } }
+        not:
+          required: [disclosure]
+          properties: { disclosure: { $ref: "#/components/schemas/ExperienceDisclosure" } }
+      properties:
+        mode:
+          type: string
+          enum: [SOLO, TOGETHER]
+          description: 遊び方。一人で（`SOLO`。既定）か、みんなで体験する部屋を作る（`TOGETHER`。B18）。
+        perspective: { $ref: "#/components/schemas/Perspective" }
+        autoPolicy:
+          description: 一次卸以外の自動の役割の方針。一次卸は、この値にかかわらず `PASS_THROUGH`。
+          $ref: "#/components/schemas/AutoPlayerPolicy"
+        disclosure:
+          description: "`TOGETHER` だけ（`SOLO` で送ると 422）。観戦の公開範囲（B19）。省略時は `TEAM_TOTAL`。作成後は変えられない。"
+          $ref: "#/components/schemas/ExperienceDisclosure"
+        storyCues:
+          type: boolean
+          description: 物語の手がかり（US7.3。B21）を示すか。省略時は示す。作成後は変えられない。
+    ExperienceDisclosure:
+      type: string
+      enum: [TEAM_TOTAL, ALL_ROLES_LIVE]
+      description: |
+        みんなで体験の部屋の観戦の公開範囲（B19）。`TEAM_TOTAL` はチーム合計のみ（観察と同じ）、`ALL_ROLES_LIVE` は全立場を見せる
+        （観察者と進行役に、役割別の在庫・受注残・自分が出した発注と、その推移を見せる）。カスタム条件の `disclosurePolicy` では選べない。
+    CreateExperienceResponse:
+      description: 体験の作成の応答。`versions` に加え、ゲームの ID と、進行役の復帰コードを一度だけ示す。
+      allOf:
+        - $ref: "#/components/schemas/CommandResponse"
+        - type: object
+          required: [gameId, facilitatorRecoveryCode]
+          properties:
+            gameId: { type: string, format: uuid }
+            facilitatorRecoveryCode:
+              type: string
+              description: 進行役の復帰コード。作成のときに一度だけ示す。保存はダイジェストだけで、再表示しない。ログ・URL に含めない。
+            invitationCode:
+              type: string
+              description: "`TOGETHER` だけ。観戦用の招待コード（`joinAsObserver`）。作成のときに一度だけ示す。"
+            invitationExpiresAt:
+              type: string
+              format: date-time
+              description: "`TOGETHER` だけ。観戦用の招待の期限。"
     SettingsField:
       type: string
       enum:
@@ -1291,6 +1499,14 @@ components:
           type: integer
           minimum: 0
           maximum: 1000
+        note:
+          type:
+            - string
+            - "null"
+          description: |
+            判断メモ（AC7.3.4。B21）。体験のゲームだけ（それ以外で空でない文を送ると 422、項目は `note`）。
+            前後の空白を除いて 140 文字（コードポイント）以内。省略・null はメモを変えず、空の文はメモを消す。
+            終了までは本人にも返さず、終了後の振り返り（`ExperienceReview.notes`）でだけ見せる。イベントには入れない。
     CommitWeekRequest:
       type: object
       required: [requestedWeek, basis]
@@ -1428,8 +1644,8 @@ components:
       properties:
         policy:
           type: string
-          enum: [TEAM_TOTAL, NONE]
-          description: 公開範囲（ゲームの作成時に決める）。
+          enum: [TEAM_TOTAL, NONE, ALL_ROLES_LIVE]
+          description: 公開範囲（ゲームの作成時に決める）。`ALL_ROLES_LIVE` はみんなで体験の部屋だけ（B19）。
         hiddenReason:
           type: string
           enum: [DISCLOSURE_NONE]
@@ -1440,8 +1656,10 @@ components:
     Observation:
       type: object
       description: |
-        観察の内容（B9）。現在週・完了状況（入力済みの役割数）・チーム合計だけ。役割別の値・将来の需要・参加コード・入力者を含まない。
+        観察の内容（B9）。現在週・完了状況（入力済みの役割数）・チーム合計。将来の需要・参加コード・入力者を含まない。
         `sessionStatus`・`week`・`submittedRoleCount` は、ゲームの開始後だけ付く。
+        公開範囲が `ALL_ROLES_LIVE`（観戦。B19）のときだけ、`roles`・`history`・`submittedRoles` が付く。役割別の値は、在庫・受注残・
+        自分が出した発注だけで、受けた注文（小売店では消費者の需要そのもの）と入荷は、どの公開範囲でも含まない。
       required: [gameId, status, finalWeek, totals, versions]
       properties:
         gameId: { type: string, format: uuid }
@@ -1456,6 +1674,39 @@ components:
         submittedRoleCount: { type: integer, minimum: 0, maximum: 4 }
         totals: { $ref: "#/components/schemas/ObservationTotals" }
         versions: { $ref: "#/components/schemas/StreamVersions" }
+        roles:
+          type: array
+          description: "`ALL_ROLES_LIVE` だけ。役割ごとの現在の値（小売店・二次卸・一次卸・工場の順）。"
+          items: { $ref: "#/components/schemas/SpectateRole" }
+        history:
+          type: array
+          description: "`ALL_ROLES_LIVE` だけ。確定した週ごと・役割ごとの、自分が出した発注の推移（週の順、週の中は小売店から工場の順）。"
+          items: { $ref: "#/components/schemas/SpectateOrder" }
+        submittedRoles:
+          type: array
+          description: "`ALL_ROLES_LIVE` だけ。当週に入力済みの人の立場の名前（自動の役割を含まない。入力の値は含まない）。"
+          items: { $ref: "#/components/schemas/Role" }
+    SpectateRole:
+      type: object
+      description: 観戦の 1 役割の値（B19）。受けた注文と入荷は含まない。
+      required: [role, auto, inventory, backlog]
+      properties:
+        role: { $ref: "#/components/schemas/Role" }
+        auto: { type: boolean, description: 自動プレイヤーが受け持つ役割か。 }
+        inventory: { type: integer, minimum: 0, description: 現在の在庫。 }
+        backlog: { type: integer, minimum: 0, description: 現在の受注残。 }
+        lastOrder:
+          type: integer
+          minimum: 0
+          description: 最後に確定した週に、この役割が出した発注。確定した週がまだ無ければ付かない。
+    SpectateOrder:
+      type: object
+      description: 観戦の発注の推移の 1 点（B19）。
+      required: [week, role, order]
+      properties:
+        week: { type: integer, minimum: 1 }
+        role: { $ref: "#/components/schemas/Role" }
+        order: { type: integer, minimum: 0, description: この役割が、この週に出した発注。 }
     Review:
       type: object
       description: 終了後の振り返り（B4）。全役割の全週の結果を、週・役割の順に並べる。需要は、小売店の `orders` と同じ値。
@@ -1472,6 +1723,67 @@ components:
           type: array
           items: { $ref: "#/components/schemas/RoleWeekResult" }
         versions: { $ref: "#/components/schemas/StreamVersions" }
+        experience: { $ref: "#/components/schemas/ExperienceReview" }
+    ExperienceReview:
+      type: object
+      description: |
+        体験の振り返り（US7.5。B20）。体験シナリオのゲームの振り返りにだけ付く（キット準拠・カスタムには付かない）。
+        需要は小売店の受けた注文と同じ値。書籍の参考値は計算に使わず、並べるだけ（単位は書籍のまま。ASM-07）。
+      required: [scenario, demand, amplification, bookReferences, notes]
+      properties:
+        scenario: { $ref: "#/components/schemas/ScenarioId" }
+        demand:
+          type: array
+          description: 週の順の消費者需要（AC7.5.1）。
+          items: { $ref: "#/components/schemas/WeekDemand" }
+        amplification:
+          type: array
+          description: 役割ごとの増幅の倍率（AC7.5.2）。小売店・二次卸・一次卸・工場の順。
+          items: { $ref: "#/components/schemas/Amplification" }
+        bookReferences:
+          type: array
+          description: 書籍の参考値（AC7.5.3）。立場ごとに週の昇順。一次卸（物語に無い）は含まない。
+          items: { $ref: "#/components/schemas/BookReference" }
+        notes:
+          type: array
+          description: 判断メモ（AC7.5.4。B21）。週の順、同じ週は小売店・二次卸・一次卸・工場の順。記入者は含めない。無ければ空。
+          items: { $ref: "#/components/schemas/DecisionNote" }
+    DecisionNote:
+      type: object
+      required: [role, week, note]
+      properties:
+        role: { $ref: "#/components/schemas/Role" }
+        week: { type: integer, minimum: 1 }
+        note: { type: string, minLength: 1, description: 前後の空白を除いた、140 文字（コードポイント）以内の文。 }
+    StoryCueId:
+      type: string
+      enum: [RETAILER_WEEK_4, WHOLESALER_WEEK_6]
+      description: 物語の手がかりの識別子（B21）。小売店の第 4 週と、二次卸の第 6 週。
+    WeekDemand:
+      type: object
+      required: [week, quantity]
+      properties:
+        week: { type: integer, minimum: 1 }
+        quantity: { type: integer, minimum: 0 }
+    Amplification:
+      type: object
+      required: [role, maxOrder, ratio]
+      properties:
+        role: { $ref: "#/components/schemas/Role" }
+        maxOrder: { type: integer, minimum: 0, description: この役割の注文の最大値。 }
+        ratio:
+          type:
+            - number
+            - "null"
+          minimum: 0
+          description: 注文の最大値 ÷ 需要の最大値（小数第 1 位で四捨五入）。需要の最大値が 0 なら null。
+    BookReference:
+      type: object
+      required: [role, week, inventory]
+      properties:
+        role: { $ref: "#/components/schemas/Role" }
+        week: { type: integer, minimum: 1 }
+        inventory: { type: integer, description: 書籍の図から読み取った在庫（マイナスは受注残）。単位は書籍のまま。 }
     GameState:
       type: object
       description: 呼び出した人ごとの投影。進行役は `joinCode`・`finalWeek`、参加者は `participantId`・`role` を受け取る。
@@ -1493,6 +1805,8 @@ components:
           description: キットの値から変えた項目（`settingsKind` が `KIT` なら空）。進行役・参加者のどちらにも返す（値そのものは返さない）。
           items: { $ref: "#/components/schemas/SettingsField" }
         commitMode: { $ref: "#/components/schemas/CommitMode" }
+        scenario: { $ref: "#/components/schemas/ScenarioId" }
+        autoRoles: { $ref: "#/components/schemas/AutoRoles" }
         joinCode:
           type: string
           description: 進行役だけ。
@@ -1567,6 +1881,7 @@ components:
               description: キットの値から変えた項目（`kind` が `KIT` なら空）。
               items: { $ref: "#/components/schemas/SettingsField" }
             commitMode: { $ref: "#/components/schemas/CommitMode" }
+            scenario: { $ref: "#/components/schemas/ScenarioId" }
         records:
           type: array
           description: 1 週 × 1 役割ごとの記録（週の昇順、役割は上流から下流）。
@@ -1635,6 +1950,20 @@ components:
           type: integer
           description: 進行役だけ。
         roleStatus: { $ref: "#/components/schemas/RoleStatus" }
+        waitingRoles:
+          type: array
+          description: |
+            参加者だけ、体験のゲームだけ（AC7.2.3。B18）。当週の入力を待っている人の立場（自動の役割は含めない）。終了後は付けない。
+            立場の名前だけで、値は含めない。
+          items: { $ref: "#/components/schemas/Role" }
+        storyCue:
+          type: object
+          description: |
+            参加者だけ、体験のゲームだけ（AC7.3.1〜7.3.3。B21）。自分の立場の当週の物語の手がかり。無い週・作成時に切ったゲーム・終了後は付けない。
+            識別子だけで、文は画面の定数が持つ（数量を含まない）。
+          required: [id]
+          properties:
+            id: { $ref: "#/components/schemas/StoryCueId" }
         coHolders:
           type: array
           description: 参加者だけ（B6 の提案）。同じ役割の共同担当（自分を含む。入れ替えで外れた旧担当者は含めない）。他の役割の担当者は含めない。

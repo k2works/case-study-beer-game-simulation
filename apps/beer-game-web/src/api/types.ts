@@ -35,6 +35,20 @@ export type JoinResponse = Schemas['JoinResponse'];
 
 export type RecoverRequest = Schemas['RecoverRequest'];
 
+/** 体験の立場（小売業者・卸売業者・ビール工場。一次卸は常に自動の中継。B17）。 */
+export type Perspective = Schemas['Perspective'];
+
+/** ほかの立場（自動プレイヤー）の進め方。 */
+export type AutoPlayerPolicy = Schemas['AutoPlayerPolicy'];
+
+export type CreateExperienceRequest = Schemas['CreateExperienceRequest'];
+
+/** みんなで体験の部屋の観戦の公開範囲（B19）。チーム合計のみ（既定）か、全立場を見せる。 */
+export type ExperienceDisclosure = Schemas['ExperienceDisclosure'];
+
+/** 一人で体験の作成の応答。ゲームの ID と、進行役の復帰コード（一度だけ）を返す。体験者の資格は Set-Cookie。 */
+export type CreateExperienceResponse = Schemas['CreateExperienceResponse'];
+
 /** 復帰の応答。復帰したゲームの ID と、復帰した操作者の種別（進行役か参加者）、参加者の担当の役割。 */
 export type RecoverResponse = Schemas['RecoverResponse'];
 
@@ -141,6 +155,7 @@ export type RoleWeekResult = Schemas['RoleWeekResult'];
 export type SessionStatus = Schemas['SessionState']['status'];
 
 export type SessionState = Schemas['SessionState'];
+export type StoryCueId = Schemas['StoryCueId'];
 
 export type FieldError = NonNullable<Schemas['ValidationProblemBody']['errors']>[number];
 

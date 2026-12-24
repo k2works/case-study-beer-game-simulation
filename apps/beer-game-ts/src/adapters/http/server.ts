@@ -107,9 +107,9 @@ export interface ServerDependencies {
 }
 
 /**
- * @guidedTour walking-skeleton 30 HTTP の入口。Origin の検査、Cookie から資格の選択、zod による入力の検証、エラーの Problem JSON への変換を行う。**ルールは持たず**、ユースケースを呼ぶだけ。次は、ユースケース。
+ * @guidedTour walking-skeleton 30 入口 HTTP の入口。Origin の検査、Cookie から資格の選択、zod による入力の検証、エラーの Problem JSON への変換を行う。**ルールは持たず**、ユースケースを呼ぶだけ。次は、ユースケース。
  *
- * @landmark HTTP の入口。Origin の検査、資格の選択、入力の検証、エラーの変換を、ここでまとめて行う。ルールは持たない。
+ * @landmark architecture 副作用 HTTP の入口。Origin の検査、資格の選択、入力の検証、エラーの変換を、ここでまとめて行う。ルールは持たない。
  */
 export function buildServer(deps: ServerDependencies): FastifyInstance {
   const { app, config } = deps;

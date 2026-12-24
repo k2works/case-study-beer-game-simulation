@@ -186,6 +186,11 @@ export interface IdempotencyRepository {
   save(record: IdempotencyRecord): Promise<void>;
 }
 
+/**
+ * 事実の追記の約束。追記だけで、更新と削除は無い。
+ *
+ * @guidedTour event-sourcing 40 事実を残す 事実の追記の約束（ポート）。`append` だけで、更新も削除も無い。外側の実装（メモリ版・PostgreSQL 版）を差し替えられる。
+ */
 export interface EventLog {
   append(gameId: string, events: readonly object[]): Promise<void>;
 }
@@ -202,7 +207,7 @@ export interface Repositories {
 
 /** 1 回の操作のトランザクション境界。失敗したら、何も残さない
  *
- * @landmark トランザクション境界の契約。成功したら全部、失敗したら何も残らない。メモリ版と PostgreSQL 版の 2 つの実装が、同じ契約でテストされている。
+ * @landmark architecture 境界 トランザクション境界の契約。成功したら全部、失敗したら何も残らない。メモリ版と PostgreSQL 版の 2 つの実装が、同じ契約でテストされている。
  */
 export interface UnitOfWork {
   run<T>(work: (repos: Repositories) => Promise<T>): Promise<T>;

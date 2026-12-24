@@ -1,6 +1,6 @@
 # beer-game-ts
 
-ビールゲームシミュレーション v2 の実装です（`apps/beer-game` は参照用に残しています）。
+ビールゲームシミュレーション v2 の実装です（`apps/beer-game-ai-dlc-classic` は参照用に残しています）。
 
 - 計画: [リリース計画](../../docs/development/beer-game-ts/release_plan.md)、[Bolt 1 計画](../../docs/development/beer-game-ts/bolt_1_plan.md)
 - 設計: [設計ドキュメント](../../docs/design/beer-game-ts/index.md)
@@ -8,7 +8,7 @@
 
 ## コードの案内
 
-初めて読むときは、まず [サイトシーイング・マップ](../../docs/design/beer-game-ts/sightseeing-map.md)（見どころ 7 か所）で全体をつかみ、次に [ガイドツアー: ウォーキングスケルトン](../../docs/design/beer-game-ts/guided-tour-walking-skeleton.md) から。発注の保存から 1 週が確定するまでを、7 ステップでたどれます。地図は JSDoc の `@landmark <説明>`、ツアーは `@guidedTour <ツアー名> <順序> <説明>` から生成します（`npm run docs:tour`。コードとの一致は CI が検査します）。核心は [コアのハイライト](../../docs/design/beer-game-ts/generated/core-highlight.md)、言葉とイベントは [用語集](../../docs/design/beer-game-ts/generated/glossary.md)・[イベント一覧](../../docs/design/beer-game-ts/generated/events.md) にあります（`@core`・`@term` と共用体型から生成。`npm run docs:living`。設計書の表との不一致は CI が検査します）。
+初めて読むときは、まず [サイトシーイング・マップ（アーキテクチャ）](../../docs/design/beer-game-ts/generated/architecture-sightseeing-map.md)（見どころ 7 か所。[DDD の地図](../../docs/design/beer-game-ts/generated/ddd-sightseeing-map.md)もあります）で全体をつかみ、次に [ガイドツアー: ウォーキングスケルトン](../../docs/design/beer-game-ts/generated/walking-skeleton-tour.md) から。発注の保存から 1 週が確定するまでを、7 ステップでたどれます。続けて [CQRS](../../docs/design/beer-game-ts/generated/cqrs-tour.md)・[イベントソーシング（監査の記録としての事実）](../../docs/design/beer-game-ts/generated/event-sourcing-tour.md) のツアーで、書き込みと読み取りの分かれ方を見られます。地図は JSDoc の `@landmark <地図名> <区分> <説明>`、ツアーは `@guidedTour <ツアー名> <順序> <区分> <説明>` から生成します（`npm run docs:tour`。コードとの一致は CI が検査します）。核心は [コアのハイライト](../../docs/design/beer-game-ts/generated/core-highlight.md)、言葉とイベントは [用語集](../../docs/design/beer-game-ts/generated/glossary.md)・[イベント一覧](../../docs/design/beer-game-ts/generated/events.md) にあります（`@core`・`@term` と共用体型から生成。`npm run docs:living`。設計書の表との不一致は CI が検査します）。
 
 ## 構成
 

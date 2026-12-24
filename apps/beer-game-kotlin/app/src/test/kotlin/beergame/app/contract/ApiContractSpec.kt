@@ -4,6 +4,7 @@ import beergame.app.World
 import beergame.app.array
 import beergame.app.body
 import beergame.app.credential
+import beergame.app.obj
 import beergame.app.str
 import beergame.app.withWorld
 import beergame.application.Ports
@@ -17,6 +18,7 @@ import io.kotest.matchers.string.shouldContain
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.server.testing.ApplicationTestBuilder
+import kotlinx.serialization.json.jsonPrimitive
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.atomic.AtomicBoolean
@@ -30,6 +32,10 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 private val PROBES = setOf("getHealth", "getReady")
 
+private const val EXPERIENCE_FINAL_WEEK = 24
+private const val CUE_WEEK = 4
+private const val NOTE_MAX_LENGTH = 140
+private const val ROLE_COUNT = 4
 private const val UNKNOWN_PARTICIPANT = "00000000-0000-0000-0000-000000000009"
 
 internal fun findSpecFile(): Path =
@@ -257,6 +263,92 @@ private suspend fun ContractClient.observerPhase() {
     expect(200, get(observation, observer))
 }
 
+/** 一人で体験の経路（B17）: 作成の成功と失敗、体験者と進行役（復帰で得る）の状態の参照。 */
+private suspend fun ContractClient.experiencePhase() {
+    expect(400, post("/experiences", "{ここは JSON ではない"))
+    expect(422, post("/experiences", """{"perspective":"DISTRIBUTOR","autoPolicy":"PASS_THROUGH"}"""))
+    val created = expect(201, post("/experiences", EXPERIENCE))
+    val body = created.body()
+    val gameId = body.str("gameId")
+    val player = checkNotNull(created.credential()) { "体験者の資格が発行されていない" }
+    val state = expect(200, get("/games/$gameId/state", player)).body()
+    state.str("settingsKind") shouldBe "SCENARIO"
+    state.str("scenario") shouldBe "LOVERS_BEER"
+    expect(200, get("/sessions/$gameId/state", player))
+    val facilitator = expect(200, recover(gameId, code = body.str("facilitatorRecoveryCode"))).credential()
+    expect(200, get("/sessions/$gameId/state", facilitator))
+    experienceReviewPhase(gameId, player)
+    togetherPhase()
+}
+
+/**
+ * B20 の体験の振り返り: 終了前は 409。最終週まで進めると、振り返りに体験の情報が付き、仕様に適合する。
+ * B21: 長すぎる判断メモは 422（項目 `note`）。第 4 週の状態に小売店の手がかりが付き、第 1 週のメモが振り返りに出る。
+ */
+private suspend fun ContractClient.experienceReviewPhase(
+    gameId: String,
+    player: String?,
+) {
+    expect(409, get("/games/$gameId/review", player))
+    val tooLong = "考".repeat(NOTE_MAX_LENGTH + 1)
+    expect(422, put("/sessions/$gameId/decisions", """{"week":1,"quantity":8,"note":"$tooLong"}""", player))
+    (1..EXPERIENCE_FINAL_WEEK).forEach { week ->
+        if (week == CUE_WEEK) {
+            expect(200, get("/sessions/$gameId/state", player)).body().obj("storyCue").str("id") shouldBe
+                "RETAILER_WEEK_4"
+        }
+        val note = if (week == 1) ""","note":"最初の判断"""" else ""
+        expect(200, put("/sessions/$gameId/decisions", """{"week":$week,"quantity":8$note}""", player))
+    }
+    val review = expect(200, get("/games/$gameId/review", player)).body()
+    val experience = review.obj("experience")
+    experience.array("demand").size shouldBe EXPERIENCE_FINAL_WEEK
+    experience.array("amplification").size shouldBe ROLE_COUNT
+    experience.array("notes").size shouldBe 1
+}
+
+/** B18 のみんなで体験: 部屋の作成、立場の選択（一次卸は選べない）、開始、自動への切り替え（最後の人の立場は切り替えられない）。 */
+private suspend fun ContractClient.togetherPhase() {
+    expect(422, post("/experiences", """{"mode":"ALONE","autoPolicy":"PASS_THROUGH"}"""))
+    val waiting = room(chooseRoles = false)
+    val retailer = waiting.players.getValue("RETAILER")
+    expect(422, put("/games/${waiting.id}/my-role", """{"role":"DISTRIBUTOR"}""", retailer))
+    expect(403, put("/games/${waiting.id}/my-role", """{"role":"RETAILER"}""", waiting.facilitator))
+    expect(200, put("/games/${waiting.id}/my-role", """{"role":"RETAILER"}""", retailer))
+    val created = expect(201, post("/experiences", TOGETHER_EXPERIENCE)).body()
+    created.str("invitationCode").isNotBlank() shouldBe true
+    val running = room(start = true)
+    val auto = "/sessions/${running.id}/roles"
+    expect(403, post("$auto/WHOLESALER/auto", cookie = running.players.getValue("RETAILER")))
+    expect(422, post("$auto/DISTRIBUTOR/auto", cookie = running.facilitator))
+    expect(200, post("$auto/WHOLESALER/auto", cookie = running.facilitator))
+    expect(422, post("$auto/RETAILER/auto", cookie = running.facilitator))
+    val state = expect(200, get("/sessions/${running.id}/state", running.players.getValue("RETAILER"))).body()
+    state.array("waitingRoles").map { it.jsonPrimitive.content } shouldBe listOf("RETAILER")
+    spectatePhase()
+}
+
+/** B19 の観戦: 全立場を見せる部屋の観察に、役割別の値・推移・入力済みの立場が付き、仕様に適合する。参加者は開けない。 */
+private suspend fun ContractClient.spectatePhase() {
+    expect(422, post("/experiences", SOLO_WITH_DISCLOSURE))
+    val live = room(start = true, body = LIVE_EXPERIENCE)
+    val observation = "/games/${live.id}/observation"
+    val observe = """{"invitationCode":"${live.invitationCode}","displayName":"観戦"}"""
+    val joined = expect(200, post("/participations/observe", observe))
+    val spectator = checkNotNull(joined.credential()) { "観戦者の資格が発行されていない" }
+    val retailer = live.players.getValue("RETAILER")
+    val wholesaler = live.players.getValue("WHOLESALER")
+    expect(200, put("/sessions/${live.id}/decisions", """{"week":1,"quantity":6}""", retailer))
+    expect(200, get(observation, spectator)).body().array("submittedRoles").size shouldBe 1
+    expect(200, put("/sessions/${live.id}/decisions", """{"week":1,"quantity":7}""", wholesaler))
+    val shown = expect(200, get(observation, spectator)).body()
+    shown.array("roles").size shouldBe ROLES.size
+    shown.array("history").size shouldBe ROLES.size
+    expect(200, get(observation, live.facilitator))
+    expect(403, get(observation, retailer))
+    expect(403, put("/sessions/${live.id}/decisions", """{"week":2,"quantity":5}""", spectator))
+}
+
 private const val FINAL_WEEK = 3
 
 /** 確定の根拠にした入力が、確定の前に変わった（409）。古い版の保存は、B1 でどう返っても、仕様の宣言に収まること。 */
@@ -365,6 +457,7 @@ class ApiContractSpec :
                 c.reviewPhase()
                 c.observerPhase()
                 c.continuationPhase()
+                c.experiencePhase()
                 // 経路・メソッドの違い（仕様に無い経路は、request.* の problem+json）と、運用の確認
                 c.expect(404, get("/no-such-route"))
                 c.expect(405, Call(HttpMethod.Delete, "/games"))
@@ -445,6 +538,9 @@ class ApiContractSpec :
                         val subject = subjectBody(game.players.getValue("RETAILER").participantId)
                         c.expect(200, post("/games/${game.id}/credentials/revoke", subject, game.facilitator))
                     }
+                // 体験の部屋: 立場を選んでいない参加者の選択と、開始済みの部屋の自動への切り替え
+                val waitingRoom = c.room(chooseRoles = false)
+                val runningRoom = c.room(start = true)
                 broken.set(true)
                 val needsState =
                     setOf(
@@ -455,7 +551,14 @@ class ApiContractSpec :
                         "setCommitMode",
                         "submitProxyDecision",
                         "reissueCredential",
+                        "chooseRole",
+                        "switchRoleToAuto",
                     )
+                val roomRequests =
+                    roomRequests(waitingRoom.id, waitingRoom.facilitator, waitingRoom.players.getValue("RETAILER"))
+                        .filter { it.operationId == "chooseRole" } +
+                        roomRequests(runningRoom.id, runningRoom.facilitator, runningRoom.players.getValue("RETAILER"))
+                            .filter { it.operationId == "switchRoleToAuto" }
                 val requests =
                     operationRequests(prepared).filter { it.operationId !in needsState } +
                         operationRequests(started).filter {
@@ -464,7 +567,8 @@ class ApiContractSpec :
                         } +
                         operationRequests(decided).filter { it.operationId == "commitWeek" } +
                         operationRequests(paused).filter { it.operationId == "resumeSession" } +
-                        operationRequests(revoked).filter { it.operationId == "reissueCredential" }
+                        operationRequests(revoked).filter { it.operationId == "reissueCredential" } +
+                        roomRequests
 
                 c.violationsOf(requests.filter { it.method != HttpMethod.Get }, 503).shouldBeEmpty()
             }

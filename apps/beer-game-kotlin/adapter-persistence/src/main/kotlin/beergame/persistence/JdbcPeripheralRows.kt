@@ -23,6 +23,7 @@ internal object JdbcPeripheralRows {
             is PeripheralWrite.RevokeSubject -> revokeSubject(tx, write)
             is PeripheralWrite.SaveObserverName -> insertObserverName(tx, write)
             is PeripheralWrite.RevokeInvitationRow -> revokeInvitation(tx, write)
+            is PeripheralWrite.SaveDecisionNote -> JdbcDecisionNotes.save(tx, write)
         }
     }
 
