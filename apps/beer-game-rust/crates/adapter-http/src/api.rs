@@ -1114,6 +1114,8 @@ async fn conflict_problem<B: Backend>(
     problem
 }
 
+/// 意思決定の保存の入口（コマンド）。
+/// @tour cqrs 10 コマンド側 | コマンドの入口。HTTP の要求を、入力を検証したコマンドに変え、状態ではなく版だけを返す。認証と冪等のキーを添えて、共通の実行手順へ渡す
 async fn decide<B: Backend>(
     State(backend): State<Arc<B>>,
     Path(session): Path<String>,
@@ -1336,6 +1338,7 @@ async fn game_state<B: Backend>(
         .unwrap_or_else(|problem: Box<Problem>| problem_response(&problem, &correlation))
 }
 
+/// @tour cqrs 70 問い合わせ側 | 問い合わせの入口。コマンドとは別の経路で、認証して投影を読み、イベントを再生しない。呼び出した人ごとに見せる範囲を絞って返す
 /// @tour walking-skeleton 70 プレイ | 画面が、いまの週・自分の役割の状態・入力の状況を読む。投影の行から、呼び出した人ごとの規則で見せる範囲を絞り、他の役割の値は返さない（問い合わせ側。書き込みの後続ではない） | API: `GET /api/v1/sessions/{session_id}/state`
 async fn session_state<B: Backend>(
     State(backend): State<Arc<B>>,

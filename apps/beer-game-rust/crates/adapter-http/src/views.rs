@@ -105,6 +105,7 @@ pub(crate) enum Viewer {
 }
 
 /// 進行の状態。進行役には全役割の状況と結果、参加者には自分の役割の状況だけ。
+/// @tour cqrs 90 問い合わせ側 | 読んだ行に、呼び出した人ごとの開示の規則を掛けて応答の形にする。他の役割の値は返さない
 pub(crate) fn session_view(s: &SessionSnapshot, viewer: &Viewer) -> Value {
     let mut view = Map::new();
     view.insert("sessionId".to_owned(), json!(uuid_text(s.game_id.get())));

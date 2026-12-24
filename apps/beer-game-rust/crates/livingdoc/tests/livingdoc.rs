@@ -42,7 +42,9 @@ fn adr_002__generates_the_expected_documents() {
         [
             "architecture-sightseeing-map.md",
             "core-highlight.md",
+            "cqrs-tour.md",
             "ddd-sightseeing-map.md",
+            "event-sourcing-tour.md",
             "events.md",
             "glossary.md",
             "walking-skeleton-tour.md",
@@ -160,6 +162,8 @@ pub enum SessionEvent {
     Started,
 }
 /// @tour walking-skeleton 10 準備 | 入口 | 発行するイベント: EV-G01
+/// @tour cqrs 10 コマンド側 | 入口
+/// @tour event-sourcing 10 事実を決める | 入口
 pub fn create() {}
 /// @landmark ddd 戦略的設計 | 見どころ
 pub fn a() {}
@@ -193,7 +197,7 @@ fn rendered_error(source: &str) -> String {
 #[test]
 fn adr_002__the_base_fixture_renders() {
     let documents = render(BASE).expect("生成できる");
-    assert_eq!(documents.len(), 6);
+    assert_eq!(documents.len(), 8);
 }
 
 /// LD-7: @event の無いイベントは、誤りにする（注釈の付け忘れ）。
@@ -307,6 +311,8 @@ fn adr_002__locations_are_links_to_the_source() {
     for name in [
         "core-highlight.md",
         "walking-skeleton-tour.md",
+        "cqrs-tour.md",
+        "event-sourcing-tour.md",
         "ddd-sightseeing-map.md",
         "architecture-sightseeing-map.md",
     ] {

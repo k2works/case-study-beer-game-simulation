@@ -145,6 +145,7 @@ impl<E: Env + Send + Sync + 'static> Backend for PgBackend<E> {
         }))
     }
 
+    /// @tour cqrs 80 問い合わせ側 | 投影の表を読み取りで読む。行と同じ時点の版を返し、イベントは再生しない。書き込みのモデルとは別の形（問い合わせ向け）で持つ
     async fn session_snapshot(
         &self,
         game_id: GameId,
