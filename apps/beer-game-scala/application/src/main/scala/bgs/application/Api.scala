@@ -426,6 +426,7 @@ object Api:
     )
 
   /** ゲームの作成（匿名）。設定の誤りは、項目ごとにすべて集めて返す（AC1.1.2）。 */
+  // @tour walking-skeleton 10 準備 | 進行役がゲームを作成する。設定を検証し、参加コードと進行役の資格を発行する。ここから、参加と割り当てを受け付ける準備中が始まる
   def createGame(env: Env)(input: CreateGameInput): IO[Either[AppFailure, Created]] =
     for
       now <- env.gen.now
@@ -513,6 +514,7 @@ object Api:
       }
 
   /** 参加コードで参加する。コードが無効（不明・形式不正）なら、区別せず `game.invitation_invalid`（AC1.2.2）。 */
+  // @tour walking-skeleton 20 準備 | 参加者が、参加コードと表示名で参加する。アカウントは作らず、復帰資格を発行する。表示名はイベントに入れず、周辺ストアにだけ書く
   def joinGame(
       env: Env
   )(joinCodeRaw: String, displayNameRaw: String): IO[Either[AppFailure, Joined]] =
@@ -563,6 +565,7 @@ object Api:
         }
     yield result
 
+  // @tour walking-skeleton 30 準備 | 進行役が、参加者に役割を割り当てる。4 役割のそれぞれに 1 人以上が要る。別の役割にいる人を選ぶと、付け替えになる
   def assignRole(env: Env)(
       caller: Caller,
       gameId: GameId,
@@ -576,12 +579,15 @@ object Api:
       )(old => env.peripheral.revokeSubject(gameId, CredentialSubject.Participant(old)))
     }
 
+  // @tour walking-skeleton 40 準備 | 進行役がゲームを開始する。各役割に参加者がそろっていれば、game と session の両ストリームへ追記し、第 1 週が始まる
   def startGame(env: Env)(caller: Caller, gameId: GameId): IO[Either[AppFailure, Versions]] =
     withActor(env)(caller, gameId) { (actor, now) =>
       Application.startGame(env.ports)(gameId, StartGame(actor, now))
     }
 
   /** 当週の数量を保存する。入力する役割は資格から決まる（本文に役割を持たない）。 */
+  // @tour walking-skeleton 50 プレイ | 参加者が、自分の役割の当週の数量（発注、工場は生産要請）を保存する。意思決定の版が一致しなければ、競合として知らせる
+  // @tour cqrs 20 コマンド側 | ユースケース。呼び出した人の資格から役割を決め、ドメインの規則（decide）を呼び、決まった事実を追記する。規則そのものは持たない
   def saveDecision(env: Env)(
       caller: Caller,
       gameId: GameId,
@@ -612,6 +618,7 @@ object Api:
             }
           case _ => IO.pure(Left(AppFailure.Unauthorized))
 
+  // @tour walking-skeleton 60 プレイ | 進行役が、4 役割の入力が揃った週を確定する。週の計算の結果と次週の状態を、事実として一度だけ固定する
   def commitWeek(env: Env)(
       caller: Caller,
       gameId: GameId,
@@ -1163,6 +1170,8 @@ object Api:
     )
 
   /** セッションの状態。参加者は自分の役割だけ、進行役は全役割と確定した週の結果。 */
+  // @tour walking-skeleton 70 プレイ | 進行役と参加者が、状態を表示する。確定した週の状況と、各役割の結果を、呼び出した人に許された範囲だけ返す
+  // @tour cqrs 50 問い合わせ側 | 状態の表示。呼び出した人ごとに見せる範囲を絞って返す（参加者は自分の役割だけ）。何も追記せず、書き込みの後続でもない
   def sessionStateView(
       env: Env
   )(

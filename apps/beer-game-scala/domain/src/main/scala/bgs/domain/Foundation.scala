@@ -38,6 +38,7 @@ final case class Replayed[S](state: S, invalid: List[InvalidTransition])
 
 object Replay:
 
+  // @tour event-sourcing 60 状態を取り戻す | 事実の列を最初から再生して、いまの状態を作る。decide が作らない列（不正な遷移）は、状態を変えずに数えて返す
   def session(events: List[SessionEvent]): Replayed[SessionState] =
     events.foldLeft(Replayed[SessionState](SessionState.NotStarted, Nil)) { (acc, event) =>
       val next = SessionEvents.apply(acc.state, event)

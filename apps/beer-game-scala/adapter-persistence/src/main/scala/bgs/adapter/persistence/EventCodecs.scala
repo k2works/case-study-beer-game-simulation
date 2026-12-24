@@ -8,6 +8,7 @@ import java.util.UUID
 
 /** イベントの JSON 化。値オブジェクトは、復元時に検証する（不正な値は読み込めない）。 個人情報と秘密は入れない（表示名・資格の値はイベントに無い。NF-S14）。
   */
+// @tour event-sourcing 50 事実を残す | 事実と JSON の相互変換。値オブジェクトは復元時に検証し、不正な値は読み込めない。保存の形はアップキャストで世代をそろえる
 object EventCodecs:
 
   private def validated[A, B](decoder: Decoder[A])(f: A => Either[ValidationError, B]): Decoder[B] =

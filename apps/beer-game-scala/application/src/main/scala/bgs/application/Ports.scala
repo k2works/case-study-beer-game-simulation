@@ -43,6 +43,7 @@ final case class StreamRead[E](
 /** 1 本のイベントのストリーム（`game` または `session`）。実装は adapter-persistence。 `append` は、期待する版（読んだ時点の版）が現在の版と違えば
   * `Left(ConcurrencyConflict)` を返す（楽観的並行制御）。
   */
+// @landmark architecture 境界 | イベントストアの約束。読む関数と、期待する版つきで追記する関数の束。同じ版への同時の追記は競合として返す（楽観的並行制御）
 final case class EventStore[E](
     read: GameId => ConnectionIO[StreamRead[E]],
     append: (GameId, StreamVersion, List[E], Instant) => ConnectionIO[

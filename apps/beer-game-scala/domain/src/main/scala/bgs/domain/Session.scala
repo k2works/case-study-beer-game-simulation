@@ -12,6 +12,7 @@ import java.time.Instant
 val SaveLimitPerRoleWeek: Long = 9L
 
 /** 意思決定の版。役割ごと・週ごとに 0 から始まり、保存のたびに 1 増える（ストリームの版とは別）。 */
+// @term 意思決定の版 | 役割ごと・週ごとの入力の版。保存のたびに 1 増え、古い画面からの保存や確定を拒否する根拠になる（ストリームの版とは別） | ドメインモデル D10
 opaque type DecisionVersion = Long
 
 object DecisionVersion:
@@ -83,6 +84,8 @@ final case class SessionData(
       decisionVersions = RoleMap.all(DecisionVersion.Zero)
     )
 
+// @core 進行（プレイ） | 進行の状態（未開始・進行中・終了）。session ストリームのイベントを畳み込んだ結果で、4 役割の入力を揃えて週を一度だけ確定する整合性の土台
+// @landmark ddd 戦術的設計 | 集約の状態。状態を保存せず、事実（イベント）の畳み込みで取り戻す。進行中の週・入力・停止の有無がここにある
 enum SessionState:
   case NotStarted
   case Active(data: SessionData, version: StreamVersion)
@@ -115,6 +118,7 @@ object SessionCommand:
   final case class ResumeSession(actor: Actor, at: Instant) extends SessionCommand
 
   /** 進行役の代理入力（AC3.1.2）。意思決定の版は要求しない。本文の週で、古い画面からの入力を区別する。 */
+  // @term 代理入力 | 不在の参加者に代わって、進行役が役割の発注量を入力すること。値・操作者・役割・時刻を履歴に残し、一時停止中も受け付ける（確定はしない） | AC3.1.2、FR-15
   final case class SubmitProxyDecision(
       actor: Actor,
       at: Instant,
@@ -141,7 +145,10 @@ object SessionCommand:
       basis: RoleMap[DecisionVersion]
   ) extends SessionCommand
 
+// @tour event-sourcing 20 事実を決める | 事実（イベント）の型。状態ではなく、起きたことだけを残す。`name` が保存時の種別になり、再生はこの列から状態を取り戻す
+// @landmark ddd 戦術的設計 | ドメインイベント。起きた事実を過去形で表す。規則を持たず、決めた結果だけを運ぶ
 enum SessionEvent:
+  // @event EV-S01 | StartGame と同じ追記。設定と役割の割り当ての写しを運び、session が始まる
   /** 設定と役割の割り当ての写しを運ぶ。以後 session は game を読まない（D4）。[[gameId]] は session の識別子でもある。 */
   case SessionStarted(
       gameId: GameId,
@@ -151,6 +158,7 @@ enum SessionEvent:
       commitMode: CommitMode
   )
 
+  // @event EV-S05 | SaveDecision。進行中の週に、役割の発注量を保存する（進行役の代理入力も同じイベント。入力した人は editor で区別する）
   case DecisionSaved(
       week: Week,
       role: Role,
@@ -160,6 +168,7 @@ enum SessionEvent:
       submittedRoleCount: Int
   )
 
+  // @event EV-S08 | CommitWeek。4 役割の入力がそろった週を確定する（手動と自動の確定を含む）。結果と次週の状態を事実として一度だけ残す
   /** 1 週の事実のすべて。結果と次週の状態を含み、evolve はそれを採用するだけ（D5）。 */
   case WeekCommitted(
       week: Week,
@@ -170,14 +179,20 @@ enum SessionEvent:
       contributors: Int
   )
 
+  // @event EV-S04 | 最終週の WeekCommitted と同じ追記で、session が終わる（終了の理由を持つ）
   case SessionEnded(reason: EndReason)
 
+  // @event EV-S02 | PauseSession。進行役が進行を止める（入力の保存と週の確定を受け付けなくなる）
   case SessionPaused
+
+  // @event EV-S03 | ResumeSession。進行役が進行を再開する
   case SessionResumed
 
+  // @event EV-S10 | SetCommitMode。進行役が、確定方式（手動・自動）を変える。停止中も受け付ける
   /** 確定方式の変更（AC2.4.5）。 */
   case CommitModeChanged(mode: CommitMode)
 
+  // @event EV-S09 | 開始後の役割の入れ替え（AssignRole の開始後）。役割ごとの担当者の全体を置き換える | RoleHolderReplaced
   /** 開始後の役割の入れ替え。役割ごとの担当者の全体を置き換える（D4: session は開始時の写しを持つ）。 */
   case AssignmentsReplaced(assignments: RoleMap[Set[ParticipantId]])
 
@@ -394,6 +409,11 @@ object Session:
     yield weekCommitEvents(data, decisions, CommitKind.Manual)
 
   /** 入力の保存と確定の規則は、ここに集まる。`simulateWeek`（純粋）は確定のときだけ呼び、結果と次週の状態を事実として固定する。 */
+  // @core 進行（プレイ） | 進行の規則のすべてが集まる場所。入力の保存・代理入力・停止と再開・手動と自動の確定の可否を決め、事実（イベント）だけを返す
+  // @landmark architecture 核 | コマンドから事実を決める純粋関数。副作用を持たず、同じ入力から同じ結果を返すので、試験が速い
+  // @landmark ddd 戦術的設計 | 集約の規則。状態とコマンドから、事実の列か業務の失敗を返す（decide）。永続化も時刻も知らない
+  // @tour cqrs 30 コマンド側 | 規則の判断。現在の状態とコマンドから、事実（イベント）か業務の失敗を決める。ここは問い合わせを知らない
+  // @tour event-sourcing 10 事実を決める | 状態とコマンドから、起きた事実（イベント）を決める。状態は更新せず、事実だけを返す
   def handle(
       state: SessionState,
       command: SessionCommand
@@ -419,6 +439,8 @@ object SessionEvents:
   /** イベントを状態へ畳み込む。全域（例外を投げない）。`WeekCommitted` の `nextStates` はそのまま採用し、 `simulateWeek`
     * を呼ばない（D5）。decide が作らない列は、状態を変えずに返す（版も増えない。検知は [[Replay.session]]）。
     */
+  // @core 進行（プレイ） | 事実（イベント）を状態へ畳み込む。規則を持たず、確定済みの結果を採用するだけなので、あとから再生しても同じ状態に戻る（イベントソーシングの土台）
+  // @tour event-sourcing 70 状態を取り戻す | 事実を 1 つずつ状態へ適用する（evolve）。規則は持たず、確定済みの結果をそのまま採用する
   def apply(state: SessionState, event: SessionEvent): SessionState = event match
     case SessionEvent.SessionStarted(gameId, settings, assignments, initialStates, commitMode) =>
       state match

@@ -4,6 +4,7 @@ import cats.data.ValidatedNec
 import cats.syntax.all.*
 
 /** 待ち行列。まだ届かない品物（または注文）を、届く順に並べる。長さは `遅延 - 1`（キットの 2 週遅延なら 1 段）。 */
+// @core シミュレーション計算 | 遅延の表現。注文と出荷が遅れて届くことが、変動の増幅（ブルウィップ効果）の原因で、教材が見せたい現象そのもの。長さは遅延 - 1
 final case class Pipeline(weeks: List[Units]):
 
   /** 末尾に [inflow]（今週流し始めた分）を加え、先頭（次週に届く分）を取り出す。長さは変わらない。 */
@@ -153,6 +154,9 @@ private def nextCustomerDemand(settings: SimulationSettings, week: Week): Units 
   * 受注と入荷は [states] が持つ。出荷は遅延（待ち行列の長さ）だけ遅れて下流の入荷になり、
   * 発注は同じだけ遅れて上流の受注になる。工場の生産要請は、自分の待ち行列を通って工場の入荷になる。 次週の状態には、次週の入荷と受注（小売店は次週の顧客需要）まで含める。
   */
+// @core シミュレーション計算 | 1 週の計算の入口。JSD 改訂版キットの 12 ステップと遅延を忠実に再現する。副作用が無く、同じ入力から同じ結果を返すので、golden テストと性質テストで守る
+// @landmark architecture 核 | 週次計算の純粋関数。4 役割の状態と発注量から、結果と次週の状態を返す。時刻・乱数・永続化を知らない
+// @landmark ddd 戦略的設計 | 中核の識別。設計書の境界付けられたコンテキストの分類で「中核」とされた計算に力を注ぎ、周辺は薄く保つ
 def simulateWeek(
     settings: SimulationSettings,
     week: Week,

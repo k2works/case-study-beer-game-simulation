@@ -11,6 +11,7 @@ import java.time.Instant
  */
 
 /** 確定方式。手動（進行役が確定する）か、自動（4 役割の入力がそろったら、同じ追記で確定する。B7）。 */
+// @term 確定方式 | 週の確定を、進行役が手で行う（手動）か、4 役割の入力がそろったら同じ追記で行う（自動）かの設定 | AC2.4.5
 enum CommitMode:
   case Manual, Auto
 
@@ -144,6 +145,7 @@ object GameSettings:
     }
 
 /** 資格の持ち主。進行役はゲームごとに 1 つ、参加者は参加ごとに 1 つ。 */
+// @term 資格の主体 | 資格を持つ人。進行役（ゲーム単位）、参加者、観察者。資格の失効・再発行・復帰は、主体ごとに行う | ドメインモデル 資格、AC3.2.5
 enum CredentialSubject:
   case Facilitator(gameId: GameId)
   case Participant(id: ParticipantId)
@@ -230,6 +232,7 @@ object GameCommand:
       extends GameCommand
 
   /** 進行役が、漏れた参加者の資格を失効させる（準備中・開始後の両方）。 */
+  // @term 資格の失効 | 進行役が、漏れた参加者の資格を使えなくすること。失効した資格での要求は、以前に成功したものの再送でも拒否する | AC3.2.5、ADR-004
   final case class RevokeCredential(actor: Actor, at: Instant, participantId: ParticipantId)
       extends GameCommand
 
@@ -254,6 +257,7 @@ object GameCommand:
   ) extends GameCommand
 
   /** 失効した資格を再発行する（新しい有効期限）。失効していなければ拒否する。 */
+  // @term 資格の再発行 | 失効した参加者の資格に代わる、新しい復帰資格を進行役が発行すること。値は発行時の応答だけが運び、再表示しない | AC3.2.5、ADR-015
   final case class ReissueCredential(
       actor: Actor,
       at: Instant,
@@ -262,6 +266,7 @@ object GameCommand:
   ) extends GameCommand
 
 enum GameEvent:
+  // @event EV-G01 | CreateGame。ストリームが空。進行役の資格を発行する
   /** CreateGame。ストリームが空。 */
   case GameCreated(
       gameId: GameId,
@@ -271,30 +276,39 @@ enum GameEvent:
       facilitatorCredentialExpiresAt: Instant
   )
 
+  // @event EV-G02 | JoinGame。準備中。参加コードで、新しい参加者として加わる
   /** JoinGame。準備中。 */
   case ParticipantJoined(participantId: ParticipantId, credentialExpiresAt: Instant)
 
+  // @event EV-G03 | AssignRole。進行役、役割が変わる（準備中の割り当てと付け替えの先）
   /** AssignRole。進行役、役割が変わる。 */
   case RoleAssigned(participantId: ParticipantId, role: Role)
 
+  // @event EV-G04 | AssignRole による付け替え（解除の側）。単独の解除のコマンドは無い
   /** AssignRole による付け替え（解除の側）。 */
   case RoleUnassigned(participantId: ParticipantId, role: Role)
 
+  // @event EV-G11 | StartGame。進行役、準備中、各役割に 1 人以上。session ストリームの SessionStarted と同じ追記で残る
   /** StartGame。進行役、準備中、各役割に 1 人以上。 */
   case GameStarted(gameId: GameId)
 
+  // @event EV-G05 | InviteObserver。進行役が、観察者を招く招待を発行する
   /** InviteObserver。 */
   case ObserverInvited(invitationId: InvitationId, expiresAt: Instant)
 
+  // @event EV-G06 | RevokeObserverInvitation。進行役が、失効していない招待を失効させる | ObserverInvitationRevoked
   /** RevokeObserverInvitation。 */
   case InvitationRevoked(invitationId: InvitationId)
 
+  // @event EV-G07 | JoinAsObserver。有効な招待で、観察者として加わる
   /** JoinAsObserver。 */
   case ObserverJoined(observerId: ObserverId, invitationId: InvitationId)
 
+  // @event EV-G08 | RevokeCredential。進行役が、未失効の参加者の資格を失効させる
   /** RevokeCredential。参加者の資格を失効させた。 */
   case CredentialRevoked(participantId: ParticipantId)
 
+  // @event EV-G09 | ReissueCredential。進行役が、失効した参加者の資格を再発行する（新しい有効期限）
   /** ReissueCredential。失効した資格を再発行した（新しい有効期限）。 */
   case CredentialReissued(participantId: ParticipantId, credentialExpiresAt: Instant)
 

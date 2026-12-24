@@ -57,7 +57,10 @@ lazy val domain = (project in file("domain"))
       "org.scalacheck" %% "scalacheck" % "1.20.0" % Test,
       "org.typelevel" %% "cats-laws" % catsVersion % Test,
       "org.typelevel" %% "discipline-munit" % "2.0.0" % Test
-    )
+    ),
+    // 生きたドキュメント（ADR-002）: `-Dbgs.docs.update=true` で sbt を起動すると、試験が生成物を書き換える（`just livingdoc`）。
+    // Test は fork するので、sbt のシステムプロパティを子の JVM へ渡す。
+    Test / javaOptions ++= sys.props.get("bgs.docs.update").map(v => s"-Dbgs.docs.update=$v").toSeq
   )
 
 val doobieVersion = "1.0.0-RC12"

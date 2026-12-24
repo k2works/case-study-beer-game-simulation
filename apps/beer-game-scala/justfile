@@ -39,6 +39,10 @@ backend-check:
 backend-fmt:
     sbt scalafmtAll scalafmtSbt
 
+# 生きたドキュメントの再生成（ADR-002）。注釈（// @term など）とソースから docs/design/beer-game-scala/generated/ を書き換える
+livingdoc:
+    sbt -Dbgs.docs.update=true "domain/testOnly bgs.domain.LivingDocsSpec"
+
 # 行カバレッジのゲート（全体 80%・domain 90%・application 85%。CI と同じ）
 backend-coverage:
     bash scripts/coverage.sh 80 domain=90 application=85

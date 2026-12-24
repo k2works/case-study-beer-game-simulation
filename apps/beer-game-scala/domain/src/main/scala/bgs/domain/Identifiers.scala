@@ -28,6 +28,7 @@ object DisplayName:
   extension (n: DisplayName) def value: String = n
 
 /** 参加コード。8 文字以上（生成は境界が行い、ドメインは受け取った値の長さだけを検証する）。 */
+// @term 参加コード | 参加者がゲームに加わるための 8 文字以上のコード。生成は境界が行い、ドメインは受け取った値の長さだけを検証する | ドメインモデル（Kotlin 版）の識別子の表
 opaque type JoinCode = String
 
 object JoinCode:
@@ -52,6 +53,7 @@ object RetentionDays:
   extension (d: RetentionDays) def value: Int = d
 
 /** ストリームの版。追記したイベントの通し番号（楽観的並行制御の期待値）。 */
+// @term ストリームの版 | 1 本のイベントの列（game・session）に追記した通し番号。同じ版への同時の追記は競合になり、一方だけが成功する | ドメインモデル ユビキタス言語、ADR-005
 opaque type StreamVersion = Long
 
 object StreamVersion:

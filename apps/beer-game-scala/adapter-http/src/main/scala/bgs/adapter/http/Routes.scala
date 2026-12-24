@@ -16,9 +16,11 @@ import org.typelevel.ci.CIString
 import java.util.UUID
 
 /** HTTP の経路（API の契約: apps/beer-game-contracts/openapi.yaml）。認可・冪等・problem+json の写像はここに集める。 */
+// @landmark architecture 副作用 | HTTP の入口。ハンドラーは薄く、入力の形の検証・認証の結果の受け渡し・応答の組み立てだけを行い、業務の規則は核に任せる
 object Routes:
   def httpApp(env: Env): HttpApp[IO] = httpApp(env, HttpPolicy.local)
 
+  // @tour cqrs 10 コマンド側 | HTTP の入口。経路と本文の形を検証し、資格・冪等性・Origin の検査を通して、ユースケースを呼ぶ。失敗は problem+json に写す
   def httpApp(env: Env, policy: HttpPolicy): HttpApp[IO] =
     new Routes(env, policy).app
 

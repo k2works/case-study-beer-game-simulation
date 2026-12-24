@@ -19,6 +19,9 @@ import java.util.UUID
   * 追記は、期待する版（読んだ時点の版）が現在と同じときだけ成功する（楽観的並行制御）。 同じ版への同時の追記は、`uq_events_stream_version`（と
   * `pk_game_roots`）の一意制約違反で、一方だけが成功する。
   */
+// @landmark architecture 副作用 | イベントストアの実装。追記専用で、同じ版への同時の追記は一意制約の違反で検出して、一方だけを成功させる（楽観的並行制御）
+// @tour cqrs 40 イベントの保存 | 事実（イベント）を追記して残す。追記専用で、期待する版が現在と違えば競合として返し、更新も削除もしない
+// @tour event-sourcing 40 事実を残す | 事実を追記専用で保存する。状態の列は無く、この列が唯一の正本になる
 object DoobieEventStore:
 
   private val UniqueViolation = "23505"

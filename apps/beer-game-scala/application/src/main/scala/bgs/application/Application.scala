@@ -7,6 +7,7 @@ import cats.syntax.all.*
 import doobie.ConnectionIO
 
 /** アプリケーション層が使うポート。実装は adapter-persistence（`app` が組み立てる）。 */
+// @landmark architecture 境界 | 核と永続化のつなぎ目。副作用を関数の束（ポート）に閉じ込めるので、コマンドの手順は、データベースなしで試せる
 final case class Ports(
     gameStore: EventStore[GameEvent],
     sessionStore: EventStore[SessionEvent],
@@ -88,6 +89,7 @@ object Application:
     )
 
   /** `session` ストリームのコマンド（入力の保存・確定）。 */
+  // @tour event-sourcing 30 事実を残す | 読む → 決める（純粋）→ 追記する、を 1 つのトランザクションで行う。決めた事実だけを追記し、追記の競合は読み直して再試行する
   def handleSession(
       ports: Ports
   )(gameId: GameId, command: SessionCommand): IO[Either[AppFailure, Unit]] =
@@ -166,6 +168,8 @@ object Application:
       .map(_.merge)
 
   /** 現在の `session` の状態（イベントの再生で復元する）。 */
+  // @tour cqrs 60 問い合わせ側 | 読み取りは、保存済みのイベントを再生して状態を作る（Scala 版は投影の表を持たない）。書き込みと違い、何も追記しない
+  // @tour event-sourcing 80 状態を取り戻す | 保存済みのイベントを読み、再生して、いまの状態を返す。状態そのものは保存していない
   def sessionState(ports: Ports)(gameId: GameId): IO[SessionState] =
     ports.tx
       .run(

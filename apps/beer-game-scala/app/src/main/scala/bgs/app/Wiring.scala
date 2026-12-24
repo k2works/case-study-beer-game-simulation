@@ -12,6 +12,7 @@ import java.time.Duration
 import java.util.UUID
 
 /** 実際のアダプターを組み立てる（アプリケーションの層は、ここで初めて具体の実装を知る）。 */
+// @landmark architecture 組み立て | 本物の実装（データベース・ストア・ログ）を束ねて、アプリケーションを起動する唯一の場所。他の層は、ここを知らない
 object Wiring:
 
   private val MaxAttempts = 20

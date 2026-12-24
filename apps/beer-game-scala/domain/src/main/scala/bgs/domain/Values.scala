@@ -27,6 +27,8 @@ enum ValidationError:
 // コンパニオンの `of` で生成時に検証する（不正な値は存在できない）。
 
 /** 発注量・生産要請数。0〜1000 の整数（BR-10）。 */
+// @term 発注量 | 各週に、役割が上流へ注文する数量。0〜1000 の整数 | BR-10
+// @landmark ddd 戦術的設計 | 値オブジェクト。0〜1000 の整数という不変条件を、生成の時点で守る。範囲外の値は、型として存在できない
 opaque type Quantity = Int
 
 object Quantity:
@@ -77,6 +79,7 @@ object Money:
     def *(units: Units): Money = m * units
 
 /** 週。1〜50（AC1.1.5）。 */
+// @term 週 | ゲームの進行の単位。1〜50 の整数。週ごとに、4 役割の発注量を確定して在庫・受注残・費用を更新する | AC1.1.5
 opaque type Week = Int
 
 object Week:
