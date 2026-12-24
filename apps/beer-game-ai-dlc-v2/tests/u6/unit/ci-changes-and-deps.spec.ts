@@ -65,7 +65,8 @@ describe('シナリオ: 起動の種類ごとの基準', () => {
 
   it('Given PR で対象のパスに差分あり When 判定する Then 真。基準は origin/<基準の branch>...HEAD', () => {
     const git = runner({
-      'diff --name-only origin/develop...HEAD': 'README.md\napps/beer-game-ai-dlc-v2/src/web/App.tsx\n',
+      'diff --name-only origin/develop...HEAD':
+        'README.md\napps/beer-game-ai-dlc-v2/src/web/App.tsx\n',
     });
     expect(resolveRelevance({ event: 'pull_request', baseRef: 'develop' }, git.run)).toBe(true);
     expect(git.calls[0]).toEqual(['diff', '--name-only', 'origin/develop...HEAD']);
