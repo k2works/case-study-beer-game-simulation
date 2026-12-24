@@ -2,7 +2,11 @@ import type pg from 'pg';
 import type { Role } from '../../domain/role.js';
 import type { ReviewReader, ReviewSource } from '../../ports/index.js';
 
-/** 振り返りの読み取り専用の経路。ロックを取らず、役割別の週結果の表から SQL で直接読む */
+/**
+ * 振り返りの読み取り専用の経路。ロックを取らず、役割別の週結果の表から SQL で直接読む
+ *
+ * @guidedTour cqrs 90 問い合わせ側 週結果の表を、読み取り専用で SQL で読む。ロックを取らず、イベントを再生せず、集約も経由しない。書き込みのモデルとは別の形（役割別の行）で持つ。
+ */
 export class PgReviewReader implements ReviewReader {
   constructor(private readonly pool: pg.Pool) {}
 

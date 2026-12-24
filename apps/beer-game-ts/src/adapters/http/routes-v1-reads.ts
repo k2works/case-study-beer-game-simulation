@@ -15,6 +15,11 @@ import { idParam, tokenOf } from './v1-support.js';
 const stateQuery = z.object({ role: z.enum(ROLES).optional() });
 const exportQuery = z.object({ format: z.enum(['csv', 'json']) });
 
+/**
+ * 読み取りの経路を登録する。
+ *
+ * @guidedTour cqrs 70 問い合わせ側 問い合わせの入口。コマンドとは別の経路で、資格を確かめてユースケースの読み取りを呼ぶだけ。状態は変えず、見せる範囲（呼び出した人の役割）の絞り込みはユースケースが行う。
+ */
 export function registerApiV1Reads(server: FastifyInstance, app: Application) {
   server.get(`${API_V1}/games/:gameId/state`, async (request) =>
     app.getGameState({

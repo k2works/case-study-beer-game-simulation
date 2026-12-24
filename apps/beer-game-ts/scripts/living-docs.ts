@@ -51,6 +51,7 @@ function walk(dir: string): string[] {
 }
 
 const sources = walk('src')
+  .map((f) => f.replace(/\\/g, '/'))
   .filter((f) => /\.(ts|tsx)$/.test(f))
   .sort()
   .map((file) => ({

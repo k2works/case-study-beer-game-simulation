@@ -109,11 +109,17 @@ nav:
           - インフラストラクチャ: design/beer-game-ts/architecture-infrastructure.md
           - 技術スタック: design/beer-game-ts/tech-stack.md
           - UI 設計: design/beer-game-ts/ui-design.md
-          - サイトシーイング・マップ: design/beer-game-ts/sightseeing-map.md
-          - ガイドツアー（ウォーキングスケルトン）: design/beer-game-ts/guided-tour-walking-skeleton.md
           - テスト戦略: design/beer-game-ts/test-strategy.md
           - 非機能要件: design/beer-game-ts/non-functional.md
           - 運用要件: design/beer-game-ts/operation.md
+          - 用語集（生成）: design/beer-game-ts/generated/glossary.md
+          - イベント一覧（生成）: design/beer-game-ts/generated/events.md
+          - コアのハイライト（生成）: design/beer-game-ts/generated/core-highlight.md
+          - ウォーキングスケルトンのガイドツアー（生成）: design/beer-game-ts/generated/walking-skeleton-tour.md
+          - 'ガイドツアー: CQRS（生成）': design/beer-game-ts/generated/cqrs-tour.md
+          - 'ガイドツアー: イベントソーシング（生成）': design/beer-game-ts/generated/event-sourcing-tour.md
+          - 'サイトシーイング・マップ: DDD（生成）': design/beer-game-ts/generated/ddd-sightseeing-map.md
+          - 'サイトシーイング・マップ: アーキテクチャ（生成）': design/beer-game-ts/generated/architecture-sightseeing-map.md
       - beer-game-kotlin:
           - 概要: design/beer-game-kotlin/index.md
           - ドメインモデル: design/beer-game-kotlin/domain-model.md
