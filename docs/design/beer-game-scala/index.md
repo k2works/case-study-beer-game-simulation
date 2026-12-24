@@ -39,6 +39,21 @@ beer-game-scala プロジェクトの設計ドキュメントです。beer-game-
 | :--- | :--- | :--- |
 | [技術スタック選定](./tech-stack.md) | Scala 3、Cats Effect、http4s、doobie など。版は Maven Central で確認した値 | 検証済み（2026-11-25） |
 
+### 生きたドキュメント（生成物）
+
+用語集・イベント一覧・コアのハイライト・サイトシーイング・マップ・ガイドツアーは、コードの行コメントの注釈（`// @term`・`@event`・`@core`・`@landmark`・`@tour`）から生成しています（手で編集しません。再生成は `just livingdoc`（`apps/beer-game-scala` で実行）。方式は [ADR-002](../../adr/beer-game-scala/002-living-documentation-line-comment-annotations.md)、**承認待ち**）。`LivingDocsSpec` が、コミット済みの文書とコードとの差、イベントの ID・名前の設計書の表との不一致、注釈の数・区分・順序を検出します。初めて読むときは、コアのハイライト → ガイドツアー → サイトシーイング・マップ → イベント一覧・用語集の順に読みます。
+
+| ドキュメント | 概要 | 状況 |
+| :--- | :--- | :--- |
+| [コアのハイライト（生成）](./generated/core-highlight.md) | 中核（シミュレーション計算と進行）の主要な概念を、注釈 `@core` から選び出した、新しく参加する人の読む入口。中核の区分は設計書（Kotlin 版）が正本で、補完・一般の概念の混入や数の超過（上限 10）は試験が検出する | 生成物 |
+| [ガイドツアー: ウォーキングスケルトン（生成）](./generated/walking-skeleton-tour.md) | 作成 → 参加 → 割り当て → 開始 → 入力 → 確定 → 状態の表示を 7 ステップで案内。各操作の API の経路（仕様から）と発行するイベントを添える | 生成物 |
+| [ガイドツアー: CQRS（生成）](./generated/cqrs-tour.md) | コマンド側 → イベントの保存 → 問い合わせ側の流れを案内する。Scala 版は投影の表を持たず、読み取りはイベントの再生 | 生成物 |
+| [ガイドツアー: イベントソーシング（生成）](./generated/event-sourcing-tour.md) | 事実を決める → 事実を残す → 状態を取り戻すの流れを案内する | 生成物 |
+| [サイトシーイング・マップ: アーキテクチャ（生成）](./generated/architecture-sightseeing-map.md) | 核・境界・組み立て・副作用の見どころ 7 つ。層の依存の向きは `build.sbt` の `dependsOn` から導く | 生成物 |
+| [サイトシーイング・マップ: DDD（生成）](./generated/ddd-sightseeing-map.md) | 戦略的設計と戦術的設計の見どころ 6 つ | 生成物 |
+| [イベント一覧（生成）](./generated/events.md) | 実装済みのドメインイベントの ID・ストリーム・発生条件・ペイロードの項目。設計書にあって未実装のイベントも載せる | 生成物 |
+| [用語集（生成）](./generated/glossary.md) | 注釈 `@term` を付けた型の用語・定義・出典 | 生成物 |
+
 ## 範囲（ユーザーの決定、2026-11-25）
 
 | 区分 | 内容 |
@@ -117,7 +132,7 @@ beer-game-scala プロジェクトの設計ドキュメントです。beer-game-
 | 6 | SI1〜SI5、SF1〜SF3、SU1〜SU2 | 各文書 | 検証用の CI（`check` ジョブ 1 本）は U1 に含める（決定）。AWS・デプロイ用ワークフロー・ステージングは後回し |
 | 7 | STT1〜STT4、カバレッジのしきい値の数値 | [テスト戦略](./test-strategy.md) | 案 C（行率の算出）が成り立つかは B1 で確かめる。`domain` の文 97% は目安（決定）で、ゲートにするかは B1 の実測後に決める。共有の `apps/beer-game-features/` の運用の承認を含む |
 | 8 | SN1〜SN3、NF-SC1〜（接頭辞を含む） | [非機能要件](./non-functional.md) | NF-P2 は決定済み。SIGTERM の終了コードなどは未決 |
-| 9 | 生きたドキュメントの生成方式（ADR-018 の置き換え）と公開先 | [ADR-001](../../adr/beer-game-scala/001-scala-version-of-beer-game-kotlin.md)、[テスト戦略](./test-strategy.md) | コード着手後に方式を決める |
+| 9 | 生きたドキュメントの生成方式（ADR-018 の置き換え）と公開先 | [ADR-001](../../adr/beer-game-scala/001-scala-version-of-beer-game-kotlin.md)、[テスト戦略](./test-strategy.md) | 方式の案は [ADR-002](../../adr/beer-game-scala/002-living-documentation-line-comment-annotations.md)（行コメントの注釈の走査。2026-12-24 に実装済み）。承認と公開先の決定が残る |
 | 10 | D5 の実施（D1〜D4 は 2026-11-25 に承認済みで、この表から外した）。team 規約が beer-game-scala に及ぶかの確認と、承認した例外の `## Scope Overrides` への記録。あわせて、規約の例外そのもの、案 X・Y（統合・受け入れを `check` に含めるか別ジョブか）、`@AC6.1.2` の共有シナリオ、AC の一覧の確定、依頼文言（15 分を含む） | [ADR-001](../../adr/beer-game-scala/001-scala-version-of-beer-game-kotlin.md) | D5 で承認したのは手順で、例外の承認でも project.md への記録でもない（記録は未実施）。記録は人の承認の場で行い、AI は project.md を編集しない |
 
 ## 未確認の前提
@@ -125,7 +140,7 @@ beer-game-scala プロジェクトの設計ドキュメントです。beer-game-
 - 確認した事項と未確認の事項の状態は、[技術スタックの確認状況の一覧](./tech-stack.md#確認状況の一覧) を正本とします（状態を持つ場所はここだけという意味です）。ここには状態を複製しません。
 - 一覧の根拠は実測の記録（[データモデル](./data-model.md) の検証、[テスト戦略](./test-strategy.md) の確認した事項）で、一覧を直すときは根拠も直します（案）。
 - 設計時の検証は、ドメイン断片のコンパイルと munit に加え、K5・K6（スタブの `Connection`）・K8〜K17 は実 DB と道具で確認した記録があります（成立・不成立の別と詳細は一覧）。一覧になお未確認の項目があり、B1 の最初のスライドで、切断・再送・SIGTERM を含めて確かめます。
-- 実装（`apps/beer-game-scala/`）はまだありません。生成物（`generated/`）は、コード着手後に方式を決めます。
+- 実装は `apps/beer-game-scala/` にあります。生成物（`generated/`）の方式は [ADR-002](../../adr/beer-game-scala/002-living-documentation-line-comment-annotations.md)（承認待ち）で、コードの注釈から 8 本を生成します（上の「生きたドキュメント」）。
 
 ## 補足
 
