@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -55,7 +55,7 @@
     
       <link rel="stylesheet" href="../../assets/css/extra.css">
     
-    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -3321,6 +3321,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#_6" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        生きたドキュメント（生成物）
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -3366,7 +3377,7 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#_6" class="md-nav__link">
+  <a href="#_7" class="md-nav__link">
     <span class="md-ellipsis">
       
         設計判断
@@ -3377,7 +3388,7 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#_7" class="md-nav__link">
+  <a href="#_8" class="md-nav__link">
     <span class="md-ellipsis">
       
         承認待ちの判断
@@ -3388,7 +3399,7 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#_8" class="md-nav__link">
+  <a href="#_9" class="md-nav__link">
     <span class="md-ellipsis">
       
         未確認の前提
@@ -3399,7 +3410,7 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#_9" class="md-nav__link">
+  <a href="#_10" class="md-nav__link">
     <span class="md-ellipsis">
       
         補足
@@ -3411,7 +3422,7 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#_10" class="md-nav__link">
+  <a href="#_11" class="md-nav__link">
     <span class="md-ellipsis">
       
         承認の条件・留意点
@@ -16115,6 +16126,59 @@
 </tr>
 </tbody>
 </table>
+<h3 id="_6">生きたドキュメント（生成物）<a class="headerlink" href="#_6" title="Permanent link">&para;</a></h3>
+<p>用語集・イベント一覧・コアのハイライト・サイトシーイング・マップ・ガイドツアーは、コードの行コメントの注釈（<code>// @term</code>・<code>@event</code>・<code>@core</code>・<code>@landmark</code>・<code>@tour</code>）から生成しています（手で編集しません。再生成は <code>just livingdoc</code>（<code>apps/beer-game-scala</code> で実行）。方式は <a href="../../adr/beer-game-scala/002-living-documentation-line-comment-annotations/">ADR-002</a>、<strong>承認待ち</strong>）。<code>LivingDocsSpec</code> が、コミット済みの文書とコードとの差、イベントの ID・名前の設計書の表との不一致、注釈の数・区分・順序を検出します。初めて読むときは、コアのハイライト → ガイドツアー → サイトシーイング・マップ → イベント一覧・用語集の順に読みます。</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">ドキュメント</th>
+<th style="text-align: left;">概要</th>
+<th style="text-align: left;">状況</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><a href="generated/core-highlight/">コアのハイライト（生成）</a></td>
+<td style="text-align: left;">中核（シミュレーション計算と進行）の主要な概念を、注釈 <code>@core</code> から選び出した、新しく参加する人の読む入口。中核の区分は設計書（Kotlin 版）が正本で、補完・一般の概念の混入や数の超過（上限 10）は試験が検出する</td>
+<td style="text-align: left;">生成物</td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="generated/walking-skeleton-tour/">ガイドツアー: ウォーキングスケルトン（生成）</a></td>
+<td style="text-align: left;">作成 → 参加 → 割り当て → 開始 → 入力 → 確定 → 状態の表示を 7 ステップで案内。各操作の API の経路（仕様から）と発行するイベントを添える</td>
+<td style="text-align: left;">生成物</td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="generated/cqrs-tour/">ガイドツアー: CQRS（生成）</a></td>
+<td style="text-align: left;">コマンド側 → イベントの保存 → 問い合わせ側の流れを案内する。Scala 版は投影の表を持たず、読み取りはイベントの再生</td>
+<td style="text-align: left;">生成物</td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="generated/event-sourcing-tour/">ガイドツアー: イベントソーシング（生成）</a></td>
+<td style="text-align: left;">事実を決める → 事実を残す → 状態を取り戻すの流れを案内する</td>
+<td style="text-align: left;">生成物</td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="generated/architecture-sightseeing-map/">サイトシーイング・マップ: アーキテクチャ（生成）</a></td>
+<td style="text-align: left;">核・境界・組み立て・副作用の見どころ 7 つ。層の依存の向きは <code>build.sbt</code> の <code>dependsOn</code> から導く</td>
+<td style="text-align: left;">生成物</td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="generated/ddd-sightseeing-map/">サイトシーイング・マップ: DDD（生成）</a></td>
+<td style="text-align: left;">戦略的設計と戦術的設計の見どころ 6 つ</td>
+<td style="text-align: left;">生成物</td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="generated/events/">イベント一覧（生成）</a></td>
+<td style="text-align: left;">実装済みのドメインイベントの ID・ストリーム・発生条件・ペイロードの項目。設計書にあって未実装のイベントも載せる</td>
+<td style="text-align: left;">生成物</td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="generated/glossary/">用語集（生成）</a></td>
+<td style="text-align: left;">注釈 <code>@term</code> を付けた型の用語・定義・出典</td>
+<td style="text-align: left;">生成物</td>
+</tr>
+</tbody>
+</table>
 <h2 id="2026-11-25">範囲（ユーザーの決定、2026-11-25）<a class="headerlink" href="#2026-11-25" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -16245,7 +16309,7 @@
 </tbody>
 </table>
 <p>再レビューの N-H1（許す組の表を規範にする）・N-H2（<code>ProjectionLock</code> は <code>ConnectionIO</code> の変換）・N-H3（<code>.transact(</code> の許可する入口の一覧）・N-H5（確認状況の正本の規則）の直し方は、<strong>AI の案で承認を得ていません</strong>。</p>
-<h2 id="_6">設計判断<a class="headerlink" href="#_6" title="Permanent link">&para;</a></h2>
+<h2 id="_7">設計判断<a class="headerlink" href="#_7" title="Permanent link">&para;</a></h2>
 <p>次の判断は、ユーザーが承認した決定 14 件（上の 2 つの表。本人が選んだ 9 件と D1〜D5 の 5 件）を除き、すべて<strong>案</strong>で、ユーザーの承認を得ていません。承認の記録は、ユーザーが指示した範囲だけを追記します。</p>
 <table>
 <thead>
@@ -16320,7 +16384,7 @@
 </tbody>
 </table>
 <p>判断 ID の接頭辞の規則（SD・SBD・ST・SI・SF・SU・STT・SN・NF-SC）と、同じ判断を 2 つの ID で持たない規則（JSON は ST6、接続プールは ST8 が正本）は、<a href="../../adr/beer-game-scala/001-scala-version-of-beer-game-kotlin/">ADR-001</a> の「決定」にあります（AI の案）。</p>
-<h2 id="_7">承認待ちの判断<a class="headerlink" href="#_7" title="Permanent link">&para;</a></h2>
+<h2 id="_8">承認待ちの判断<a class="headerlink" href="#_8" title="Permanent link">&para;</a></h2>
 <p>承認者はすべてユーザーです。時期は未定です。</p>
 <table>
 <thead>
@@ -16384,7 +16448,7 @@
 <td style="text-align: left;">9</td>
 <td style="text-align: left;">生きたドキュメントの生成方式（ADR-018 の置き換え）と公開先</td>
 <td style="text-align: left;"><a href="../../adr/beer-game-scala/001-scala-version-of-beer-game-kotlin/">ADR-001</a>、<a href="test-strategy/">テスト戦略</a></td>
-<td style="text-align: left;">コード着手後に方式を決める</td>
+<td style="text-align: left;">方式の案は <a href="../../adr/beer-game-scala/002-living-documentation-line-comment-annotations/">ADR-002</a>（行コメントの注釈の走査。2026-12-24 に実装済み）。承認と公開先の決定が残る</td>
 </tr>
 <tr>
 <td style="text-align: left;">10</td>
@@ -16394,19 +16458,19 @@
 </tr>
 </tbody>
 </table>
-<h2 id="_8">未確認の前提<a class="headerlink" href="#_8" title="Permanent link">&para;</a></h2>
+<h2 id="_9">未確認の前提<a class="headerlink" href="#_9" title="Permanent link">&para;</a></h2>
 <ul>
 <li>確認した事項と未確認の事項の状態は、<a href="tech-stack/#確認状況の一覧">技術スタックの確認状況の一覧</a> を正本とします（状態を持つ場所はここだけという意味です）。ここには状態を複製しません。</li>
 <li>一覧の根拠は実測の記録（<a href="data-model/">データモデル</a> の検証、<a href="test-strategy/">テスト戦略</a> の確認した事項）で、一覧を直すときは根拠も直します（案）。</li>
 <li>設計時の検証は、ドメイン断片のコンパイルと munit に加え、K5・K6（スタブの <code>Connection</code>）・K8〜K17 は実 DB と道具で確認した記録があります（成立・不成立の別と詳細は一覧）。一覧になお未確認の項目があり、B1 の最初のスライドで、切断・再送・SIGTERM を含めて確かめます。</li>
-<li>実装（<code>apps/beer-game-scala/</code>）はまだありません。生成物（<code>generated/</code>）は、コード着手後に方式を決めます。</li>
+<li>実装は <code>apps/beer-game-scala/</code> にあります。生成物（<code>generated/</code>）の方式は <a href="../../adr/beer-game-scala/002-living-documentation-line-comment-annotations/">ADR-002</a>（承認待ち）で、コードの注釈から 8 本を生成します（上の「生きたドキュメント」）。</li>
 </ul>
-<h2 id="_9">補足<a class="headerlink" href="#_9" title="Permanent link">&para;</a></h2>
+<h2 id="_10">補足<a class="headerlink" href="#_10" title="Permanent link">&para;</a></h2>
 <ul>
 <li>実ドキュメントを追加したら、この一覧を更新します。</li>
 <li>設計書のレビュー結果は、<a href="../../review/beer-game-scala/design_review_20261125/">設計書レビュー（2026-11-25）</a> にあります。「高」の指摘への対応は、上記の決定以外は AI の案です。再レビュー結果は <a href="../../review/beer-game-scala/design_rereview_20261125/">設計書の再レビュー（2026-11-25）</a>、再々レビュー結果は <a href="../../review/beer-game-scala/design_rereview2_20261125/">設計書の再々レビュー（2026-11-25）</a> にあります。再々レビューの高 10 件の直し方も、2026-11-25 にユーザーが承認した D1〜D5 を除いて AI の案で、承認を得ていません。</li>
 </ul>
-<h3 id="_10">承認の条件・留意点<a class="headerlink" href="#_10" title="Permanent link">&para;</a></h3>
+<h3 id="_11">承認の条件・留意点<a class="headerlink" href="#_11" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>設計書 10 本の検証</strong>: 2026-11-25 に、ユーザーの承認で設計書 10 本に OKF の <code>verified</code>（人: kakimomokuri）を記録し、<code>status: stable</code> にしました。上の一覧の「状況」はこれを表します。</li>
 <li><strong><code>index.md</code> と ADR-001 には <code>verified</code> を付けていません</strong>（Rust 版の前例どおり）。ADR-001 のステータスは「提案中（レビュー待ち）」のままで、引き継ぎ表・Scala 固有の判断など未承認の案を多く含むためです。</li>

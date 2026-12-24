@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -55,7 +55,7 @@
     
       <link rel="stylesheet" href="../../../assets/css/extra.css">
     
-    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -16445,7 +16445,7 @@
 <tr>
 <td style="text-align: left;">018 型の注釈から用語集・イベント一覧を生成（承認済み）</td>
 <td style="text-align: left;"><strong>置き換える</strong></td>
-<td style="text-align: left;">方針（型から生成し、不一致を CI で落とす。<strong>手書きの EV 表は残し、生成物との不一致を検査する</strong>）と CI の 4 検査（注釈漏れ、ID 重複、設計書との差、生成物との差）は引き継ぐ。実現（Kotlin の注釈 <code>Term</code>・<code>EventSpec</code> と、<code>permittedSubclasses</code> のリフレクション、<code>Projection.kt</code> の走査）は、Scala 3 の注釈（<code>StaticAnnotation</code>）、<code>enum</code> のメタ情報、scaladoc コメントの走査などから設計時に定める（<strong>未決</strong>）。出力先は <code>docs/design/beer-game-scala/generated/</code>（コード着手後）</td>
+<td style="text-align: left;">方針（型から生成し、不一致を CI で落とす。<strong>手書きの EV 表は残し、生成物との不一致を検査する</strong>）と CI の 4 検査（注釈漏れ、ID 重複、設計書との差、生成物との差）は引き継ぐ。実現（Kotlin の注釈 <code>Term</code>・<code>EventSpec</code> と、<code>permittedSubclasses</code> のリフレクション、<code>Projection.kt</code> の走査）は、Scala 3 の注釈（<code>StaticAnnotation</code>）、<code>enum</code> のメタ情報、scaladoc コメントの走査などから設計時に定める（<strong>未決</strong>。2026-12-24 に <a href="../002-living-documentation-line-comment-annotations/">ADR-002</a> で、行コメントの注釈の走査を案として示した。承認待ち）。出力先は <code>docs/design/beer-game-scala/generated/</code>（コード着手後）</td>
 <td style="text-align: left;">決定（注釈、生成、出力、検査）、ネガティブ・リスク（走査が書き方に依存）、承認の範囲（注釈は domain 内、生成は domain のテスト、手書きの EV 表は残す）</td>
 </tr>
 <tr>

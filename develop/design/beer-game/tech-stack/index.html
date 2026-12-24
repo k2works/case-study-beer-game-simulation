@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -55,7 +55,7 @@
     
       <link rel="stylesheet" href="../../../assets/css/extra.css">
     
-    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -15960,7 +15960,7 @@
 
 <h1 id="-">技術スタック選定 - ビールゲームシミュレーション<a class="headerlink" href="#-" title="Permanent link">&para;</a></h1>
 <h2 id="_1">概要<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h2>
-<p>本書は、ビールゲームシミュレーションの技術スタックを、バージョンとサポート期限とあわせて一覧にします。<strong><code>docs/</code> を正本</strong>とし、実装済みの構成（<code>apps/beer-game/package.json</code>、<code>package-lock.json</code>、<code>Dockerfile</code>、<code>compose.yaml</code>、<code>infra/main.tf</code>、<code>.github/workflows</code>）から事実を集め、選定理由と差分を記録します。</p>
+<p>本書は、ビールゲームシミュレーションの技術スタックを、バージョンとサポート期限とあわせて一覧にします。<strong><code>docs/</code> を正本</strong>とし、実装済みの構成（<code>apps/beer-game-ai-dlc-classic/package.json</code>、<code>package-lock.json</code>、<code>Dockerfile</code>、<code>compose.yaml</code>、<code>infra/main.tf</code>、<code>.github/workflows</code>）から事実を集め、選定理由と差分を記録します。</p>
 <ul>
 <li>アーキテクチャは <a href="../architecture-backend/">バックエンド</a>、<a href="../architecture-frontend/">フロントエンド</a>、<a href="../architecture-infrastructure/">インフラ</a> を参照してください。</li>
 <li>バージョンは、2026-11-09 時点でインストールされている値（<code>npm ls</code>）です。<code>package.json</code> は <code>^</code> で範囲を指定しており、固定は <code>package-lock.json</code> が担います。</li>
@@ -16477,8 +16477,8 @@
 </table>
 <h2 id="_11">出典<a class="headerlink" href="#_11" title="Permanent link">&para;</a></h2>
 <ul>
-<li><code>apps/beer-game/package.json</code>、<code>package-lock.json</code>、<code>npm ls</code>（2026-11-09 時点）</li>
-<li><code>apps/beer-game/Dockerfile</code>、<code>compose.yaml</code>、<code>infra/main.tf</code></li>
+<li><code>apps/beer-game-ai-dlc-classic/package.json</code>、<code>package-lock.json</code>、<code>npm ls</code>（2026-11-09 時点）</li>
+<li><code>apps/beer-game-ai-dlc-classic/Dockerfile</code>、<code>compose.yaml</code>、<code>infra/main.tf</code></li>
 <li><code>.github/workflows/beer-game-u1.yml</code>、<code>docker-publish.yml</code></li>
 <li><a href="../architecture-backend/">バックエンドアーキテクチャ</a>、<a href="../architecture-frontend/">フロントエンドアーキテクチャ</a>、<a href="../architecture-infrastructure/">インフラストラクチャアーキテクチャ</a></li>
 </ul>

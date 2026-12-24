@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -55,7 +55,7 @@
     
       <link rel="stylesheet" href="../../../assets/css/extra.css">
     
-    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -17879,7 +17879,7 @@
 <li><strong><code>TestControl</code> 相当の仮想時間</strong>の使えるか（<code>Thread.sleep</code> を使わずに時間を扱う）。</li>
 <li><strong>sbt のビルドキャッシュ</strong>と、CI の実行時間の目標の妥当性。依存のロックの方式。</li>
 <li><strong>ローカル開発の DB</strong>（ST9）: H2 の採用は決定済み。残る未決は、H2 の導入の承認、B1 の最初の実測（動作範囲、doobie 経由の SQLSTATE）、契約テストを共有する形（PostgreSQL 版・H2 版・インメモリ実装）。</li>
-<li><strong>Kotlin 版の未決事項の引き継ぎ</strong>: 生きたドキュメントの公開ツールと公開先（ADR-001 の 018 の置き換えを含む）、受け入れのシナリオ数の目標、ストーリー ID の整合の検査の厳しさ、実 DB での負荷試験の環境、手動のアクセシビリティの確認の担当者と時期、カバレッジの層ごとの目標の見直し。いずれも <a href="../../beer-game-kotlin/test-strategy/">Kotlin 版の未決事項</a> に追従する。</li>
+<li><strong>Kotlin 版の未決事項の引き継ぎ</strong>: 生きたドキュメントの公開ツールと公開先（ADR-001 の 018 の置き換えは <a href="../../../adr/beer-game-scala/002-living-documentation-line-comment-annotations/">ADR-002</a> で案を実装済み。承認待ち。生成物の一致は <code>LivingDocsSpec</code> が <code>sbt test</code> で検査する）、受け入れのシナリオ数の目標、ストーリー ID の整合の検査の厳しさ、実 DB での負荷試験の環境、手動のアクセシビリティの確認の担当者と時期、カバレッジの層ごとの目標の見直し。いずれも <a href="../../beer-game-kotlin/test-strategy/">Kotlin 版の未決事項</a> に追従する。</li>
 <li><strong>許す組の表（N-H1）の置き場と、表から状態遷移テストと生成器を導く方法</strong>（正本は <a href="../domain-model/">ドメインモデル</a>。別担当が書く表との整合）。</li>
 <li><strong>Scalafix の除外の書き方</strong>（ファイル単位。<code>scalafixAll</code> を含む）と、<code>DisableSyntax.regex</code> が文字列・コメントの中の語を拾うか（N-H3）。</li>
 <li><strong>U1〜U3 で自動反映を持たない間の team 規約の例外</strong>の ADR への記録と人の承認（N-H4）。</li>
