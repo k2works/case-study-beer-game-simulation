@@ -3,7 +3,7 @@ type: Article
 title: "6. ウォーキングスケルトン"
 description: "同じ縦の切片を、4 言語のツアーで並べる。Kotlin・Rust・Scala は操作の順、TypeScript は層の順に案内する。"
 tags: [article, living-documentation]
-status: draft
+status: stable
 generated: { by: claude-code/claude-sonnet-5-5, at: 2026-12-24T11:00:00Z }
 ---
 

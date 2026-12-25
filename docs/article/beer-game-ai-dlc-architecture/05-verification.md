@@ -3,7 +3,7 @@ type: Article
 title: "第 5 章 検証"
 description: "classic と ai-dlc-v2 の CI の構成、BDD の書き方、golden test、境界の検査を、ワークフローとテストの実コードで比べる。"
 tags: [article, architecture]
-status: draft
+status: stable
 generated: { by: claude-code, at: 2026-12-24T11:00:00Z }
 ---
 

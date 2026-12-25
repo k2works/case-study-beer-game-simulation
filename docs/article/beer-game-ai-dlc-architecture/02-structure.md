@@ -3,7 +3,7 @@ type: Article
 title: "第 2 章 構成の比較"
 description: "classic の api・application・domain・infrastructure の層と、ai-dlc-v2 の server/{domain,access,session,http} と web/ を、ディレクトリ・行数・実コードの引用で比べる。"
 tags: [article, architecture]
-status: draft
+status: stable
 generated: { by: claude-code, at: 2026-12-24T11:00:00Z }
 ---
 

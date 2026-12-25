@@ -3,7 +3,7 @@ type: Article
 title: "第 4 章 永続化と読み取り"
 description: "classic の全体の読み書きと outbox・投影・SSE、ai-dlc-v2 の行単位の保存と役割別の投影・ポーリングを、ER 図、シーケンス図、実コードの引用で比べる。"
 tags: [article, architecture]
-status: draft
+status: stable
 generated: { by: claude-code, at: 2026-12-24T11:00:00Z }
 ---
 

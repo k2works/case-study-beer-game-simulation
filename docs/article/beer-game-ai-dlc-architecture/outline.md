@@ -3,7 +3,7 @@ type: Plan
 title: "記事 B: AI-DLC 2 実装のアーキテクチャ比較 — 執筆計画"
 description: "apps/beer-game-ai-dlc-classic と apps/beer-game-ai-dlc-v2 の構成・集約・永続化・検証を比べ、設計判断の変化を読む記事の計画。"
 tags: [article, architecture]
-status: draft
+status: stable
 generated: { by: claude-code/claude-sonnet-5-5, at: 2026-12-24T10:30:00Z }
 ---
 
@@ -43,4 +43,4 @@ generated: { by: claude-code/claude-sonnet-5-5, at: 2026-12-24T10:30:00Z }
 
 | 章 | 状態 |
 | :--- | :--- |
-| 1〜6 | 執筆済み（実コードの引用と mermaid 図を含む） |
+| 1〜7 | 執筆完了（実コードの引用と mermaid 図を含む） |

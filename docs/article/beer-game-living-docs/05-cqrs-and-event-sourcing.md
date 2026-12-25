@@ -3,7 +3,7 @@ type: Article
 title: "5. CQRS とイベントソーシング"
 description: "4 言語の CQRS とイベントソーシングのツアーを並べ、事実が状態の正本か、読み取りは何で作るかを比べる。"
 tags: [article, living-documentation]
-status: draft
+status: stable
 generated: { by: claude-code/claude-sonnet-5-5, at: 2026-12-24T11:00:00Z }
 ---
 

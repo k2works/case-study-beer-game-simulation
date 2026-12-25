@@ -3,7 +3,7 @@ type: Article
 title: "第 3 章 集約と計算"
 description: "classic の GameService と、ai-dlc-v2 の GameSession と SimulationEngine を、発注の保存・冪等性・認可・週の確定・週の計算の実コードで比べる。"
 tags: [article, architecture]
-status: draft
+status: stable
 generated: { by: claude-code, at: 2026-12-24T11:00:00Z }
 ---
 

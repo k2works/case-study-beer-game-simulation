@@ -3,7 +3,7 @@ type: Article
 title: "7. レーダーチャートによる比較調査"
 description: "classic と ai-dlc-v2 を 8 つの軸で採点し、レーダーチャートで比べる。点は著者の判断で、根拠は 1〜6 章の実測と実コードで示す。"
 tags: [article, architecture]
-status: draft
+status: stable
 generated: { by: claude-code/claude-sonnet-5-5, at: 2026-12-24T12:00:00Z }
 ---
 

@@ -3,7 +3,7 @@ type: Article
 title: "7. 統合解説 — 言語の特性をレーダーチャートで比べる"
 description: "1〜6 章で確かめた事実から、4 言語の特性を 6 つの軸で採点し、レーダーチャートで比べる。点は著者の判断で、根拠を表で示す。"
 tags: [article, living-documentation]
-status: draft
+status: stable
 generated: { by: claude-code/claude-sonnet-5-5, at: 2026-12-24T11:00:00Z }
 ---
 

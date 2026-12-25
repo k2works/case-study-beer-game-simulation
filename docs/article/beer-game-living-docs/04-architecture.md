@@ -3,7 +3,7 @@ type: Article
 title: "4. アーキテクチャ"
 description: "層の依存の向きを、Gradle・Cargo・sbt のビルド定義と TypeScript の import から導く方法を比べる。"
 tags: [article, living-documentation]
-status: draft
+status: stable
 generated: { by: claude-code/claude-sonnet-5-5, at: 2026-12-24T11:00:00Z }
 ---
 

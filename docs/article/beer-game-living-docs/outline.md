@@ -3,7 +3,7 @@ type: Plan
 title: "記事 A: 4 言語で読む Living Documentation — 執筆計画"
 description: "beer-game-kotlin の generated/ を基準に、Rust・Scala・TypeScript の同名の生成物を比べ、最後にレーダーチャートで言語の特性を統合解説する記事の計画。"
 tags: [article, living-documentation]
-status: draft
+status: stable
 generated: { by: claude-code/claude-sonnet-5-5, at: 2026-12-24T10:30:00Z }
 ---
 
@@ -66,4 +66,4 @@ mermaid の `radar-beta` で描く。軸と、点の根拠を先に決める。*
 
 | 章 | 状態 |
 | :--- | :--- |
-| 1〜7 | 執筆済み（草稿）。引用した数値は 2026-12-24 時点 |
+| 1〜7 | 執筆完了（引用した数値は 2026-12-24 時点） |

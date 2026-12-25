@@ -3,7 +3,7 @@ type: Article
 title: "3. イベントと用語"
 description: "4 言語のイベント一覧と用語集を比べ、実装の進み具合の差と、設計書との照合の仕組みを読む。"
 tags: [article, living-documentation]
-status: draft
+status: stable
 generated: { by: claude-code/claude-sonnet-5-5, at: 2026-12-24T11:00:00Z }
 ---
 

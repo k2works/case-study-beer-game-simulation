@@ -3,7 +3,7 @@ type: Article
 title: "第 1 章 2 つの実装の位置づけ"
 description: "apps/beer-game-ai-dlc-classic と apps/beer-game-ai-dlc-v2 の系譜、作り直した理由、引き継いだものを、実物の数値で整理する。"
 tags: [article, architecture]
-status: draft
+status: stable
 generated: { by: claude-code, at: 2026-12-24T11:00:00Z }
 ---
 

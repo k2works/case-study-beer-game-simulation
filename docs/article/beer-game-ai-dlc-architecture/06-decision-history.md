@@ -3,7 +3,7 @@ type: Article
 title: "第 6 章 設計判断の履歴"
 description: "classic の ADR、beer-game-ts の ADR、ai-dlc-v2 の AI-DLC の成果物を、設計が変わった根拠として読む。"
 tags: [article, architecture]
-status: draft
+status: stable
 generated: { by: claude-code, at: 2026-12-24T11:00:00Z }
 ---
 

@@ -3,7 +3,7 @@ type: Article
 title: "1. なぜコードから案内を生成するか"
 description: "beer-game の 4 言語実装が、コードの注釈から 8 本の案内文書を生成する理由と、その読む順番。"
 tags: [article, living-documentation]
-status: draft
+status: stable
 generated: { by: claude-code/claude-sonnet-5-5, at: 2026-12-24T11:00:00Z }
 ---
 
