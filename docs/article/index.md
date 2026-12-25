@@ -17,3 +17,10 @@
 | [From Objects to Functions 演習](https://k2works.github.io/from-objects-to-functions-excersice/article/zettai/) | 関数型アーキテクチャ | To-Do アプリ Zettai を題材に、HTTP、ドメインモデリング、イベントソーシング、関数型エラーハンドリング、ファンクタ・モナドによる射影と永続化までを Kotlin・なでしこ3・Rust で実装しながら学べます。 |
 | [実践データベース設計：基幹業務システム編](https://k2works.github.io/practical-database-design/article/) | データベース設計 | 販売管理・財務会計・生産管理の基幹業務システムを題材に、業務フローとデータモデルを体系的に学べます。 |
 | [Docker/Kubernetes 実践コンテナ解説](https://k2works.github.io/getting-started-docker-kubernetes/article/) | コンテナ・オーケストレーション | コンテナの基礎から複数コンテナ構成、Kubernetes、継続的デリバリー、ケーススタディまで実践的に学べます。 |
+
+## このリポジトリの記事（執筆完了）
+
+| シリーズ | テーマ | 説明 |
+|------|------|------|
+| [4 言語で読む Living Documentation](./beer-game-living-docs/index.md) | Living Documentation | Kotlin を基準に、Rust・Scala・TypeScript の生成物を比べ、レーダーチャートで言語の特性を統合解説する |
+| [AI-DLC 2 実装のアーキテクチャ比較](./beer-game-ai-dlc-architecture/index.md) | アーキテクチャ比較 | `beer-game-ai-dlc-classic` と `beer-game-ai-dlc-v2` の構成・集約・永続化・検証を比べる |

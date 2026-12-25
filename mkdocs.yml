@@ -418,6 +418,26 @@ nav:
           - 概要: journal/beer-game-rust/index.md
   - 記事:
       - 概要: article/index.md
+      - 4 言語で読む Living Documentation:
+          - 概要: article/beer-game-living-docs/index.md
+          - 執筆計画: article/beer-game-living-docs/outline.md
+          - 1. なぜコードから案内を生成するか: article/beer-game-living-docs/01-why-generate.md
+          - 2. 注釈の方式: article/beer-game-living-docs/02-annotation-styles.md
+          - 3. イベントと用語: article/beer-game-living-docs/03-events-and-terms.md
+          - 4. アーキテクチャ: article/beer-game-living-docs/04-architecture.md
+          - 5. CQRS とイベントソーシング: article/beer-game-living-docs/05-cqrs-and-event-sourcing.md
+          - 6. ウォーキングスケルトン: article/beer-game-living-docs/06-walking-skeleton.md
+          - 7. 統合解説: article/beer-game-living-docs/07-synthesis.md
+      - AI-DLC 2 実装のアーキテクチャ比較:
+          - 概要: article/beer-game-ai-dlc-architecture/index.md
+          - 執筆計画: article/beer-game-ai-dlc-architecture/outline.md
+          - 1. 2 つの実装の位置づけ: article/beer-game-ai-dlc-architecture/01-positioning.md
+          - 2. 構成の比較: article/beer-game-ai-dlc-architecture/02-structure.md
+          - 3. 集約と計算: article/beer-game-ai-dlc-architecture/03-aggregate-and-engine.md
+          - 4. 永続化と読み取り: article/beer-game-ai-dlc-architecture/04-persistence-and-reads.md
+          - 5. 検証: article/beer-game-ai-dlc-architecture/05-verification.md
+          - 6. 設計判断の履歴: article/beer-game-ai-dlc-architecture/06-decision-history.md
+          - 7. レーダーチャートによる比較調査: article/beer-game-ai-dlc-architecture/07-radar-comparison.md
   - リファレンス:
       - 概要: reference/index.md
       - よいソフトウェアとは: reference/よいソフトウェアとは.md
